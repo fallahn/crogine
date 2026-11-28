@@ -92,7 +92,7 @@ void CourseState::drawMenuBar()
                 requestStackPush(StateID::EditorHole);
             }
 
-            if (ImGui::MenuItem("Treeset Editor", nullptr, false, enabled))
+            if (ImGui::MenuItem("Treeset Editor", "Shift+T", false, enabled))
             {
                 requestStackPush(StateID::EditorBush);
             }
@@ -288,10 +288,13 @@ void CourseState::drawProjectProperties()
                 {
                     if (ImGui::Selectable(m_skyboxFiles[i].filename().string().c_str(), i == m_skyboxIndex))
                     {
-                        m_skyboxIndex = i;
-                        m_courseData.skybox = m_skyboxFiles[i];
-
-                        LogI << FILE_LINE << ": update 3D preview!!" << std::endl;
+                        //only do this if we changed the selection
+                        if (i != m_skyboxIndex)
+                        {
+                            m_skyboxIndex = i;
+                            m_courseData.skybox = m_skyboxFiles[i];
+                            loadSkyboxPreview();
+                        }
                     }
                 }
                 ImGui::EndCombo();
@@ -339,16 +342,19 @@ void CourseState::drawProjectProperties()
                 {
                     if (ImGui::Selectable(m_audioFiles[i].filename().string().c_str(), i == m_audioIndex))
                     {
-                        m_audioIndex = i;
-                        m_courseData.audio = m_audioFiles[i];
-
-                        const bool wasPlaying = m_editorSettings.audioscapePlaying;
-                        pauseAudioPreview();
-                        m_editorSettings.audioscapeChanged = true;
-
-                        if (wasPlaying)
+                        if (i != m_audioIndex)
                         {
-                            playAudioPreview();
+                            m_audioIndex = i;
+                            m_courseData.audio = m_audioFiles[i];
+
+                            const bool wasPlaying = m_editorSettings.audioscapePlaying;
+                            pauseAudioPreview();
+                            m_editorSettings.audioscapeChanged = true;
+
+                            if (wasPlaying)
+                            {
+                                playAudioPreview();
+                            }
                         }
                     }
                 }
@@ -456,6 +462,7 @@ void CourseState::drawProjectProperties()
 
             //TODO update lighting
 
+            applySkyboxPreview();
 
             //switch between day / night versions
             const bool wasPlaying = m_editorSettings.audioscapePlaying;

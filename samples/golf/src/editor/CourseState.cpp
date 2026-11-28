@@ -30,7 +30,9 @@ source distribution.
 #include "CourseState.hpp"
 #include "EditorConsts.hpp"
 #include "SharedMaterialData.hpp"
+#include "../golf/MoonPhase.hpp"
 #include "../golf/SharedStateData.hpp"
+#include "../golf/TimeOfDay.hpp"
 
 #include <crogine/detail/IOStream.hpp>
 
@@ -41,6 +43,8 @@ source distribution.
 
 #include <crogine/ecs/systems/CameraSystem.hpp>
 #include <crogine/ecs/systems/CallbackSystem.hpp>
+#include <crogine/ecs/systems/SkeletalAnimator.hpp>
+#include <crogine/ecs/systems/ShadowMapRenderer.hpp>
 #include <crogine/ecs/systems/ModelRenderer.hpp>
 #include <crogine/ecs/systems/AudioSystem.hpp>
 
@@ -49,13 +53,15 @@ source distribution.
 
 namespace
 {
-#include "../golf/shaders/WaterShader.inl"
-#include "../golf/shaders/CelShader.inl"
 #include "../golf/shaders/BillboardShader.inl"
-#include "../golf/shaders/TreeShader.inl"
-#include "../golf/shaders/ShadowMapping.inl"
+#include "../golf/shaders/CelShader.inl"
 #include "../golf/shaders/CloudShader.inl"
+#include "../golf/shaders/Glass.inl"
 #include "../golf/shaders/ShaderIncludes.inl"
+#include "../golf/shaders/ShadowMapping.inl"
+#include "../golf/shaders/TreeShader.inl"
+#include "../golf/shaders/WaterShader.inl"
+#include "../golf/shaders/Weather.inl"
 }
 
 CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, SharedStateData& sd, SharedMaterialData& sm)
@@ -97,8 +103,6 @@ CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, Sh
         createUI();
 
         loadSettings();
-        loadSkybox();
-        loadShrubs();
     });
 }
 
@@ -144,6 +148,9 @@ bool CourseState::handleEvent(const cro::Event& evt)
                 {
                     m_windowStates[WindowID::AudioEditor].first = true;
                 }
+                break;
+            case SDLK_T:
+                requestStackPush(StateID::EditorBush);
                 break;
             }
         }
@@ -242,7 +249,7 @@ bool CourseState::simulate(float dt)
 
     m_gameScene.simulate(dt);
 
-    updateSkybox(dt);
+    updateSkyboxCamera(dt);
 
     return true;
 }
@@ -264,7 +271,7 @@ void CourseState::render()
         m_sharedMaterials.windBuffer.bind();
         m_sharedMaterials.resolutionBuffer.bind();
 
-        glEnable(GL_PROGRAM_POINT_SIZE); //for trees
+        glEnable(GL_PROGRAM_POINT_SIZE); //for HQ trees
 
         m_skyScene.render();
         glClear(GL_DEPTH_BUFFER_BIT);
@@ -278,8 +285,14 @@ void CourseState::addSystems()
     auto& mb = getContext().appInstance.getMessageBus();
     m_gameScene.addSystem<cro::CallbackSystem>(mb);
     m_gameScene.addSystem<cro::CameraSystem>(mb);
+    m_gameScene.addSystem<cro::ShadowMapRenderer>(mb);
     m_gameScene.addSystem<cro::ModelRenderer>(mb);
     m_gameScene.addSystem<cro::AudioSystem>(mb);
+
+    m_skyScene.addSystem<cro::CallbackSystem>(mb);
+    m_skyScene.addSystem<cro::SkeletalAnimator>(mb);
+    m_skyScene.addSystem<cro::CameraSystem>(mb);
+    m_skyScene.addSystem<cro::ModelRenderer>(mb);
 }
 
 void CourseState::loadAssets()
@@ -298,10 +311,57 @@ void CourseState::loadAssets()
     static const std::string DepthConst = "\n";
     m_resources.shaders.addInclude("DEPTH_CONSTS", DepthConst.c_str());
 
+
+    //lazy loaders - TODO glass should be one of these
+    const MoonPhase mp(std::time(nullptr));
+    const auto normalisedPhase = ((mp.getPhase() * 2.f) - 1.f);
+    const auto rotateAmount = normalisedPhase * cro::Util::Const::PI;
+    const glm::quat rotation = glm::rotate(cro::Transform::QUAT_IDENTITY, rotateAmount, cro::Transform::X_AXIS);
+    const glm::vec3 lightDir = rotation * cro::Transform::Z_AXIS;
+
+    std::string earthDefs = "#define DIRECTION vec3(" + std::to_string(-lightDir.x) + "," + std::to_string(-lightDir.y) + "," + std::to_string(-lightDir.z) + ")\n";
+
+    TimeOfDay tod;
+    const auto latitude = -tod.getLatLon().x - 90.f;
+    const glm::vec2 rot = glm::vec2(std::sin(latitude * cro::Util::Const::degToRad), std::cos(latitude * cro::Util::Const::degToRad));
+
+    earthDefs += "#define ROTATION mat2(vec2(" + std::to_string(rot.y) + "," + std::to_string(-rot.x) + "), vec2(" + std::to_string(rot.x) + "," + std::to_string(rot.y) + "))\n";
+
+    const auto lazyLoadEarth =
+        [this, earthDefs](cro::ShaderResource& shaders)
+        {
+            shaders.loadFromString(ShaderID::Earth,
+                cro::ModelRenderer::getDefaultVertexShader(cro::ModelRenderer::VertexShaderID::Unlit), MoonFrag, "#define TEXTURED\n#define VERTEX_COLOUR\n" + earthDefs);
+        };
+    m_resources.shaders.addLazyLoader(ShaderID::Earth, lazyLoadEarth);
+    m_resources.shaders.mapStringID("earth", ShaderID::Earth);
+
+    std::string moonDefs = "#define MOON\n#define DIRECTION vec3(" + std::to_string(lightDir.x) + "," + std::to_string(lightDir.y) + "," + std::to_string(lightDir.z) + ")\n";
+    moonDefs += "#define ROTATION mat2(vec2(" + std::to_string(rot.y) + "," + std::to_string(-rot.x) + "), vec2(" + std::to_string(rot.x) + "," + std::to_string(rot.y) + "))\n";
+
+    const auto lazyLoadMoon =
+        [this, moonDefs](cro::ShaderResource& shaders)
+        {
+            shaders.loadFromString(ShaderID::Moon,
+                cro::ModelRenderer::getDefaultVertexShader(cro::ModelRenderer::VertexShaderID::Unlit), MoonFrag, "#define TEXTURED\n#define VERTEX_COLOUR\n" + moonDefs);
+        };
+    m_resources.shaders.addLazyLoader(ShaderID::Moon, lazyLoadMoon);
+    m_resources.shaders.mapStringID("moon", ShaderID::Moon);
+
+
+
+
+
     //materials
     m_resources.shaders.loadFromString(ShaderID::Horizon, HorizonVert, HorizonFrag);
     auto* shader = &m_resources.shaders.get(ShaderID::Horizon);
     m_sharedMaterials.materialIDs[MaterialID::Horizon] = m_resources.materials.add(*shader);
+
+    //this version is affected by the sunlight colour of the scene
+    m_resources.shaders.loadFromString(ShaderID::HorizonSun, HorizonVert, HorizonFrag, "#define SUNLIGHT\n"/*+mrt*/);
+    shader = &m_resources.shaders.get(ShaderID::HorizonSun);
+    m_sharedMaterials.materialIDs[MaterialID::HorizonSun] = m_resources.materials.add(*shader);
+
 
     /*m_resources.shaders.loadFromString(ShaderID::Water, WaterVertex, WaterFragment, "#define NO_DEPTH\n");
     shader = &m_resources.shaders.get(ShaderID::Water);
@@ -324,7 +384,7 @@ void CourseState::loadAssets()
     noiseTex.setRepeated(true);
     noiseTex.setSmooth(true);
 
-    m_resources.shaders.loadFromString(ShaderID::CelTextured, CelVertexShader, CelFragmentShader, "#define WIND_WARP\n#define TEXTURED\n#define SUBRECT\n");
+    m_resources.shaders.loadFromString(ShaderID::CelTextured, CelVertexShader, CelFragmentShader, "#define WIND_WARP\n#define TEXTURED\n#define SUBRECT\n#define DITHERED\n");
     shader = &m_resources.shaders.get(ShaderID::CelTextured);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
@@ -389,6 +449,24 @@ void CourseState::loadAssets()
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
     m_sharedMaterials.materialIDs[MaterialID::BillboardShadow] = m_resources.materials.add(*shader);
 
+    //mrt and lighting defs are used with lighting at night
+    m_resources.shaders.loadFromString(ShaderID::Glass, cro::ModelRenderer::getDefaultVertexShader(cro::ModelRenderer::VertexShaderID::VertexLit), GlassFragment/*, mrt + lightingDefs*/);
+    shader = &m_resources.shaders.get(ShaderID::Glass);
+    m_sharedMaterials.materialIDs[MaterialID::Glass] = m_resources.materials.add(*shader);
+
+
+    //hmmmm this should be in a resource manager as we're sharing it
+    //throughout all the other states - but *should* be OK as long as this state persists
+    if (m_reflectionMap.loadFromFile("assets/golf/images/skybox/billiards/trophy.ccm"))
+    {
+        m_reflectionMap.generateMipMaps();
+    }
+
+    auto& glassMat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Glass]);
+    glassMat.setProperty("u_reflectMap", cro::CubemapID(m_reflectionMap));
+    glassMat.doubleSided = true;
+    glassMat.blendMode = cro::Material::BlendMode::Alpha;
+
 }
 
 void CourseState::createScene()
@@ -410,28 +488,51 @@ void CourseState::createScene()
         /*m_collisionMesh.updateCollisionMesh(entity.getComponent<cro::Model>().getMeshData());*/
     }
 
-
-
-
-    auto resize = 
-        [this](cro::Camera& cam)
+    if (md.loadFromFile("assets/golf/models/cart.cmt"))
     {
-        glm::vec2 size(cro::App::getWindow().getSize());
-        cam.setPerspective(m_sharedData.fov * cro::Util::Const::degToRad, size.x / size.y, 0.1f, 115.f);
-        cam.viewport = { 0.f, 0.f, 1.f, 1.f };
+        auto entity = m_gameScene.createEntity();
+        entity.addComponent<cro::Transform>().setPosition({ 0.f, 0.95f, 0.f });
+        md.createModel(entity);
+
+        auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CelTextured]);
+        for (auto i = 0u; i < entity.getComponent<cro::Model>().getMeshData().submeshCount; ++i)
+        {
+            applyMaterialData(md, material, i);
+            entity.getComponent<cro::Model>().setMaterial(i, material);
+        }
+    }
+
+    if (md.loadFromFile("assets/golf/models/golfbag02.cmt"))
+    {
+        auto entity = m_gameScene.createEntity();
+        entity.addComponent<cro::Transform>().setPosition({ -0.6f, 0.95f, 2.1f });
+        entity.getComponent<cro::Transform>().rotate(cro::Transform::Y_AXIS, 0.25f);
+        md.createModel(entity);
+
+        auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Cel]);
+        entity.getComponent<cro::Model>().setMaterial(0, material);
+    }
 
 
-        //TODO this doesn't need to be in the camera callback
-        //for every state as they should all have the same values
-        //BUT we will need to change this if we change to rendering
-        //to an off-screen target.
-        ResolutionData rd;
-        rd.resolution = size;
-        m_sharedMaterials.resolutionBuffer.setData(rd);
+    auto resize =
+        [this](cro::Camera& cam)
+        {
+            glm::vec2 size(cro::App::getWindow().getSize());
+            cam.setPerspective(m_sharedData.fov * cro::Util::Const::degToRad, size.x / size.y, 0.1f, 115.f);
+            cam.viewport = { 0.f, 0.f, 1.f, 1.f };
 
-        glUseProgram(m_resources.shaders.get(ShaderID::TreesetLeaf).getGLHandle());
-        glUniform1f(m_resources.shaders.get(ShaderID::TreesetLeaf).getUniformID("u_targetHeight"), size.y);
-    };
+
+            //TODO this doesn't need to be in the camera callback
+            //for every state as they should all have the same values
+            //BUT we will need to change this if we change to rendering
+            //to an off-screen target.
+            ResolutionData rd;
+            rd.resolution = size;
+            m_sharedMaterials.resolutionBuffer.setData(rd);
+
+            glUseProgram(m_resources.shaders.get(ShaderID::TreesetLeaf).getGLHandle());
+            glUniform1f(m_resources.shaders.get(ShaderID::TreesetLeaf).getUniformID("u_targetHeight"), size.y);
+        };
 
     static constexpr std::uint32_t ShadowMapSize = 2048;
     auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
@@ -461,6 +562,18 @@ void CourseState::createScene()
     sunEnt.getComponent<cro::Transform>().setRotation(cro::Transform::Y_AXIS, -130.f * cro::Util::Const::degToRad);
     sunEnt.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -75.f * cro::Util::Const::degToRad);
 
+    sunEnt = m_skyScene.getSunlight();
+    sunEnt.getComponent<cro::Transform>().setRotation(cro::Transform::Y_AXIS, -130.f * cro::Util::Const::degToRad);
+    sunEnt.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -75.f * cro::Util::Const::degToRad);
+
+    m_skyScene.enableSkybox();
+    m_skyScene.setSkyboxColours(WaterColour, TextNormalColour, CD32::Colours[CD32::BlueLight]);
+
+    m_skyboxDay.root = m_skyScene.createEntity();
+    m_skyboxDay.root.addComponent<cro::Transform>();
+
+    m_skyboxNight.root = m_skyScene.createEntity();
+    m_skyboxNight.root.addComponent<cro::Transform>();
 }
 
 void CourseState::createUI()
@@ -648,6 +761,9 @@ void CourseState::loadProject(const std::filesystem::path& path)
             refreshSkyboxFiles();
             refreshShrubFiles();
 
+            loadSkyboxPreview();
+            loadShrubPreview();
+
             m_editorSettings.lastLoadDirectory = path;
             saveSettings();
 
@@ -797,7 +913,7 @@ void CourseState::saveSettings() const
     cro::ConfigFile cfg;
     cfg.addProperty("open_location").setValue(m_editorSettings.lastLoadDirectory.empty() ? std::filesystem::current_path() : m_editorSettings.lastLoadDirectory);
     cfg.addProperty("save_location").setValue(m_editorSettings.lastSaveDirectory.empty() ? std::filesystem::current_path() : m_editorSettings.lastSaveDirectory);
-    cfg.addProperty("nigh_mode").setValue(m_editorSettings.previewNightMode);
+    cfg.addProperty("night_mode").setValue(m_editorSettings.previewNightMode);
 
     for (const auto& item : m_history)
     {

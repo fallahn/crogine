@@ -28,16 +28,13 @@ source distribution.
 -----------------------------------------------------------------------*/
 
 #include "CourseState.hpp"
+#include "SharedMaterialData.hpp"
+#include "../golf/GameConsts.hpp"
 #include "../golf/SharedStateData.hpp"
 
 #include <crogine/ecs/components/Camera.hpp>
 
-void CourseState::loadSkybox()
-{
-
-}
-
-void CourseState::updateSkybox(float dt)
+void CourseState::updateSkyboxCamera(float dt)
 {
     const auto activeCam = m_gameScene.getActiveCamera();
 
@@ -65,7 +62,243 @@ void CourseState::updateSkybox(float dt)
     m_skyScene.simulate(dt);
 }
 
-void CourseState::loadShrubs()
+void CourseState::loadSkyboxPreview()
 {
+    if (m_skyboxFiles.empty())
+    {
+        LogW << "No skybox files have been found..." << std::endl;
+        return;
+    }
 
+    const auto parseSkybox =
+        [this](const std::filesystem::path& path, SkyboxPreview& dest)
+        {
+            //reset existing data
+            for (auto e : dest.models)
+            {
+                m_skyScene.destroyEntity(e);
+            }
+            dest.models.clear();
+            dest.top = SkyTop;
+            dest.bottom = TextNormalColour;
+
+
+            struct PropData final
+            {
+                std::string path;
+                glm::vec3 position = glm::vec3(0.f);
+                glm::vec3 scale = glm::vec3(0.f);
+                float rotation = 0.f;
+                bool useSunlight = false;
+            };
+            std::vector<PropData> propModels;
+
+
+            cro::ConfigFile cfg;
+            if (cfg.loadFromFile(path))
+            {
+                const auto& props = cfg.getProperties();
+                for (const auto& p : props)
+                {
+                    const auto& name = p.getName();
+                    if (name == "sky_top"
+                        /*&& (noRain || materials.nightTime)*/)
+                    {
+                        dest.top = p.getValue<cro::Colour>();
+                    }
+                    else if (name == "sky_bottom")
+                    {
+                        dest.bottom = p.getValue<cro::Colour>();
+                    }
+                    else if (name == "stars")
+                    {
+                        dest.stars = p.getValue<float>();
+                    }
+                    else if (name == "sun_colour")
+                    {
+                        //TODO hmmm... where is this used?
+                        //materials.sunColour = p.getValue<cro::Colour>();
+                    }
+
+                    /*else if (name == "sun_pos")
+                    {
+                        materials.requestLensFlare = true;
+                        materials.sunPos = p.getValue<glm::vec3>();
+                    }*/
+
+                    /*else if (name == "clouds")
+                    {
+                        loadClouds = p.getValue<bool>()
+                            && loadClouds;
+                    }
+                    else if (name == "water")
+                    {
+                        materials.showWater = p.getValue<bool>();
+                    }*/
+                }
+
+                const auto& objs = cfg.getObjects();
+                for (const auto& obj : objs)
+                {
+                    const auto& name = obj.getName();
+                    if (name == "prop")
+                    {
+                        auto& data = propModels.emplace_back();
+                        const auto& props = obj.getProperties();
+                        for (const auto& p : props)
+                        {
+                            const auto& propName = p.getName();
+                            if (propName == "model")
+                            {
+                                data.path = p.getValue<std::string>();
+                            }
+                            else if (propName == "position")
+                            {
+                                data.position = p.getValue<glm::vec3>();
+                            }
+                            else if (propName == "rotation")
+                            {
+                                data.rotation = p.getValue<float>();
+                            }
+                            else if (propName == "scale")
+                            {
+                                data.scale = p.getValue<glm::vec3>();
+                            }
+                            else if (propName == "skylight")
+                            {
+                                data.useSunlight = p.getValue<bool>();
+                            }
+                        }
+                    }
+                }
+            }
+
+
+            cro::ModelDefinition md(m_resources);
+            for (const auto& model : propModels)
+            {
+                if (md.loadFromFile(model.path))
+                {
+                    auto entity = m_skyScene.createEntity();
+                    entity.addComponent<cro::Transform>().setPosition(model.position);
+                    entity.getComponent<cro::Transform>().rotate(cro::Transform::Y_AXIS, model.rotation * cro::Util::Const::degToRad);
+                    entity.getComponent<cro::Transform>().setScale(model.scale);
+                    entity.setLabel(U8PATH_CAST(cro::FileSystem::getFileName(model.path)));
+                    md.createModel(entity);
+
+                    dest.root.getComponent<cro::Transform>().addChild(entity.getComponent<cro::Transform>());
+                    dest.models.push_back(entity);
+
+                    std::int32_t matID = -1;
+                    if (model.useSunlight
+                        && m_sharedMaterials.materialIDs[MaterialID::HorizonSun] != -1)
+                    {
+                        matID = m_sharedMaterials.materialIDs[MaterialID::HorizonSun];
+                    }
+                    else
+                    {
+                        //might have a moon shader
+                        if (!entity.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Final, 0).customShader)
+                        {
+                            matID = m_sharedMaterials.materialIDs[MaterialID::Horizon];
+                        }
+                    }
+
+                    if (matID > -1)
+                    {
+                        auto material = m_resources.materials.get(matID);
+
+                        if (md.hasSkeleton() && m_sharedMaterials.materialIDs[MaterialID::CelTexturedSkinned] > -1)
+                        {
+                            material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CelTexturedSkinned]);
+                            entity.getComponent<cro::Skeleton>().play(0);
+                        }
+
+                        for (auto i = 0u; i < entity.getComponent<cro::Model>().getMeshData().submeshCount; ++i)
+                        {
+                            if (md.hasTag(i, "glass"))
+                            {
+                                if (m_sharedMaterials.materialIDs[MaterialID::Glass] != -1)
+                                {
+                                    auto glassMat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Glass]);
+                                    applyMaterialData(md, glassMat, i);
+                                    entity.getComponent<cro::Model>().setMaterial(i, glassMat);
+                                }
+                                else
+                                {
+                                    LogW << "Model " << model.path << " has glass material but no material available." << std::endl;
+                                    applyMaterialData(md, material, i);
+                                    entity.getComponent<cro::Model>().setMaterial(i, material);
+                                }
+                            }
+                            else
+                            {
+                                //don't apply this material if a custom one was loaded with the model
+                                if (!entity.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Final, i).customShader)
+                                {
+                                    applyMaterialData(md, material, i);
+                                    entity.getComponent<cro::Model>().setMaterial(i, material);
+                                }
+                            }
+                        }
+                    }
+
+                    //add auto rotation if this model is set to > 360
+                    if (model.rotation > 360)
+                    {
+                        float speed = (std::fmod(model.rotation, 360.f) * cro::Util::Const::degToRad) / 4.f;
+
+                        entity.addComponent<cro::Callback>().active = true;
+                        entity.getComponent<cro::Callback>().setUserData<float>(1.f);
+                        entity.getComponent<cro::Callback>().function =
+                            [speed](cro::Entity e, float dt)
+                            {
+                                auto currSpeed = speed * e.getComponent<cro::Callback>().getUserData<float>();
+                                e.getComponent<cro::Transform>().rotate(cro::Transform::Y_AXIS, currSpeed * dt);
+                            };
+                    }
+                }
+            }
+        };
+
+    parseSkybox(m_skyboxFiles[m_skyboxIndex], m_skyboxDay);
+
+    auto path = m_skyboxFiles[m_skyboxIndex];
+    path.replace_extension();
+    path += "_n";
+    path.replace_extension(".sbf");
+    parseSkybox(path, m_skyboxNight);
+
+    applySkyboxPreview();
+}
+
+void CourseState::applySkyboxPreview()
+{
+    if (m_editorSettings.previewNightMode)
+    {
+        m_skyScene.setStarsAmount(m_skyboxNight.stars);
+        m_skyScene.setSkyboxColours(WaterColour, m_skyboxNight.bottom, m_skyboxNight.top);
+
+        m_skyboxDay.root.getComponent<cro::Transform>().setScale(glm::vec3(0.f));
+        m_skyboxNight.root.getComponent<cro::Transform>().setScale(glm::vec3(1.f));
+
+        m_skyScene.getSunlight().getComponent<cro::Sunlight>().setColour(SkyNight);
+        m_gameScene.getSunlight().getComponent<cro::Sunlight>().setColour(SkyNight);
+    }
+    else
+    {
+        m_skyScene.setStarsAmount(m_skyboxDay.stars);
+        m_skyScene.setSkyboxColours(WaterColour, m_skyboxDay.bottom, m_skyboxDay.top);
+
+        m_skyboxDay.root.getComponent<cro::Transform>().setScale(glm::vec3(1.f));
+        m_skyboxNight.root.getComponent<cro::Transform>().setScale(glm::vec3(0.f));
+
+        m_skyScene.getSunlight().getComponent<cro::Sunlight>().setColour(cro::Colour::White);
+        m_gameScene.getSunlight().getComponent<cro::Sunlight>().setColour(cro::Colour::White);
+    }
+}
+
+void CourseState::loadShrubPreview()
+{
+    //TODO there are 3 types - class, low and high!!
 }

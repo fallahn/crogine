@@ -39,11 +39,13 @@ struct MaterialID final
 {
     enum
     {
-        Horizon, Water, Cloud,
+        Horizon, HorizonSun, Water, Cloud,
         Cel, CelTextured, CelTexturedSkinned,
         Course, Billboard, BillboardShadow,
         Branch, Leaf,
         BranchShadow, LeafShadow,
+
+        Glass,
 
         Count
     };
@@ -68,5 +70,7 @@ struct SharedMaterialData final
         windBuffer      ("WindValues")
     {
         scaleBuffer.setData(1.f);
+
+        std::fill(materialIDs.begin(), materialIDs.end(), -1);
     }
 };

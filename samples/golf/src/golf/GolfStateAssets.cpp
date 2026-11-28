@@ -189,7 +189,7 @@ void GolfState::loadAssets()
 {
     BannerIndex = (BannerIndex + 1) % BannerStrings.size();
 
-    std::string skyboxPath = "assets/golf/images/skybox/billiards/trophy.ccm";
+    const std::filesystem::path skyboxPath = "assets/golf/images/skybox/billiards/trophy.ccm";
     //std::string skyboxPath = "assets/golf/courses/course_03/cmap/01/d/0/cmap.ccm";
 
     if (m_sharedData.nightTime)
@@ -378,7 +378,7 @@ void GolfState::loadMap()
             if (m_sharedData.nightTime)
             {
                 const std::string ext = U8PATH_CAST(cro::FileSystem::getFileExtension(skyboxPath));
-                auto nightPath = skyboxPath.substr(0, skyboxPath.find(ext)) + "_n" + ext;
+                const auto nightPath = skyboxPath.substr(0, skyboxPath.find(ext)) + "_n" + ext;
                 if (cro::FileSystem::fileExists(cro::FileSystem::getResourcePath() / nightPath))
                 {
                     skyboxPath = nightPath;

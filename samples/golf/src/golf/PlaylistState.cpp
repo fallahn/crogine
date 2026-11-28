@@ -754,7 +754,7 @@ void PlaylistState::loadAssets()
     m_resolutionBuffer.addShader(*shader);
     m_materialIDs[MaterialID::BillboardShadow] = m_resources.materials.add(*shader);
 
-    //audio - TODO do we need to keep the audio scape as a member?
+    //audio - TODO do we need to keep the audioscape as a member?
     m_menuSounds.loadFromFile("assets/golf/sound/menu.xas", m_resources.audio);
     m_audioEnts[AudioID::Accept] = m_uiScene.createEntity();
     m_audioEnts[AudioID::Accept].addComponent<cro::AudioEmitter>() = m_menuSounds.getEmitter("accept");

@@ -35,6 +35,7 @@ source distribution.
 #include <crogine/ecs/Scene.hpp>
 #include <crogine/gui/GuiClient.hpp>
 #include <crogine/gui/Gui.hpp>
+#include <crogine/graphics/CubemapTexture.hpp>
 #include <crogine/graphics/ModelDefinition.hpp>
 
 #include <deque>
@@ -71,9 +72,8 @@ private:
     void createScene();
     void createUI();
 
-    void loadSkybox();
-    void updateSkybox(float);
-    void loadShrubs();
+    void updateSkyboxCamera(float);
+
 
     struct ProjectSettings final
     {
@@ -137,13 +137,33 @@ private:
     std::size_t m_skyboxIndex;
     std::vector<std::filesystem::path> m_skyboxFiles;
     void refreshSkyboxFiles();
+
+    struct SkyboxPreview final
+    {
+        cro::Colour top;
+        cro::Colour bottom;
+        float stars = 0.f;
+        std::vector<cro::Entity> models;
+        cro::Entity root; //used to hide when toggling day / night
+    };
+    SkyboxPreview m_skyboxDay;
+    SkyboxPreview m_skyboxNight;
+    cro::CubemapTexture m_reflectionMap;
+    void loadSkyboxPreview(); //CourseStateScene.cpp
+    void applySkyboxPreview(); //applies the loaded settings based on night time value
+
     std::size_t m_shrubIndex;
     std::vector<std::filesystem::path> m_shrubFiles;
     void refreshShrubFiles();
+    void loadShrubPreview();  //CourseStateScene.cpp
+
+
     //HMMM how to list instanced models without doing stupid things like instancing buildings?
+
+
     std::size_t m_audioIndex;
     std::vector<std::filesystem::path> m_audioFiles;
-    void refreshAudioFiles(); //again we only want enviro files...
+    void refreshAudioFiles();
 
     struct AudioID final
     {
