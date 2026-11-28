@@ -29,6 +29,8 @@ source distribution.
 
 #include "CourseState.hpp"
 #include "EditorConsts.hpp"
+#include "SharedMaterialData.hpp"
+#include "../golf/SharedStateData.hpp"
 
 #include <crogine/detail/IOStream.hpp>
 
@@ -45,9 +47,24 @@ source distribution.
 #include <crogine/graphics/Image.hpp>
 #include <crogine/util/Constants.hpp>
 
-CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, const SharedStateData&)
+namespace
+{
+#include "../golf/shaders/WaterShader.inl"
+#include "../golf/shaders/CelShader.inl"
+#include "../golf/shaders/BillboardShader.inl"
+#include "../golf/shaders/TreeShader.inl"
+#include "../golf/shaders/ShadowMapping.inl"
+#include "../golf/shaders/CloudShader.inl"
+#include "../golf/shaders/ShaderIncludes.inl"
+}
+
+CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, SharedStateData& sd, SharedMaterialData& sm)
     : cro::State            (stack, context),
+    m_sharedData            (sd),
+    m_sharedMaterials       (sm),
     m_gameScene             (context.appInstance.getMessageBus()),
+    m_skyScene              (context.appInstance.getMessageBus()),
+    m_resources             (*sd.sharedResources),
     m_skyboxIndex           (0),
     m_shrubIndex            (0),
     m_audioIndex            (0)
@@ -80,6 +97,8 @@ CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, co
         createUI();
 
         loadSettings();
+        loadSkybox();
+        loadShrubs();
     });
 }
 
@@ -155,6 +174,7 @@ bool CourseState::handleEvent(const cro::Event& evt)
     //}
 
     m_gameScene.forwardEvent(evt);
+    m_skyScene.forwardEvent(evt);
     return true;
 }
 
@@ -196,16 +216,34 @@ void CourseState::handleMessage(const cro::Message& msg)
     }
 
     m_gameScene.forwardMessage(msg);
+    m_skyScene.forwardMessage(msg);
 }
 
 bool CourseState::simulate(float dt)
 {
+    if (getStateCount() == 1)
+    {
+        //don't update the uniform buffers
+        //unless we're the active state
+        //else we trash the values of the
+        //top-most state
+        static WindData windData;
+        windData.elapsedTime += dt;
+        windData.direction[0] = 1.f;
+        windData.direction[1] = 0.6f;
+
+        m_sharedMaterials.windBuffer.setData(windData);
+    }
+
     m_messageColour.w = 1.f;
     m_messageColour.x = std::min(m_messageColour.x + dt, 1.f);;
     m_messageColour.y = std::min(m_messageColour.y + dt, 1.f);;
     m_messageColour.z = std::min(m_messageColour.z + dt, 1.f);;
 
     m_gameScene.simulate(dt);
+
+    updateSkybox(dt);
+
     return true;
 }
 
@@ -221,6 +259,15 @@ void CourseState::render()
 {
     if (getStateCount() == 1)
     {
+        //TODO this needs to be in the preRender pass if using a buffer
+        m_sharedMaterials.scaleBuffer.bind();
+        m_sharedMaterials.windBuffer.bind();
+        m_sharedMaterials.resolutionBuffer.bind();
+
+        glEnable(GL_PROGRAM_POINT_SIZE); //for trees
+
+        m_skyScene.render();
+        glClear(GL_DEPTH_BUFFER_BIT);
         m_gameScene.render();
     }
 }
@@ -237,22 +284,183 @@ void CourseState::addSystems()
 
 void CourseState::loadAssets()
 {
+    //NOTE that these are shared between all states!
+       
+    for (const auto& [name, str] : IncludeMappings)
+    {
+        m_resources.shaders.addInclude(name, str);
+    }
+    static const std::string MapSizeString = "const vec2 MapSize = vec2(" + std::to_string(MapSize.x) + ".0, " + std::to_string(MapSize.y) + ".0); ";
+    m_resources.shaders.addInclude("MAP_SIZE", MapSizeString.c_str());
+
+    //includes aren't ignored by #defines because they're our own hack
+    //so we have to add an empty one to get the water shader to compile...
+    static const std::string DepthConst = "\n";
+    m_resources.shaders.addInclude("DEPTH_CONSTS", DepthConst.c_str());
+
+    //materials
+    m_resources.shaders.loadFromString(ShaderID::Horizon, HorizonVert, HorizonFrag);
+    auto* shader = &m_resources.shaders.get(ShaderID::Horizon);
+    m_sharedMaterials.materialIDs[MaterialID::Horizon] = m_resources.materials.add(*shader);
+
+    /*m_resources.shaders.loadFromString(ShaderID::Water, WaterVertex, WaterFragment, "#define NO_DEPTH\n");
+    shader = &m_resources.shaders.get(ShaderID::Water);
+    m_scaleBuffer.addShader(*shader);
+    m_windBuffer.addShader(*shader);
+    m_materialIDs[MaterialID::Water] = m_resources.materials.add(*shader);*/
+
+    /*m_resources.shaders.loadFromString(ShaderID::Cloud, CloudOverheadVertex, CloudOverheadFragment, "#define REFLECTION\n#define POINT_LIGHT\n");
+    shader = &m_resources.shaders.get(ShaderID::Cloud);
+    m_materialIDs[MaterialID::Cloud] = m_resources.materials.add(*shader);*/
+
+
+    m_resources.shaders.loadFromString(ShaderID::Cel, CelVertexShader, CelFragmentShader, "#define VERTEX_COLOURED\n#define DITHERED\n");
+    shader = &m_resources.shaders.get(ShaderID::Cel);
+    m_sharedMaterials.scaleBuffer.addShader(*shader);
+    m_sharedMaterials.resolutionBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::Cel] = m_resources.materials.add(*shader);
+
+    auto& noiseTex = m_resources.textures.get("assets/golf/images/wind.png");
+    noiseTex.setRepeated(true);
+    noiseTex.setSmooth(true);
+
+    m_resources.shaders.loadFromString(ShaderID::CelTextured, CelVertexShader, CelFragmentShader, "#define WIND_WARP\n#define TEXTURED\n#define SUBRECT\n");
+    shader = &m_resources.shaders.get(ShaderID::CelTextured);
+    m_sharedMaterials.scaleBuffer.addShader(*shader);
+    m_sharedMaterials.resolutionBuffer.addShader(*shader);
+    m_sharedMaterials.windBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::CelTextured] = m_resources.materials.add(*shader);
+    m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CelTextured]).setProperty("u_noiseTexture", noiseTex);
+
+    m_resources.shaders.loadFromString(ShaderID::CelTexturedSkinned, CelVertexShader, CelFragmentShader, "#define TEXTURED\n#define DITHERED\n#define SKINNED\n#define SUBRECT\n");
+    shader = &m_resources.shaders.get(ShaderID::CelTexturedSkinned);
+    m_sharedMaterials.scaleBuffer.addShader(*shader);
+    m_sharedMaterials.resolutionBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::CelTexturedSkinned] = m_resources.materials.add(*shader);
+
+    m_resources.shaders.loadFromString(ShaderID::Course, CelVertexShader, CelFragmentShader, "#define TEXTURED\n#define RX_SHADOWS\n");
+    shader = &m_resources.shaders.get(ShaderID::Course);
+    m_sharedMaterials.scaleBuffer.addShader(*shader);
+    m_sharedMaterials.resolutionBuffer.addShader(*shader);
+    m_sharedMaterials.windBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::Course] = m_resources.materials.add(*shader);
+
+    m_resources.shaders.loadFromString(ShaderID::Billboard, BillboardVertexShader, BillboardFragmentShader);
+    shader = &m_resources.shaders.get(ShaderID::Billboard);
+    m_sharedMaterials.scaleBuffer.addShader(*shader);
+    m_sharedMaterials.resolutionBuffer.addShader(*shader);
+    m_sharedMaterials.windBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::Billboard] = m_resources.materials.add(*shader);
+    m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Billboard]).setProperty("u_noiseTexture", noiseTex);
+
+
+    m_resources.shaders.loadFromString(ShaderID::TreesetBranch, BranchVertex, BranchFragment, "#define INSTANCING\n#define ALPHA_CLIP\n");
+    shader = &m_resources.shaders.get(ShaderID::TreesetBranch);
+    m_sharedMaterials.scaleBuffer.addShader(*shader);
+    m_sharedMaterials.resolutionBuffer.addShader(*shader);
+    m_sharedMaterials.windBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::Branch] = m_resources.materials.add(*shader);
+    m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Branch]).setProperty("u_noiseTexture", noiseTex);
+    m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Branch]).addCustomSetting(GL_CLIP_DISTANCE1);
+
+    m_resources.shaders.loadFromString(ShaderID::TreesetLeaf, BushVertex, BushFragment, "#define POINTS\n#define INSTANCING\n#define HQ\n");
+    shader = &m_resources.shaders.get(ShaderID::TreesetLeaf);
+    m_sharedMaterials.scaleBuffer.addShader(*shader);
+    m_sharedMaterials.resolutionBuffer.addShader(*shader);
+    m_sharedMaterials.windBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::Leaf] = m_resources.materials.add(*shader);
+    m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Leaf]).addCustomSetting(GL_CLIP_DISTANCE1);
+
+    m_resources.shaders.loadFromString(ShaderID::TreesetShadow, ShadowVertex, ShadowFragment, "#define INSTANCING\n#define TREE_WARP\n#define ALPHA_CLIP\n");
+    shader = &m_resources.shaders.get(ShaderID::TreesetShadow);
+    m_sharedMaterials.windBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::BranchShadow] = m_resources.materials.add(*shader);
+    m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::BranchShadow]).setProperty("u_noiseTexture", noiseTex);
+
+    std::string alphaClip = /*m_sharedData.shadowQuality ?*/ "#define ALPHA_CLIP\n" /*: ""*/;
+    m_resources.shaders.loadFromString(ShaderID::TreesetLeafShadow, ShadowVertex, ShadowFragment, "#define POINTS\n #define INSTANCING\n#define LEAF_SIZE\n" + alphaClip );
+    shader = &m_resources.shaders.get(ShaderID::TreesetLeafShadow);
+    m_sharedMaterials.windBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::LeafShadow] = m_resources.materials.add(*shader);
+
+    m_resources.shaders.loadFromString(ShaderID::BillboardShadow, BillboardVertexShader, ShadowFragment, "#define SHADOW_MAPPING\n#define ALPHA_CLIP\n");
+    shader = &m_resources.shaders.get(ShaderID::BillboardShadow);
+    m_sharedMaterials.windBuffer.addShader(*shader);
+    m_sharedMaterials.resolutionBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::BillboardShadow] = m_resources.materials.add(*shader);
+
 }
 
 void CourseState::createScene()
 {
-    auto resize = [](cro::Camera& cam)
+    cro::ModelDefinition md(m_resources);
+    if (md.loadFromFile("assets/golf/models/island.cmt"))
+    {
+        auto entity = m_gameScene.createEntity();
+        entity.addComponent<cro::Transform>().setPosition({ 0.f, 0.f, 0.f });
+        md.createModel(entity);
+
+        auto mat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Course]);
+        for (auto i = 0u; i < entity.getComponent<cro::Model>().getMeshData().submeshCount; ++i)
+        {
+            applyMaterialData(md, mat, i);
+            entity.getComponent<cro::Model>().setMaterial(i, mat);
+        }
+
+        /*m_collisionMesh.updateCollisionMesh(entity.getComponent<cro::Model>().getMeshData());*/
+    }
+
+
+
+
+    auto resize = 
+        [this](cro::Camera& cam)
     {
         glm::vec2 size(cro::App::getWindow().getSize());
+        cam.setPerspective(m_sharedData.fov * cro::Util::Const::degToRad, size.x / size.y, 0.1f, 115.f);
         cam.viewport = { 0.f, 0.f, 1.f, 1.f };
-        cam.setPerspective(70.f * cro::Util::Const::degToRad, size.x / size.y, 0.1f, 10.f);
+
+
+        //TODO this doesn't need to be in the camera callback
+        //for every state as they should all have the same values
+        //BUT we will need to change this if we change to rendering
+        //to an off-screen target.
+        ResolutionData rd;
+        rd.resolution = size;
+        m_sharedMaterials.resolutionBuffer.setData(rd);
+
+        glUseProgram(m_resources.shaders.get(ShaderID::TreesetLeaf).getGLHandle());
+        glUniform1f(m_resources.shaders.get(ShaderID::TreesetLeaf).getUniformID("u_targetHeight"), size.y);
     };
 
+    static constexpr std::uint32_t ShadowMapSize = 2048;
     auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
+    cam.shadowMapBuffer.create(ShadowMapSize, ShadowMapSize);
+    cam.setMaxShadowDistance(20.f);
+    cam.setBlurPassCount(1);
     cam.resizeCallback = resize;
     resize(cam);
 
-    m_gameScene.getActiveCamera().getComponent<cro::Transform>().setPosition({ 0.f, 0.8f, 2.f });
+    auto camEnt = m_gameScene.getActiveCamera();
+    camEnt.getComponent<cro::Transform>().setPosition({ 0.f, 2.5f, 15.f });
+    camEnt.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -15.f * cro::Util::Const::degToRad);
+
+    cro::Entity rootEnt = m_gameScene.createEntity();
+    rootEnt.addComponent<cro::Transform>().setPosition({ 0.f, 1.f, 0.f });
+    rootEnt.addComponent<cro::Callback>().active = true;
+    rootEnt.getComponent<cro::Callback>().function =
+        [](cro::Entity e, float dt)
+        {
+            e.getComponent<cro::Transform>().rotate(cro::Transform::Y_AXIS, dt * 0.1f);
+        };
+    rootEnt.getComponent<cro::Transform>().addChild(camEnt.getComponent<cro::Transform>());
+
+
+    //light direction
+    auto sunEnt = m_gameScene.getSunlight();
+    sunEnt.getComponent<cro::Transform>().setRotation(cro::Transform::Y_AXIS, -130.f * cro::Util::Const::degToRad);
+    sunEnt.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -75.f * cro::Util::Const::degToRad);
+
 }
 
 void CourseState::createUI()

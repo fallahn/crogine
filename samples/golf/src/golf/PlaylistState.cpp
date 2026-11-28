@@ -881,7 +881,7 @@ void PlaylistState::buildScene()
 
 
         //this lets the shader scale leaf billboards correctly
-        auto targetHeight = texSize.y;
+        const auto targetHeight = texSize.y;
         glUseProgram(m_resources.shaders.get(ShaderID::TreesetLeaf).getGLHandle());
         glUniform1f(m_resources.shaders.get(ShaderID::TreesetLeaf).getUniformID("u_targetHeight"), targetHeight);
 

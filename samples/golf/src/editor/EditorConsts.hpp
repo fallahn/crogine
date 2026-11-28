@@ -36,7 +36,7 @@ source distribution.
 
 static constexpr std::size_t MaxProjectNameChars = 128; //maxmimum number of chars for the project name
 static constexpr std::size_t MaxDescChar = 34; //maximum chars for title / desription strings
-static constexpr float ToolBarSize = 18.f; //menu bar size at top of windows
+static constexpr float ToolBarSize = 19.f; //menu bar size at top of windows
 static constexpr float InfoBarHeight = 32.f;
 static constexpr float ProjectPanelWidth = 300.f; //project properties panel
 static constexpr std::size_t MaxAudioFileSize = 1000000;

@@ -48,10 +48,6 @@ EditorApp::EditorApp()
     : m_stateStack({*this, getWindow()})
 {
     setApplicationStrings("Trederia", "golf_editor");
-
-    m_stateStack.registerState<BushState>(StateID::EditorBush, m_sharedData);
-    m_stateStack.registerState<HoleState>(StateID::EditorHole, m_sharedData);
-    m_stateStack.registerState<CourseState>(StateID::EditorCourse, m_sharedData);
 }
 
 //public
@@ -138,7 +134,6 @@ bool EditorApp::initialise()
     ImGui::GetStyle().Colors[ImGuiCol_Border] = ImVec4(borderColour.r, borderColour.g, borderColour.b, 1.f);
 
 
-
     cro::AudioMixer::setLabel("Menu Music", MixerChannel::Music);
     cro::AudioMixer::setLabel("Effects", MixerChannel::Effects);
     cro::AudioMixer::setLabel("Menu", MixerChannel::Menu);
@@ -147,6 +142,14 @@ bool EditorApp::initialise()
     cro::AudioMixer::setLabel("Environment", MixerChannel::Environment);
     cro::AudioMixer::setLabel("Game Music", MixerChannel::UserMusic);
     cro::AudioMixer::setLabel("Text To Speech", MixerChannel::TextToSpeech);
+
+
+    m_sharedData.sharedResources = std::make_unique<cro::ResourceCollection>();
+    m_sharedMaterials = std::make_unique<SharedMaterialData>();
+
+    m_stateStack.registerState<BushState>(StateID::EditorBush, m_sharedData);
+    m_stateStack.registerState<CourseState>(StateID::EditorCourse, m_sharedData, *m_sharedMaterials);
+    m_stateStack.registerState<HoleState>(StateID::EditorHole, m_sharedData);
 
 
 
@@ -159,4 +162,7 @@ void EditorApp::finalise()
 {
     m_stateStack.clearStates();
     m_stateStack.simulate(0.f);
+
+    m_sharedMaterials.reset();
+    m_sharedData.sharedResources.reset();
 }

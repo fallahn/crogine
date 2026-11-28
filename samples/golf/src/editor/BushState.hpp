@@ -72,7 +72,7 @@ private:
     cro::Scene m_gameScene;
     cro::Scene m_skyScene;
 
-    cro::ResourceCollection m_resources;
+    cro::ResourceCollection m_resources; //TODO we could share matierials via m_sharedData but we don't know if they're the same...
     cro::UniformBuffer<WindData> m_windBuffer;
     cro::UniformBuffer<ResolutionData> m_resolutionBuffer;
     cro::UniformBuffer<float> m_scaleBuffer;

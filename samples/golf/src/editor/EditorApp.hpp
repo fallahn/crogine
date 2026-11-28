@@ -29,10 +29,13 @@ source distribution.
 
 #pragma once
 
+#include "SharedMaterialData.hpp"
 #include "../golf/SharedStateData.hpp"
 
 #include <crogine/core/App.hpp>
 #include <crogine/core/StateStack.hpp>
+
+#include <memory>
 
 class EditorApp final : public cro::App
 {
@@ -44,6 +47,7 @@ private:
     
     cro::StateStack m_stateStack;
     SharedStateData m_sharedData;
+    std::unique_ptr<SharedMaterialData> m_sharedMaterials;
 
     void handleEvent(const cro::Event&) override;
     void handleMessage(const cro::Message&) override;

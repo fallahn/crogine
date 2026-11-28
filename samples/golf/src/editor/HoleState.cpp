@@ -28,6 +28,7 @@ source distribution.
 -----------------------------------------------------------------------*/
 
 #include "HoleState.hpp"
+#include "../golf/SharedStateData.hpp"
 
 #include <crogine/gui/Gui.hpp>
 
@@ -42,9 +43,10 @@ source distribution.
 
 #include <crogine/util/Constants.hpp>
 
-HoleState::HoleState(cro::StateStack& stack, cro::State::Context context, const SharedStateData&)
+HoleState::HoleState(cro::StateStack& stack, cro::State::Context context, SharedStateData& sd)
     : cro::State    (stack, context),
-    m_gameScene     (context.appInstance.getMessageBus())
+    m_gameScene     (context.appInstance.getMessageBus()),
+    m_resources     (*sd.sharedResources)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Hole Editor");
     cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
@@ -114,6 +116,9 @@ void HoleState::addSystems()
 
 void HoleState::loadAssets()
 {
+    //Materials are shared via m_resources / m_sharedData
+    //and are loaded by CourseState - so we need to ensure this
+    //state is always pushed on top!!
 }
 
 void HoleState::createScene()

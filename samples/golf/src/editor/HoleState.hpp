@@ -40,7 +40,7 @@ struct SharedStateData;
 class HoleState final : public cro::State, public cro::GuiClient
 {
 public:
-    HoleState(cro::StateStack&, cro::State::Context, const SharedStateData&);
+    HoleState(cro::StateStack&, cro::State::Context, SharedStateData&);
 
     cro::StateID getStateID() const override { return StateID::EditorHole; }
 
@@ -54,7 +54,7 @@ public:
 private:
 
     cro::Scene m_gameScene;
-    cro::ResourceCollection m_resources;
+    cro::ResourceCollection& m_resources;
 
     void addSystems();
     void loadAssets();

@@ -40,10 +40,11 @@ source distribution.
 #include <deque>
 
 struct SharedStateData;
+struct SharedMaterialData;
 class CourseState final : public cro::State, public cro::GuiClient
 {
 public:
-    CourseState(cro::StateStack&, cro::State::Context, const SharedStateData&);
+    CourseState(cro::StateStack&, cro::State::Context, SharedStateData&, SharedMaterialData&);
 
     cro::StateID getStateID() const override { return StateID::EditorCourse; }
 
@@ -55,9 +56,11 @@ public:
     void render() override;
 
 private:
-
+    SharedStateData& m_sharedData;
+    SharedMaterialData& m_sharedMaterials;
     cro::Scene m_gameScene;
-    cro::ResourceCollection m_resources;
+    cro::Scene m_skyScene;
+    cro::ResourceCollection& m_resources; //actually references the sharedData resources so all states can share this
 
     //hmm seems a shame to have to maintain this outside
     //of the gui parts :/
@@ -67,6 +70,10 @@ private:
     void loadAssets();
     void createScene();
     void createUI();
+
+    void loadSkybox();
+    void updateSkybox(float);
+    void loadShrubs();
 
     struct ProjectSettings final
     {
