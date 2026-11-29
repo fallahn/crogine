@@ -29,8 +29,11 @@ source distribution.
 
 #include "CourseState.hpp"
 #include "EditorConsts.hpp"
+#include "../golf/GameConsts.hpp"
 
 #include <crogine/audio/sound_system/MusicPlayer.hpp>
+#include <crogine/ecs/components/AudioEmitter.hpp>
+#include <crogine/ecs/components/Transform.hpp>
 
 namespace
 {
@@ -87,6 +90,14 @@ void CourseState::drawMenuBar()
         const auto enabled = !m_projectSettings.id.empty();
         if (ImGui::BeginMenu("Edit"))
         {
+            ImGui::MenuItem("Preferences");
+
+            ImGui::EndMenu();
+        }
+
+
+        if (ImGui::BeginMenu("Tools"))
+        {
             if (ImGui::MenuItem("Add Hole", nullptr, false, enabled && m_courseData.holePaths.back().empty()))
             {
                 requestStackPush(StateID::EditorHole);
@@ -99,16 +110,8 @@ void CourseState::drawMenuBar()
 
             if (ImGui::MenuItem("Audio Editor", "Shift+A", false, enabled))
             {
-                m_windowStates[WindowID::AudioEditor].first = true;
+                menuShowAudioEditor();
             }
-
-            ImGui::EndMenu();
-        }
-
-
-        if (ImGui::BeginMenu("Tools"))
-        {
-            ImGui::MenuItem("Options");
 
             ImGui::EndMenu();
         }
@@ -458,21 +461,7 @@ void CourseState::drawProjectProperties()
     {
         if (ImGui::Checkbox("Night Time", &m_editorSettings.previewNightMode))
         {
-            saveSettings();
-
-            //TODO update lighting
-
-            applySkyboxPreview();
-
-            //switch between day / night versions
-            const bool wasPlaying = m_editorSettings.audioscapePlaying;
-            pauseAudioPreview();
-            m_editorSettings.audioscapeChanged = true;
-
-            if (wasPlaying)
-            {
-                playAudioPreview();
-            }
+            toggleNightPreview();
         }
 
         ImGui::NewLine();
@@ -504,13 +493,14 @@ void CourseState::drawProjectProperties()
 
 void CourseState::drawAudioEditor()
 {
+    std::int32_t tabFlags = 0;
     if (ImGui::OpenPopup("Audio Editor"))
     {
-        //for (auto& p : m_audioPreviewsDay)
-        //{
-        //    //TODO don't do this if it's a project path
-        //    p.inputFile = std::filesystem::path();
-        //}
+        if (m_editorSettings.previewNightMode)
+        {
+            //select the night tab
+            tabFlags = ImGuiTabItemFlags_SetSelected;
+        }
     }
 
     static constexpr auto DisplaySize = glm::vec2(580.f, 360.f);
@@ -524,7 +514,7 @@ void CourseState::drawAudioEditor()
                 auto str = previews[i].inputFile.empty() ? "No File" : previews[i].inputFile.filename().string();
                 ImGui::Text("%s", previews[i].label.c_str());
                 ImGui::SameLine();
-                ImGui::SetNextItemWidth(160.f);
+                ImGui::SetNextItemWidth(110.f);
                 ImGui::InputText(id.c_str(), &str, ImGuiInputTextFlags_ReadOnly);
                 ImGui::SameLine();
 
@@ -557,6 +547,30 @@ void CourseState::drawAudioEditor()
                             else
                             {
                                 previews[i].inputFile = path;
+
+                                //hummm - stopping the existing ent doesn't happen right away
+                                //it requires an iteration of the AudioSystem - plus streaming
+                                //audio sources can't be updated / reattached because of a bug
+                                //in cro, so we have to settle for recreating the entity
+                                {
+                                    const auto pos = previews[i].previewEntity.getComponent<cro::Transform>().getPosition();
+                                    m_gameScene.destroyEntity(previews[i].previewEntity);
+
+                                    auto entity = m_gameScene.createEntity();
+                                    entity.addComponent<cro::Transform>().setPosition(pos);
+                                    entity.addComponent<cro::AudioEmitter>().setLooped(true);
+                                    entity.getComponent<cro::AudioEmitter>().setRolloff(0.01f);
+                                    entity.getComponent<cro::AudioEmitter>().setMixerChannel(MixerChannel::Environment);
+                                    previews[i].previewEntity = entity;
+                                    previews[i].previewStream.reset();
+                                }
+
+                                if (!previews[i].previewStream)
+                                {
+                                    previews[i].previewStream = std::make_unique<cro::AudioStream>();
+                                    previews[i].previewStream->loadFromFile(previews[i].inputFile);
+                                    previews[i].previewEntity.getComponent<cro::AudioEmitter>().setSource(*previews[i].previewStream);
+                                }
                             }
                         }
                     }
@@ -564,10 +578,38 @@ void CourseState::drawAudioEditor()
                 helpMarker(previews[i].toolTip);
                 
                 ImGui::SameLine();
+                if (previews[i].previewEntity.getComponent<cro::AudioEmitter>().getState() == cro::AudioEmitter::State::Playing)
+                {
+                    if (ImGui::Button(("Stop" + id).c_str(), { 40.f, 0.f }))
+                    {
+                        previews[i].previewEntity.getComponent<cro::AudioEmitter>().stop();
+                    }
+                }
+                else
+                {
+                    if (ImGui::Button(("Play" + id).c_str(), { 40.f, 0.f }))
+                    {
+                        {
+                            if (!previews[i].previewStream)
+                            {
+                                previews[i].previewStream = std::make_unique<cro::AudioStream>();
+                                previews[i].previewStream->loadFromFile(previews[i].inputFile);                            
+                                previews[i].previewEntity.getComponent<cro::AudioEmitter>().setSource(*previews[i].previewStream);
+                            }
+
+                            previews[i].previewEntity.getComponent<cro::AudioEmitter>().setPlayingOffset(cro::seconds(static_cast<float>(i)));
+                            previews[i].previewEntity.getComponent<cro::AudioEmitter>().play();
+                        }
+                    }
+                }
+
+
+                ImGui::SameLine();
                 ImGui::SetNextItemWidth(150.f);
                 if (ImGui::SliderFloat(("Volume" + id).c_str(), &previews[i].volume, 0.f, 2.f))
                 {
                     previews[i].volume = std::clamp(previews[i].volume, 0.f, 2.f);
+                    previews[i].previewEntity.getComponent<cro::AudioEmitter>().setVolume(previews[i].volume);
                 }
                 if (i == (previews.size() - 3))
                 {
@@ -589,12 +631,39 @@ void CourseState::drawAudioEditor()
             ImGui::EndTabItem();
         }
 
-        if (ImGui::BeginTabItem("Night Audio"))
+        if (ImGui::IsItemClicked())
+        {
+            if (m_editorSettings.previewNightMode)
+            {
+                m_editorSettings.previewNightMode = false;
+                toggleNightPreview();
+            }
+
+            for (auto& e : m_audioPreviewsNight)
+            {
+                e.previewEntity.getComponent<cro::AudioEmitter>().stop();
+            }
+        }
+
+        if (ImGui::BeginTabItem("Night Audio", nullptr, tabFlags))
         {
             ImGui::BeginChild("##night_child", { -1.f, DisplaySize.y - 120.f });
             drawInputs(m_audioPreviewsNight);
             ImGui::EndChild();
             ImGui::EndTabItem();
+        }
+        if (ImGui::IsItemClicked())
+        {
+            if (!m_editorSettings.previewNightMode)
+            {
+                m_editorSettings.previewNightMode = true;
+                toggleNightPreview();
+            }
+
+            for (auto& e : m_audioPreviewsDay)
+            {
+                e.previewEntity.getComponent<cro::AudioEmitter>().stop();
+            }
         }
         ImGui::EndTabBar();
 
@@ -623,6 +692,15 @@ void CourseState::drawAudioEditor()
             {
                 //save file
                 exportAudioFile();
+            }
+
+            for (auto& e : m_audioPreviewsDay)
+            {
+                e.previewEntity.getComponent<cro::AudioEmitter>().stop();
+            }
+            for (auto& e : m_audioPreviewsNight)
+            {
+                e.previewEntity.getComponent<cro::AudioEmitter>().stop();
             }
 
             m_windowStates[WindowID::AudioEditor].first = false;
@@ -668,4 +746,10 @@ void CourseState::menuOpenProject()
     {
         menuConfirmThenOpen(path.parent_path());
     }
+}
+
+void CourseState::menuShowAudioEditor()
+{
+    pauseAudioPreview();
+    m_windowStates[WindowID::AudioEditor].first = true;
 }

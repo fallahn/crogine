@@ -55,9 +55,9 @@ void CourseState::createAudioPreview()
         //try our working directory
         LogW << "Implement me " << FILE_LINE << std::endl;
 
-        //TODO we need to be able to flush audio files from
-        //the resource handler as we might be updating them
-        //via the editor and they will need reloading.
+        //if these are streaming flushing entities from
+        //the resurce manager isn't needed - but bear this
+        //in mind if we switch to non-streaming versions
     }
 
     //modify for night mode
@@ -73,12 +73,6 @@ void CourseState::createAudioPreview()
     if (!audioscapePath.empty()
         && as.loadFromFile(audioscapePath, m_resources.audio))
     {
-        //TODO this basically duplicates what's in GolfStateAssets.cpp
-        //so could be consolidated
-        constexpr auto envOffset = glm::vec2(MapSize) / 2.f;
-        const auto radius = glm::length(envOffset);
-        static constexpr float height = 8.f;
-
         std::size_t currIdx = 0;
         const std::array emitterNames =
         {
@@ -94,14 +88,15 @@ void CourseState::createAudioPreview()
 
         for (auto i = 0u; i < m_audioEntities.size(); ++i)
         {
-            static constexpr float Arc = cro::Util::Const::TAU / 6.f;
-            glm::vec2 pos = glm::vec2(std::sin((i * Arc) + (Arc / 2.f)), std::cos((i * Arc) + (Arc / 2.f)));
-            pos *= radius;
+            //we assume the editor entities are already created
+            //and can just copy the transform from them rather
+            //that re-calculate it every time
+            const auto pos = m_audioPreviewsDay[i].previewEntity.getComponent<cro::Transform>().getPosition();
 
             if (as.hasEmitter(emitterNames[currIdx]))
             {
                 auto entity = m_gameScene.createEntity();
-                entity.addComponent<cro::Transform>().setPosition({ pos.x, height, -pos.y });
+                entity.addComponent<cro::Transform>().setPosition(pos);
                 entity.addComponent<cro::AudioEmitter>() = as.getEmitter(emitterNames[currIdx]);
                 entity.getComponent<cro::AudioEmitter>().setPlayingOffset(cro::seconds(i));
                 m_audioEntities[i] = entity;
@@ -109,7 +104,6 @@ void CourseState::createAudioPreview()
 
             currIdx = (currIdx + 1) % emitterNames.size();
         }
-
     }
     else
     {
@@ -146,4 +140,50 @@ void CourseState::pauseAudioPreview()
     }
 
     m_editorSettings.audioscapePlaying = false;
+}
+
+void CourseState::createAudioEditorEntities()
+{
+    //TODO this basically duplicates what's in GolfStateAssets.cpp
+    //so could be consolidated
+    constexpr auto envOffset = glm::vec2(MapSize) / 2.f;
+    const auto radius = glm::length(envOffset);
+    static constexpr float height = 8.f;
+
+    const auto createEntity = 
+        [this](glm::vec3 pos)
+        {
+            auto entity = m_gameScene.createEntity();
+            entity.addComponent<cro::Transform>().setPosition(pos);
+            entity.addComponent<cro::AudioEmitter>().setLooped(true);
+            entity.getComponent<cro::AudioEmitter>().setRolloff(0.01f);
+            entity.getComponent<cro::AudioEmitter>().setMixerChannel(MixerChannel::Environment);
+            return entity;
+        };
+
+    for (auto i = 0u; i < 6u; ++i)
+    {
+        static constexpr float Arc = cro::Util::Const::TAU / 6.f;
+        glm::vec2 pos = glm::vec2(std::sin((i * Arc) + (Arc / 2.f)), std::cos((i * Arc) + (Arc / 2.f)));
+        pos *= radius;
+
+        m_audioPreviewsDay[i].previewEntity = createEntity({ pos.x, height, -pos.y });
+        m_audioPreviewsNight[i].previewEntity = createEntity({ pos.x, height, -pos.y });
+    }
+
+    const auto createIncidentalEntity =
+        [this]() 
+        {
+            auto entity = m_gameScene.createEntity();
+            entity.addComponent<cro::Transform>();
+            entity.addComponent<cro::AudioEmitter>().setMixerChannel(MixerChannel::Environment);   
+            return entity;
+        };
+
+    //incidental audio - stereo so don't need positioning
+    m_audioPreviewsDay[6].previewEntity = createIncidentalEntity();
+    m_audioPreviewsDay[7].previewEntity = createIncidentalEntity();
+    
+    m_audioPreviewsNight[6].previewEntity = createIncidentalEntity();
+    m_audioPreviewsNight[7].previewEntity = createIncidentalEntity();
 }

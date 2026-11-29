@@ -31,6 +31,7 @@ source distribution.
 
 #include "../StateIDs.hpp"
 
+#include <crogine/audio/AudioStream.hpp>
 #include <crogine/core/State.hpp>
 #include <crogine/ecs/Scene.hpp>
 #include <crogine/gui/GuiClient.hpp>
@@ -73,7 +74,7 @@ private:
     void createUI();
 
     void updateSkyboxCamera(float);
-
+    void toggleNightPreview();
 
     struct ProjectSettings final
     {
@@ -184,6 +185,9 @@ private:
         float volume = 1.f;
         std::uint32_t channels = 1;
 
+        std::unique_ptr<cro::AudioStream> previewStream;
+        cro::Entity previewEntity;
+
         AudioPreview() = default;
         AudioPreview(const std::string& l, const std::string& t, std::uint32_t c = 1)
             :label(l), toolTip(t), channels (c) { }
@@ -204,6 +208,8 @@ private:
     void playAudioPreview();
     void pauseAudioPreview();
     std::array<cro::Entity, 6u> m_audioEntities = {};
+
+    void createAudioEditorEntities();
 
 
     cro::Texture m_previewTexture;
@@ -230,4 +236,5 @@ private:
     void menuConfirmThenOpen(const std::filesystem::path&);
     void menuNewProject();
     void menuOpenProject();
+    void menuShowAudioEditor();
 };

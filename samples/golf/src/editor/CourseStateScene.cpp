@@ -62,6 +62,22 @@ void CourseState::updateSkyboxCamera(float dt)
     m_skyScene.simulate(dt);
 }
 
+void CourseState::toggleNightPreview()
+{
+    saveSettings();
+    applySkyboxPreview();
+
+    //switch between day / night versions of audio
+    const bool wasPlaying = m_editorSettings.audioscapePlaying;
+    pauseAudioPreview();
+    m_editorSettings.audioscapeChanged = true;
+
+    if (wasPlaying)
+    {
+        playAudioPreview();
+    }
+}
+
 void CourseState::loadSkyboxPreview()
 {
     if (m_skyboxFiles.empty())

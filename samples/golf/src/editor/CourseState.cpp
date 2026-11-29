@@ -146,7 +146,7 @@ bool CourseState::handleEvent(const cro::Event& evt)
             case SDLK_A:
                 if (!m_projectSettings.id.empty())
                 {
-                    m_windowStates[WindowID::AudioEditor].first = true;
+                    menuShowAudioEditor();
                 }
                 break;
             case SDLK_T:
@@ -574,6 +574,8 @@ void CourseState::createScene()
 
     m_skyboxNight.root = m_skyScene.createEntity();
     m_skyboxNight.root.addComponent<cro::Transform>();
+
+    createAudioEditorEntities();
 }
 
 void CourseState::createUI()
