@@ -318,10 +318,13 @@ void CourseState::drawProjectProperties()
                 {
                     if (ImGui::Selectable(m_shrubFiles[i].filename().string().c_str(), i == m_shrubIndex))
                     {
-                        m_shrubIndex = i;
-                        m_courseData.shrubs = m_shrubFiles[i];
+                        if (i != m_shrubIndex)
+                        {
+                            m_shrubIndex = i;
+                            m_courseData.shrubs = m_shrubFiles[i];
 
-                        LogI << FILE_LINE << ": update 3D preview!!" << std::endl;
+                            loadShrubPreview();
+                        }
                     }
                 }
 
@@ -463,6 +466,24 @@ void CourseState::drawProjectProperties()
         {
             toggleNightPreview();
         }
+
+        ImGui::NewLine();
+        ImGui::Text("Tree Quality");
+        if (ImGui::RadioButton("Classic", &m_editorSettings.treeQuality, 0))
+        {
+            applyShrubQuality();
+        }
+        helpMarker("Low resolution billboard trees");
+        if (ImGui::RadioButton("Low", &m_editorSettings.treeQuality, 1))
+        {
+            applyShrubQuality();
+        }
+        helpMarker("Billboard representation of high quality trees");
+        if (ImGui::RadioButton("High", &m_editorSettings.treeQuality, 2))
+        {
+            applyShrubQuality();
+        }
+        helpMarker("Fully 3D tree models with animated leaves");
 
         ImGui::NewLine();
         ImGui::Text("Audioscape");

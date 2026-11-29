@@ -1,6 +1,6 @@
 /*-----------------------------------------------------------------------
 
-Matt Marchant 2021 - 2025
+Matt Marchant 2021 - 2026
 http://trederia.blogspot.com
 
 Super Video Golf - zlib licence.
@@ -74,7 +74,10 @@ void CollisionMesh::updateCollisionMesh(const cro::Mesh::Data& meshData)
             }
         }
 
-        setCollisionMesh(meshData, vertStride);
+        //hmmm is there a better way of correcting this?
+        auto d = meshData;
+        d.indexData[0].format = GL_UNSIGNED_SHORT;
+        setCollisionMesh(/*meshData*/d, vertStride);
 
         return;
     }

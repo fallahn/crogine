@@ -30,6 +30,7 @@ source distribution.
 #pragma once
 
 #include "../StateIDs.hpp"
+#include "../golf/CollisionMesh.hpp"
 
 #include <crogine/audio/AudioStream.hpp>
 #include <crogine/core/State.hpp>
@@ -47,6 +48,7 @@ class CourseState final : public cro::State, public cro::GuiClient
 {
 public:
     CourseState(cro::StateStack&, cro::State::Context, SharedStateData&, SharedMaterialData&);
+    ~CourseState() { saveSettings(); }
 
     cro::StateID getStateID() const override { return StateID::EditorCourse; }
 
@@ -63,6 +65,11 @@ private:
     cro::Scene m_gameScene;
     cro::Scene m_skyScene;
     cro::ResourceCollection& m_resources; //actually references the sharedData resources so all states can share this
+
+    CollisionMesh m_collisionMesh; //used by preview for placing foliage
+    std::vector<glm::vec3> m_grassDistribution;
+    std::vector<glm::vec3> m_flowerDistribution;
+    std::vector<glm::vec3> m_treeDistribution;
 
     //hmm seems a shame to have to maintain this outside
     //of the gui parts :/
@@ -104,6 +111,7 @@ private:
         std::filesystem::path lastSaveDirectory;
         std::filesystem::path lastLoadDirectory;
 
+        std::int32_t treeQuality = 0;
         bool previewNightMode = false;
         bool audioscapeChanged = true; //updated when selecting a new audioscape so we know if we need to rebuild on play
         bool audioscapePlaying = false;
@@ -156,8 +164,43 @@ private:
     std::size_t m_shrubIndex;
     std::vector<std::filesystem::path> m_shrubFiles;
     void refreshShrubFiles();
-    void loadShrubPreview();  //CourseStateScene.cpp
 
+
+    struct Shrubbery final
+    {
+        std::array<cro::Entity, 2u> billboardEnts = {}; //high q and classic
+        std::array<cro::Entity, 2u> treeBillboardEnts = {};
+        std::array<cro::Entity, 4u> treesetEnts = {};
+
+        /*void hide()
+        {
+            for (auto e : billboardEnts)
+            {
+                if (e.isValid())
+                {
+                    e.getComponent<cro::Model>().setHidden(true);
+                }
+            }
+
+            for (auto e : treeBillboardEnts)
+            {
+                if (e.isValid())
+                {
+                    e.getComponent<cro::Model>().setHidden(true);
+                }
+            }
+
+            for (auto e : treesetEnts)
+            {
+                if (e.isValid())
+                {
+                    e.getComponent<cro::Model>().setHidden(true);
+                }
+            }
+        }*/
+    }m_shrubModels;
+    void loadShrubPreview();  //CourseStateScene.cpp
+    void applyShrubQuality();
 
     //HMMM how to list instanced models without doing stupid things like instancing buildings?
 

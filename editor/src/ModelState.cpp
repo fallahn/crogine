@@ -137,7 +137,8 @@ ModelState::ModelState(cro::StateStack& stack, cro::State::Context context, Shar
 //public
 bool ModelState::handleEvent(const cro::Event& evt)
 {
-    if(cro::ui::wantsMouse() || cro::ui::wantsKeyboard())
+    if (ImGui::GetIO().WantCaptureKeyboard
+        || ImGui::GetIO().WantCaptureMouse)
     {
         return true;
     }

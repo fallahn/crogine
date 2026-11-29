@@ -31,6 +31,7 @@ source distribution.
 #include "EditorConsts.hpp"
 #include "SharedMaterialData.hpp"
 #include "../golf/MoonPhase.hpp"
+#include "../golf/PoissonDisk.hpp"
 #include "../golf/SharedStateData.hpp"
 #include "../golf/TimeOfDay.hpp"
 
@@ -41,6 +42,7 @@ source distribution.
 #include <crogine/ecs/components/Callback.hpp>
 #include <crogine/ecs/components/Model.hpp>
 
+#include <crogine/ecs/systems/BillboardSystem.hpp>
 #include <crogine/ecs/systems/CameraSystem.hpp>
 #include <crogine/ecs/systems/CallbackSystem.hpp>
 #include <crogine/ecs/systems/SkeletalAnimator.hpp>
@@ -50,6 +52,8 @@ source distribution.
 
 #include <crogine/graphics/Image.hpp>
 #include <crogine/util/Constants.hpp>
+
+namespace pd = thinks;
 
 namespace
 {
@@ -62,6 +66,15 @@ namespace
 #include "../golf/shaders/TreeShader.inl"
 #include "../golf/shaders/WaterShader.inl"
 #include "../golf/shaders/Weather.inl"
+
+    constexpr float MinCameraDistance = 15.f;
+    constexpr float MinCamDist2 = MinCameraDistance * MinCameraDistance;
+
+    constexpr float MaxCameraDistance = 30.f;
+    constexpr float MaxCamDist2 = MaxCameraDistance * MaxCameraDistance;
+
+    constexpr float MinCameraHeight = 2.5f;
+    constexpr float MaxCameraHeight = MinCameraHeight + ((MaxCameraDistance - MinCameraDistance) / 2.f);
 }
 
 CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, SharedStateData& sd, SharedMaterialData& sm)
@@ -162,9 +175,24 @@ bool CourseState::handleEvent(const cro::Event& evt)
         return true;
     }
 
-    if (evt.type == SDL_EVENT_QUIT)
+    switch (evt.type)
     {
+    default: break;
+    case SDL_EVENT_QUIT:
         confirmQuit();
+        break;
+    case SDL_EVENT_MOUSE_WHEEL:
+    {
+        auto& tx = m_gameScene.getActiveCamera().getComponent<cro::Transform>();
+        const float amt = -static_cast<float>(evt.wheel.integer_y);
+        tx.move(glm::vec3(0.f, amt / 2.f, amt));
+
+        auto pos = tx.getPosition();
+        pos.y = std::clamp(pos.y, MinCameraHeight, MaxCameraHeight);
+        pos.z = std::clamp(pos.z, MinCameraDistance, MaxCameraDistance);
+        tx.setPosition(pos);
+    }
+        break;
     }
 
     //if (evt.type == SDL_EVENT_KEY_DOWN)
@@ -285,6 +313,7 @@ void CourseState::addSystems()
     auto& mb = getContext().appInstance.getMessageBus();
     m_gameScene.addSystem<cro::CallbackSystem>(mb);
     m_gameScene.addSystem<cro::CameraSystem>(mb);
+    m_gameScene.addSystem<cro::BillboardSystem>(mb);
     m_gameScene.addSystem<cro::ShadowMapRenderer>(mb);
     m_gameScene.addSystem<cro::ModelRenderer>(mb);
     m_gameScene.addSystem<cro::AudioSystem>(mb);
@@ -473,6 +502,7 @@ void CourseState::createScene()
 {
     cro::ModelDefinition md(m_resources);
     if (md.loadFromFile("assets/golf/models/island.cmt"))
+    //if (md.loadFromFile("assets/golf/models/course_01/01.cmt"))
     {
         auto entity = m_gameScene.createEntity();
         entity.addComponent<cro::Transform>().setPosition({ 0.f, 0.f, 0.f });
@@ -485,7 +515,7 @@ void CourseState::createScene()
             entity.getComponent<cro::Model>().setMaterial(i, mat);
         }
 
-        /*m_collisionMesh.updateCollisionMesh(entity.getComponent<cro::Model>().getMeshData());*/
+        m_collisionMesh.updateCollisionMesh(entity.getComponent<cro::Model>().getMeshData());
     }
 
     if (md.loadFromFile("assets/golf/models/cart.cmt"))
@@ -512,6 +542,44 @@ void CourseState::createScene()
         auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Cel]);
         entity.getComponent<cro::Model>().setMaterial(0, material);
     }
+
+
+
+    //distributions for foliage
+    static constexpr float GrassDensity = 0.7f;
+    static constexpr float TreeDensity = 4.f;
+
+    static constexpr std::array MinBounds = { 0.f, 0.f };
+    static constexpr std::array MaxBounds = { static_cast<float>(MapSize.x) / 5.f, static_cast<float>(MapSize.y) / 5.f };
+
+    const auto seed = static_cast<std::uint32_t>(std::time(nullptr));
+    const auto grass = pd::PoissonDiskSampling(GrassDensity, MinBounds, MaxBounds, 30u, seed);
+    const auto trees = pd::PoissonDiskSampling(TreeDensity, MinBounds, MaxBounds);
+    const auto flowers = pd::PoissonDiskSampling(TreeDensity * 0.5f, MinBounds, MaxBounds, 30u, seed / 2);
+
+    const auto distributionToWorldPoints =
+        [&](const std::vector<std::array<float, 2u>>& dist, std::vector<glm::vec3>& output, std::int32_t terrainID)
+        {
+            constexpr glm::vec3 offset(-32.f, 0.f, 20.f);
+            for (const auto& p : dist)
+            {
+                glm::vec3 position(p[0], 0.f, -p[1]);
+                position += offset;
+                auto result = m_collisionMesh.getTerrain(position);
+                if (result.terrain == terrainID
+                    && result.height > WaterLevel)
+                {
+                    position.y = result.height - 0.05f;
+                    output.push_back(position);
+                }
+            }
+        };
+    distributionToWorldPoints(grass, m_grassDistribution, TerrainID::Rough);
+    distributionToWorldPoints(trees, m_treeDistribution, TerrainID::Scrub);
+    distributionToWorldPoints(flowers, m_flowerDistribution, TerrainID::Scrub);
+
+
+
 
 
     auto resize =
@@ -543,7 +611,7 @@ void CourseState::createScene()
     resize(cam);
 
     auto camEnt = m_gameScene.getActiveCamera();
-    camEnt.getComponent<cro::Transform>().setPosition({ 0.f, 2.5f, 15.f });
+    camEnt.getComponent<cro::Transform>().setPosition({ 0.f, MinCameraHeight, MinCameraDistance });
     camEnt.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -15.f * cro::Util::Const::degToRad);
 
     cro::Entity rootEnt = m_gameScene.createEntity();
@@ -906,6 +974,10 @@ void CourseState::loadSettings()
             {
                 m_editorSettings.previewNightMode = prop.getValue<bool>();
             }
+            else if (name == "tree_quality")
+            {
+                m_editorSettings.treeQuality = std::clamp(prop.getValue<std::int32_t>(), 0, 2);
+            }
         }
     }
 }
@@ -916,6 +988,7 @@ void CourseState::saveSettings() const
     cfg.addProperty("open_location").setValue(m_editorSettings.lastLoadDirectory.empty() ? std::filesystem::current_path() : m_editorSettings.lastLoadDirectory);
     cfg.addProperty("save_location").setValue(m_editorSettings.lastSaveDirectory.empty() ? std::filesystem::current_path() : m_editorSettings.lastSaveDirectory);
     cfg.addProperty("night_mode").setValue(m_editorSettings.previewNightMode);
+    cfg.addProperty("tree_quality").setValue(m_editorSettings.treeQuality);
 
     for (const auto& item : m_history)
     {

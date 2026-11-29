@@ -29,10 +29,15 @@ source distribution.
 
 #include "CourseState.hpp"
 #include "SharedMaterialData.hpp"
+#include "../golf/Billboard.hpp"
 #include "../golf/GameConsts.hpp"
 #include "../golf/SharedStateData.hpp"
+#include "../golf/Treeset.hpp"
 
 #include <crogine/ecs/components/Camera.hpp>
+#include <crogine/ecs/components/ShadowCaster.hpp>
+#include <crogine/graphics/SpriteSheet.hpp>
+
 
 void CourseState::updateSkyboxCamera(float dt)
 {
@@ -316,5 +321,376 @@ void CourseState::applySkyboxPreview()
 
 void CourseState::loadShrubPreview()
 {
-    //TODO there are 3 types - class, low and high!!
+    auto& shrubbery = m_shrubModels;
+    for (auto e : shrubbery.billboardEnts)
+    {
+        if (e.isValid())
+        {
+            m_gameScene.destroyEntity(e);
+        }
+    }
+    for (auto e : shrubbery.treeBillboardEnts)
+    {
+        if (e.isValid())
+        {
+            m_gameScene.destroyEntity(e);
+        }
+    }
+    for (auto e : shrubbery.treesetEnts)
+    {
+        if (e.isValid())
+        {
+            m_gameScene.destroyEntity(e);
+        }
+    }
+
+    if (m_shrubFiles.empty())
+    {
+        return;
+    }
+
+    //parse shrub file and look for valid paths
+    cro::ConfigFile shrubFile;
+    if (shrubFile.loadFromFile(m_shrubFiles[m_shrubIndex]))
+    {
+        std::string billboardModel;
+        std::string billboardSprite;
+        std::vector<std::string> treesetPaths;
+        constexpr std::size_t MaxTreesets = 4;
+
+        const auto& props = shrubFile.getProperties();
+        for (const auto& p : props)
+        {
+            const auto& name = p.getName();
+            if (name == "model")
+            {
+                billboardModel = p.getValue<std::string>();
+            }
+            else if (name == "sprite")
+            {
+                billboardSprite = p.getValue<std::string>();
+            }
+            else if (name == "treeset")
+            {
+                if (treesetPaths.size() < MaxTreesets)
+                {
+                    treesetPaths.push_back(p.getValue<std::string>());
+                }
+            }
+        }
+
+        //TODO do we want to bail if some info is missing? or just load what we can?
+        auto setBillboards = [&](const std::string& modelPath, const std::string& spritePath, std::size_t outIndex)
+            {
+                cro::SpriteSheet spriteSheet;
+                if (spriteSheet.loadFromFile(spritePath, m_resources.textures))
+                {
+                    std::array<cro::Billboard, BillboardID::Count> billboardTemplates = {};
+                    billboardTemplates[BillboardID::Grass01] = spriteToBillboard(spriteSheet.getSprite("grass01"));
+                    billboardTemplates[BillboardID::Grass02] = spriteToBillboard(spriteSheet.getSprite("grass02"));
+                    billboardTemplates[BillboardID::Flowers01] = spriteToBillboard(spriteSheet.getSprite("flowers01"));
+                    billboardTemplates[BillboardID::Flowers02] = spriteToBillboard(spriteSheet.getSprite("flowers02"));
+                    billboardTemplates[BillboardID::Flowers03] = spriteToBillboard(spriteSheet.getSprite("flowers03"));
+                    billboardTemplates[BillboardID::Bush01] = spriteToBillboard(spriteSheet.getSprite("hedge01"));
+                    billboardTemplates[BillboardID::Bush02] = spriteToBillboard(spriteSheet.getSprite("hedge02"));
+
+                    billboardTemplates[BillboardID::Tree01] = spriteToBillboard(spriteSheet.getSprite("tree01"));
+                    billboardTemplates[BillboardID::Tree02] = spriteToBillboard(spriteSheet.getSprite("tree02"));
+                    billboardTemplates[BillboardID::Tree03] = spriteToBillboard(spriteSheet.getSprite("tree03"));
+                    billboardTemplates[BillboardID::Tree04] = spriteToBillboard(spriteSheet.getSprite("tree04"));
+
+                    cro::ModelDefinition md(m_resources);
+                    if (md.loadFromFile(modelPath))
+                    {
+                        auto entity = m_gameScene.createEntity();
+                        entity.addComponent<cro::Transform>();
+                        md.createModel(entity);
+
+                        auto billboardMat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Billboard]);
+                        applyMaterialData(md, billboardMat);
+                        entity.getComponent<cro::Model>().setMaterial(0, billboardMat);
+
+                        if (entity.hasComponent<cro::BillboardCollection>())
+                        {
+                            auto& collection = entity.getComponent<cro::BillboardCollection>();
+
+                            for (auto pos : m_grassDistribution)
+                            {
+                                float scale = static_cast<float>(cro::Util::Random::value(8, 11)) / 10.f;
+
+                                auto bb = billboardTemplates[cro::Util::Random::value(BillboardID::Grass01, BillboardID::Grass02)];
+                                bb.position = pos;
+                                bb.size *= scale;
+                                collection.addBillboard(bb);
+                            }
+
+                            for (auto pos : m_flowerDistribution)
+                            {
+                                float scale = static_cast<float>(cro::Util::Random::value(8, 11)) / 10.f;
+
+                                auto bb = billboardTemplates[cro::Util::Random::value(BillboardID::Flowers01, BillboardID::Bush02)];
+                                bb.position = pos;
+                                bb.size *= scale;
+                                collection.addBillboard(bb);
+                            }
+                        }
+                        shrubbery.billboardEnts[outIndex] = entity;
+
+
+                        auto billboardShadowMat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::BillboardShadow]);
+                        applyMaterialData(md, billboardShadowMat);
+                        billboardShadowMat.doubleSided = true; //do this second because applyMaterial() overwrites it
+                        entity.getComponent<cro::Model>().setShadowMaterial(0, billboardShadowMat);
+                        if (!entity.hasComponent<cro::ShadowCaster>())
+                        {
+                            entity.addComponent<cro::ShadowCaster>();
+                        }
+
+                        //trees are separate as we might want treesets instead
+                        md.loadFromFile(modelPath); //reload to create unique VBO
+                        entity = m_gameScene.createEntity();
+                        entity.addComponent<cro::Transform>();
+                        md.createModel(entity);
+                        entity.getComponent<cro::Model>().setMaterial(0, billboardMat);
+
+                        entity.getComponent<cro::Model>().setShadowMaterial(0, billboardShadowMat);
+                        if (!entity.hasComponent<cro::ShadowCaster>())
+                        {
+                            entity.addComponent<cro::ShadowCaster>();
+                        }
+
+                        if (entity.hasComponent<cro::BillboardCollection>())
+                        {
+                            auto& collection = entity.getComponent<cro::BillboardCollection>();
+
+                            for (auto i = 0u; i < m_treeDistribution.size(); ++i)
+                            {
+                                auto pos = m_treeDistribution[i];
+                                float scale = static_cast<float>(cro::Util::Random::value(12, 22)) / 10.f;
+
+                                auto idx = BillboardID::Tree01 + (i % ((BillboardID::Tree04 + 1) - BillboardID::Tree01));
+                                auto bb = billboardTemplates[idx];
+                                bb.position = pos;
+                                bb.size *= scale;
+                                collection.addBillboard(bb);
+                            }
+                        }
+                        shrubbery.treeBillboardEnts[outIndex] = entity;
+                    }
+                }
+            };
+
+        setBillboards(billboardModel, billboardSprite, 0);
+
+        //check if a low quality version is available and load that, else duplicate the
+        //current billboard ents into the low Q slot.
+        auto billboardModelLow = billboardModel.substr(0, billboardModel.find_last_of('.')) + "_low.cmt";
+        auto billboardSpriteLow = billboardSprite.substr(0, billboardSprite.find_last_of('.')) + "_low.spt";
+
+        if (cro::FileSystem::fileExists(cro::FileSystem::getResourcePath() / billboardModelLow)
+            && cro::FileSystem::fileExists(cro::FileSystem::getResourcePath() / billboardSpriteLow))
+        {
+            setBillboards(billboardModelLow, billboardSpriteLow, 1);
+        }
+        else
+        {
+            shrubbery.billboardEnts[1] = shrubbery.billboardEnts[0];
+            shrubbery.treeBillboardEnts[1] = shrubbery.treeBillboardEnts[0];
+        }
+
+        //load tree sets
+        std::vector<Treeset> treesets;
+        std::vector<std::vector<glm::mat4>> transforms;
+        for (const auto& ts : treesetPaths)
+        {
+            Treeset treeset;
+            if (treeset.loadFromFile(ts))
+            {
+                transforms.emplace_back();
+                treesets.push_back(treeset);
+            }
+        }
+
+        cro::ModelDefinition md(m_resources);
+        for (auto i = 0u; i < MaxTreesets; ++i)
+        {
+            if (i < treesets.size())
+            {
+                //load treeset
+                if (md.loadFromFile(treesets[i].modelPath), true)
+                {
+                    shrubbery.treesetEnts[i] = m_gameScene.createEntity();
+                    shrubbery.treesetEnts[i].addComponent<cro::Transform>();
+                    md.createModel(shrubbery.treesetEnts[i]);
+
+                    for (auto idx : treesets[i].branchIndices)
+                    {
+                        auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Branch]);
+                        applyMaterialData(md, material, idx);
+                        shrubbery.treesetEnts[i].getComponent<cro::Model>().setMaterial(idx, material);
+
+                        material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::BranchShadow]);
+                        applyMaterialData(md, material, idx);
+                        shrubbery.treesetEnts[i].getComponent<cro::Model>().setShadowMaterial(idx, material);
+                    }
+
+                    auto& meshData = shrubbery.treesetEnts[i].getComponent<cro::Model>().getMeshData();
+                    for (auto idx : treesets[i].leafIndices)
+                    {
+                        auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Leaf]);
+                        meshData.indexData[idx].primitiveType = GL_POINTS;
+                        material.setProperty("u_diffuseMap", m_resources.textures.get(treesets[i].texturePath));
+                        material.setProperty("u_leafSize", treesets[i].leafSize);
+                        material.setProperty("u_randAmount", treesets[i].randomness);
+                        material.setProperty("u_colour", treesets[i].colour);
+                        shrubbery.treesetEnts[i].getComponent<cro::Model>().setMaterial(idx, material);
+
+                        material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::LeafShadow]);
+                        if (m_sharedData.shadowQuality)
+                        {
+                            material.setProperty("u_diffuseMap", m_resources.textures.get(treesets[i].texturePath));
+                        }
+                        material.setProperty("u_leafSize", treesets[i].leafSize);
+                        shrubbery.treesetEnts[i].getComponent<cro::Model>().setShadowMaterial(idx, material);
+                    }
+
+                    transforms.emplace_back();
+                }
+            }
+            else
+            {
+                //create billboard in place
+                if (md.loadFromFile(billboardModel))
+                {
+                    shrubbery.treesetEnts[i] = m_gameScene.createEntity();
+                    shrubbery.treesetEnts[i].addComponent<cro::Transform>();
+                    md.createModel(shrubbery.treesetEnts[i]);
+
+                    auto billboardMat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Billboard]);
+                    applyMaterialData(md, billboardMat);
+                    shrubbery.treesetEnts[i].getComponent<cro::Model>().setMaterial(0, billboardMat);
+                }
+            }
+        }
+
+        cro::SpriteSheet spriteSheet;
+        spriteSheet.loadFromFile(billboardSprite, m_resources.textures);
+
+        for (auto i = 0u; i < m_treeDistribution.size(); ++i)
+        {
+            auto idx = i % MaxTreesets;
+            if (idx < treesets.size())
+            {
+                //add to instance positions
+                auto tx = glm::translate(glm::mat4(1.f), m_treeDistribution[i]);
+
+                float scale = static_cast<float>(cro::Util::Random::value(16, 20)) / 10.f;
+                tx = glm::scale(tx, glm::vec3(scale));
+
+                transforms[idx].push_back(tx);
+            }
+            else
+            {
+                const std::array<std::string, 4u> TreeNames =
+                {
+                    "tree01",
+                    "tree02",
+                    "tree03",
+                    "tree04",
+                };
+
+                //add a billboard
+                auto bb = spriteToBillboard(spriteSheet.getSprite(TreeNames[idx]));
+                bb.size *= static_cast<float>(cro::Util::Random::value(12, 22)) / 10.f;
+                bb.position = m_treeDistribution[i];
+
+                if (shrubbery.treesetEnts[idx].hasComponent<cro::BillboardCollection>())
+                {
+                    shrubbery.treesetEnts[idx].getComponent<cro::BillboardCollection>().addBillboard(bb);
+                }
+            }
+        }
+
+        for (auto i = 0u; i < treesets.size(); ++i)
+        {
+            shrubbery.treesetEnts[i].getComponent<cro::Model>().setInstanceTransforms(transforms[i]);
+        }
+    }
+
+    //show/hide appropriate ent based on tree quality setting
+    applyShrubQuality();
+}
+
+void CourseState::applyShrubQuality()
+{
+    auto& shrubbery = m_shrubModels;
+
+    switch (m_editorSettings.treeQuality)
+    {
+    default: break;
+    case 0:
+        if (shrubbery.billboardEnts[0].isValid())
+        {
+            shrubbery.billboardEnts[0].getComponent<cro::Model>().setHidden(true);
+            shrubbery.billboardEnts[1].getComponent<cro::Model>().setHidden(false);
+        }
+
+        if (shrubbery.treeBillboardEnts[0].isValid())
+        {
+            shrubbery.treeBillboardEnts[0].getComponent<cro::Model>().setHidden(true);
+            shrubbery.treeBillboardEnts[1].getComponent<cro::Model>().setHidden(false);
+        }
+
+        for (auto e : shrubbery.treesetEnts)
+        {
+            if (e.isValid())
+            {
+                e.getComponent<cro::Model>().setHidden(true);
+            }
+        }
+        break;
+    case 1:
+        if (shrubbery.billboardEnts[0].isValid())
+        {
+            shrubbery.billboardEnts[0].getComponent<cro::Model>().setHidden(false);
+            shrubbery.billboardEnts[1].getComponent<cro::Model>().setHidden(shrubbery.billboardEnts[1] != shrubbery.billboardEnts[0]);
+        }
+
+        if (shrubbery.treeBillboardEnts[0].isValid())
+        {
+            shrubbery.treeBillboardEnts[0].getComponent<cro::Model>().setHidden(false);
+            shrubbery.treeBillboardEnts[1].getComponent<cro::Model>().setHidden(shrubbery.treeBillboardEnts[1] != shrubbery.treeBillboardEnts[0]);
+        }
+
+        for (auto e : shrubbery.treesetEnts)
+        {
+            if (e.isValid())
+            {
+                e.getComponent<cro::Model>().setHidden(true);
+            }
+        }
+        break;
+    case 2:
+        if (shrubbery.billboardEnts[0].isValid())
+        {
+            shrubbery.billboardEnts[0].getComponent<cro::Model>().setHidden(false);
+            shrubbery.billboardEnts[1].getComponent<cro::Model>().setHidden(shrubbery.billboardEnts[1] != shrubbery.billboardEnts[0]);
+        }
+
+        if (shrubbery.treeBillboardEnts[0].isValid())
+        {
+            //TODO how do we handle partial treesets (ie < 4) where we mix billboards and models?
+            shrubbery.treeBillboardEnts[0].getComponent<cro::Model>().setHidden(!shrubbery.treesetEnts.empty());
+            shrubbery.treeBillboardEnts[1].getComponent<cro::Model>().setHidden(true);
+        }
+
+        for (auto e : shrubbery.treesetEnts)
+        {
+            if (e.isValid())
+            {
+                e.getComponent<cro::Model>().setHidden(false);
+            }
+        }
+        break;
+    }
 }

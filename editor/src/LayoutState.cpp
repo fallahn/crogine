@@ -79,7 +79,8 @@ LayoutState::LayoutState(cro::StateStack& stack, cro::State::Context context, Sh
 //public
 bool LayoutState::handleEvent(const cro::Event& evt)
 {
-    if (cro::ui::wantsMouse() || cro::ui::wantsKeyboard())
+    if (ImGui::GetIO().WantCaptureKeyboard
+        || ImGui::GetIO().WantCaptureMouse)
     {
         return true;
     }

@@ -792,6 +792,7 @@ void PlaylistState::buildScene()
         }
     }
 
+    //md.optimiseOnLoad(false);
     if (md.loadFromFile("assets/golf/models/island.cmt"))
     {
         auto entity = m_gameScene.createEntity();
@@ -822,16 +823,16 @@ void PlaylistState::buildScene()
     }*/
 
     //distributions
-    static constexpr float GrassDensity = 1.7f;
+    static constexpr float GrassDensity = 0.7f;
     static constexpr float TreeDensity = 4.f;
 
     static constexpr std::array MinBounds = { 0.f, 0.f };
     static constexpr std::array MaxBounds = { static_cast<float>(MapSize.x) / 5.f, static_cast<float>(MapSize.y) / 5.f };
 
-    auto seed = static_cast<std::uint32_t>(std::time(nullptr));
-    auto grass = pd::PoissonDiskSampling(GrassDensity, MinBounds, MaxBounds, 30u, seed);
-    auto trees = pd::PoissonDiskSampling(TreeDensity, MinBounds, MaxBounds);
-    auto flowers = pd::PoissonDiskSampling(TreeDensity * 0.5f, MinBounds, MaxBounds, 30u, seed / 2);
+    const auto seed = static_cast<std::uint32_t>(std::time(nullptr));
+    const auto grass = pd::PoissonDiskSampling(GrassDensity, MinBounds, MaxBounds, 30u, seed);
+    const auto trees = pd::PoissonDiskSampling(TreeDensity, MinBounds, MaxBounds);
+    const auto flowers = pd::PoissonDiskSampling(TreeDensity * 0.5f, MinBounds, MaxBounds, 30u, seed / 2);
 
     auto distributionToWorldPoints = 
         [&](const std::vector<std::array<float, 2u>>& dist, std::vector<glm::vec3>& output, std::int32_t terrainID)

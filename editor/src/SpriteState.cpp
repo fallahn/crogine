@@ -74,8 +74,8 @@ SpriteState::SpriteState(cro::StateStack& stack, cro::State::Context ctx, Shared
 //public
 bool SpriteState::handleEvent(const cro::Event& evt)
 {
-	if (cro::ui::wantsKeyboard()
-		|| cro::ui::wantsMouse())
+	if (ImGui::GetIO().WantCaptureKeyboard
+		|| ImGui::GetIO().WantCaptureMouse)
 	{
 		return false;
 	}
