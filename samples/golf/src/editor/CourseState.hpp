@@ -29,6 +29,7 @@ source distribution.
 
 #pragma once
 
+#include "SharedMaterialData.hpp"
 #include "../StateIDs.hpp"
 #include "../golf/CollisionMesh.hpp"
 #include "../golf/TerrainBuilder.hpp"
@@ -41,12 +42,15 @@ source distribution.
 #include <crogine/graphics/CubemapTexture.hpp>
 #include <crogine/graphics/ModelDefinition.hpp>
 
+#include <deque>
+
+struct ProjectSettings;
 struct SharedStateData;
 struct SharedMaterialData;
 class CourseState final : public cro::State, public cro::GuiClient
 {
 public:
-    CourseState(cro::StateStack&, cro::State::Context, SharedStateData&, SharedMaterialData&);
+    CourseState(cro::StateStack&, cro::State::Context, SharedMaterialData&, ProjectSettings&);
     ~CourseState() { saveSettings(); }
 
     cro::StateID getStateID() const override { return StateID::EditorCourse; }
@@ -59,11 +63,11 @@ public:
     void render() override;
 
 private:
-    SharedStateData& m_sharedData;
     SharedMaterialData& m_sharedMaterials;
     cro::Scene m_gameScene;
     cro::Scene m_skyScene;
-    cro::ResourceCollection& m_resources; //actually references the sharedData resources so all states can share this
+    //actually references the sharedData resources so all states can share this TODO remove
+    cro::ResourceCollection& m_resources;
 
     CollisionMesh m_collisionMesh; //used by preview for placing foliage
     std::vector<glm::vec3> m_grassDistribution;
@@ -88,15 +92,7 @@ private:
     void updateSkyboxCamera(float);
     void toggleNightPreview();
 
-    struct ProjectSettings final
-    {
-        std::string name;
-        std::string id;
-
-        //this is an absolute path to the project directory
-        //so that it can be mounted / unmounted in the virtual FS
-        std::filesystem::path workingDirectory;
-    }m_projectSettings;
+    ProjectSettings& m_projectSettings;
 
     //used to hold input from the new project window
     ProjectSettings m_newProjectBuffer;
@@ -107,7 +103,7 @@ private:
 
     void loadProject(const std::filesystem::path&);
     void saveProject(const std::filesystem::path&);
-    std::array<std::filesystem::path, 12u> getProjectDirectories(const std::string& id) const;
+    std::array<std::filesystem::path, 14u> getProjectDirectories(const std::string& id) const;
     bool validateProjectDirectories(const std::string& id) const;
     void setWindowTitle();
 
@@ -268,7 +264,7 @@ private:
         enum
         {
             NewProject, Properties,
-            AudioEditor,
+            AudioEditor, About,
 
             Count
         };
@@ -280,9 +276,11 @@ private:
     void drawNewProject();
     void drawProjectProperties();
     void drawAudioEditor();
+    void drawAboutBox();
 
     void menuConfirmThenOpen(const std::filesystem::path&);
     void menuNewProject();
     void menuOpenProject();
     void menuShowAudioEditor();
+    void menuShowAboutBox();
 };

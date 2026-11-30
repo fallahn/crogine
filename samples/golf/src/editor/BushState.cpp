@@ -30,6 +30,7 @@ source distribution.
 #include "BushState.hpp"
 #include "BushStateConsts.hpp"
 #include "GrassProcessing.hpp"
+#include "SharedMaterialData.hpp"
 #include "../golf/GameConsts.hpp"
 #include "../golf/SharedStateData.hpp"
 
@@ -60,9 +61,10 @@ namespace
 
 }
 
-BushState::BushState(cro::StateStack& stack, cro::State::Context context, const SharedStateData& sd)
+BushState::BushState(cro::StateStack& stack, cro::State::Context context, const SharedStateData& sd, const ProjectSettings& ps)
     : cro::State                (stack, context),
     m_sharedData                (sd),
+    m_projectSettings           (ps),
     m_gameScene                 (context.appInstance.getMessageBus()),
     m_skyScene                  (context.appInstance.getMessageBus()),
     m_windBuffer                ("WindValues"),
@@ -87,7 +89,7 @@ BushState::BushState(cro::StateStack& stack, cro::State::Context context, const 
     m_saveDialogueState         (SaveDialogueState::None),
     m_saveFileBrowser           (ImGuiFileBrowserFlags_CloseOnEsc | ImGuiFileBrowserFlags_CreateNewDir | ImGuiFileBrowserFlags_ConfirmOnEnter | ImGuiFileBrowserFlags_EnterNewFilename)
 {
-    cro::App::getWindow().setTitle("Super Video Golf - Treeset Editor");
+    cro::App::getWindow().setTitle("Super Video Golf - Treeset Editor (" + ps.name + ")");
 
     context.mainWindow.loadResources([this]() {
         addSystems();
@@ -127,6 +129,13 @@ bool BushState::handleEvent(const cro::Event& evt)
             }
         }*/
         return false;
+    }
+
+    if (evt.type == SDL_EVENT_QUIT)
+    {
+        //handle this to the base state to
+        //confirm saving first
+        return true;
     }
 
     if (evt.type == SDL_EVENT_KEY_UP)

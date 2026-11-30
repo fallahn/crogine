@@ -145,13 +145,13 @@ bool EditorApp::initialise()
     cro::AudioMixer::setLabel("Text To Speech", MixerChannel::TextToSpeech);
 
 
-    m_sharedData.sharedResources = std::make_unique<cro::ResourceCollection>();
+    //m_sharedData.sharedResources = std::make_unique<cro::ResourceCollection>();
     m_sharedMaterials = std::make_unique<SharedMaterialData>();
 
-    m_stateStack.registerState<BillboardState>(StateID::EditorBillboard, m_sharedData, *m_sharedMaterials);
-    m_stateStack.registerState<BushState>(StateID::EditorBush, m_sharedData);
-    m_stateStack.registerState<CourseState>(StateID::EditorCourse, m_sharedData, *m_sharedMaterials);
-    m_stateStack.registerState<HoleState>(StateID::EditorHole, m_sharedData);
+    m_stateStack.registerState<BillboardState>(StateID::EditorBillboard, *m_sharedMaterials, m_projectSettings);
+    m_stateStack.registerState<BushState>(StateID::EditorBush, m_sharedData, m_projectSettings);
+    m_stateStack.registerState<CourseState>(StateID::EditorCourse, *m_sharedMaterials, m_projectSettings);
+    m_stateStack.registerState<HoleState>(StateID::EditorHole, *m_sharedMaterials, m_projectSettings);
 
 
 

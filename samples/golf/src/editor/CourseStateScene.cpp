@@ -215,7 +215,7 @@ void CourseState::updateSkyboxCamera(float dt)
     auto& dstCam = m_skyScene.getActiveCamera().getComponent<cro::Camera>();
 
     //we want the sky zoom to be less profound, to emulate distance
-    const auto baseFov = m_sharedData.fov * cro::Util::Const::degToRad;
+    const auto baseFov = PreviewFOV * cro::Util::Const::degToRad;
     const auto ratio = srcCam.getFOV() / baseFov;
     float diff = 1.f - ratio;
     diff -= (diff / 32.f);
@@ -727,10 +727,7 @@ void CourseState::loadShrubPreview()
                         shrubbery.treesetEnts[i].getComponent<cro::Model>().setMaterial(idx, material);
 
                         material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::LeafShadow]);
-                        if (m_sharedData.shadowQuality)
-                        {
-                            material.setProperty("u_diffuseMap", m_resources.textures.get(treesets[i].texturePath));
-                        }
+                        material.setProperty("u_diffuseMap", m_resources.textures.get(treesets[i].texturePath));
                         material.setProperty("u_leafSize", treesets[i].leafSize);
                         shrubbery.treesetEnts[i].getComponent<cro::Model>().setShadowMaterial(idx, material);
                     }

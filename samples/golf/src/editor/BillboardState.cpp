@@ -28,10 +28,9 @@ source distribution.
 -----------------------------------------------------------------------*/
 
 #include "BillboardState.hpp"
+#include "EditorUtils.hpp"
 #include "SharedMaterialData.hpp"
 #include "../golf/SharedStateData.hpp"
-
-#include <crogine/gui/Gui.hpp>
 
 #include <crogine/ecs/components/Camera.hpp>
 #include <crogine/ecs/components/Transform.hpp>
@@ -41,20 +40,20 @@ source distribution.
 
 #include <crogine/ecs/systems/CameraSystem.hpp>
 #include <crogine/ecs/systems/CallbackSystem.hpp>
-#include <crogine/ecs/systems/ModelRenderer.hpp>
 #include <crogine/ecs/systems/SpriteSystem2D.hpp>
 #include <crogine/ecs/systems/RenderSystem2D.hpp>
 
 #include <crogine/util/Constants.hpp>
 
-BillboardState::BillboardState(cro::StateStack& stack, cro::State::Context context, SharedStateData& sd, SharedMaterialData& sm)
+BillboardState::BillboardState(cro::StateStack& stack, cro::State::Context context, SharedMaterialData& sm, const ProjectSettings& ps)
     : cro::State        (stack, context),
-    m_sharedData        (sd),
     m_sharedMaterials   (sm),
-    m_gameScene         (context.appInstance.getMessageBus()),
+    m_projectSettings   (ps),
     m_uiScene           (context.appInstance.getMessageBus()),
-    m_resources         (*sd.sharedResources)
+    m_resources         (sm.sharedResources)
 {
+    cro::App::getWindow().setTitle("Super Video Golf - Billboard Editor (" + ps.name + ")");
+
     context.mainWindow.loadResources([this]() {
         addSystems();
         loadAssets();
@@ -66,49 +65,106 @@ BillboardState::BillboardState(cro::StateStack& stack, cro::State::Context conte
 //public
 bool BillboardState::handleEvent(const cro::Event& evt)
 {
+    //handle hotkey/shortcuts here
+    if (evt.type == SDL_EVENT_KEY_DOWN)
+    {
+        if (evt.key.mod & SDL_KMOD_CTRL)
+        {
+            switch (evt.key.key)
+            {
+            default: break;
+            case SDLK_S:
+                saveFiles();
+                break;
+            case SDLK_W:
+                confirmAndSave();
+                break;
+            }
+        }
+        /*else if (evt.key.mod & SDL_KMOD_SHIFT)
+        {
+
+        }*/
+    }
+
     if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
     {
         return true;
     }
 
-    if (evt.type == SDL_EVENT_KEY_DOWN)
+    if (evt.type == SDL_EVENT_QUIT)
     {
-        switch (evt.key.key)
-        {
-        default: break;
-        case SDLK_BACKSPACE:
-        case SDLK_ESCAPE:
-            requestStackPop();
-            break;
-        }
+        //handle this to the base state to
+        //confirm saving first
+        return true;
     }
 
-    m_gameScene.forwardEvent(evt);
+    //if (evt.type == SDL_EVENT_KEY_DOWN)
+    //{
+    //    switch (evt.key.key)
+    //    {
+    //    default: break;
+    //    case SDLK_BACKSPACE:
+    //    case SDLK_ESCAPE:
+    //        confirmAndSave();
+    //        break;
+    //    }
+    //}
+
     m_uiScene.forwardEvent(evt);
-    return true;
+    return false;
 }
 
 void BillboardState::handleMessage(const cro::Message& msg)
 {
-    m_gameScene.forwardMessage(msg);
+    switch (msg.id)
+    {
+    default: break;
+    case cro::Message::ConsoleMessage:
+    {
+        const auto& data = msg.getData<cro::Message::ConsoleEvent>();
+        if (data.type == cro::Message::ConsoleEvent::LinePrinted)
+        {
+            switch (data.level)
+            {
+            default:
+            case cro::Message::ConsoleEvent::Info:
+                m_messageColour = { 0.f,1.f,0.f,1.f };
+                break;
+            case cro::Message::ConsoleEvent::Warning:
+                m_messageColour = { 1.f,0.5f,0.f,1.f };
+                break;
+            case cro::Message::ConsoleEvent::Error:
+                m_messageColour = { 1.f,0.f,0.f,1.f };
+                break;
+            }
+        }
+    }
+    break;
+    }
+
     m_uiScene.forwardMessage(msg);
 }
 
 bool BillboardState::simulate(float dt)
 {
-    m_gameScene.simulate(dt);
+    //TODO refactor this to stop duplication across so many states
+    m_messageColour.w = 1.f;
+    m_messageColour.x = std::min(m_messageColour.x + dt, 1.f);
+    m_messageColour.y = std::min(m_messageColour.y + dt, 1.f);
+    m_messageColour.z = std::min(m_messageColour.z + dt, 1.f);
+
     m_uiScene.simulate(dt);
-    return true;
+    return false;
 }
 
 void BillboardState::preRender()
 {
-    m_gameScene.preRender();
+    //m_uiScene.preRender();
 }
 
 void BillboardState::render()
 {
-    m_gameScene.render();
     m_uiScene.render();
 }
 
@@ -116,9 +172,6 @@ void BillboardState::render()
 void BillboardState::addSystems()
 {
     auto& mb = getContext().appInstance.getMessageBus();
-    m_gameScene.addSystem<cro::CallbackSystem>(mb);
-    m_gameScene.addSystem<cro::CameraSystem>(mb);
-    m_gameScene.addSystem<cro::ModelRenderer>(mb);
 
     m_uiScene.addSystem<cro::SpriteSystem2D>(mb);
     m_uiScene.addSystem<cro::CameraSystem>(mb);
@@ -127,26 +180,28 @@ void BillboardState::addSystems()
 
 void BillboardState::loadAssets()
 {
+    //TODO we probablt don't want shared resources
+    //else replacing the texture won't work without flushing.
+    std::filesystem::path path = m_projectSettings.workingDirectory / "golf/sprites" / m_projectSettings.id;
+    path.replace_extension(".spt");
+
+    if (!m_spriteSheet.loadFromFile(path, m_resources.textures))
+    {
+        createDefaultSprites(m_spriteSheet);
+    }
+
+    path = m_projectSettings.workingDirectory / "golf/sprites" / (m_projectSettings.id + "_low");
+    path.replace_extension(".spt");
+
+    if (!m_spriteSheetLow.loadFromFile(path, m_resources.textures))
+    {
+        createDefaultSprites(m_spriteSheetLow);
+    }
 }
 
 void BillboardState::createScene()
 {
-    auto resize = [](cro::Camera& cam)
-    {
-        glm::vec2 size(cro::App::getWindow().getSize());
-        cam.viewport = { 0.f, 0.f, 1.f, 1.f };
-        cam.setPerspective(70.f * cro::Util::Const::degToRad, size.x / size.y, 0.1f, 10.f);
-    };
 
-    auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
-    cam.resizeCallback = resize;
-    resize(cam);
-
-    m_gameScene.getActiveCamera().getComponent<cro::Transform>().setPosition({ 0.f, 0.8f, 2.f });
-}
-
-void BillboardState::createUI()
-{
     auto resize = [](cro::Camera& cam)
     {
         glm::vec2 size(cro::App::getWindow().getSize());
@@ -157,4 +212,32 @@ void BillboardState::createUI()
     auto& cam = m_uiScene.getActiveCamera().getComponent<cro::Camera>();
     cam.resizeCallback = resize;
     resize(cam);
+}
+
+void BillboardState::createUI()
+{
+    registerWindow([this]()
+        {
+            drawMenuBar();
+            drawInfoBar(m_messageColour);
+            drawSidePanel();
+        });
+}
+void BillboardState::createDefaultSprites(cro::SpriteSheet& target)
+{
+
+}
+
+void BillboardState::confirmAndSave()
+{
+    if (cro::FileSystem::showMessageBox("Confirm", "Do you wish to save the current billboards?", cro::FileSystem::ButtonType::YesNo))
+    {
+        saveFiles();
+    }
+    requestStackPop();
+}
+
+void BillboardState::saveFiles()
+{
+
 }

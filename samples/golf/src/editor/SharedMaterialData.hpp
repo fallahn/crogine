@@ -31,6 +31,7 @@ source distribution.
 
 #include "../golf/GameConsts.hpp" //ShaderID and Uniform buffer structs
 
+#include <crogine/graphics/ModelDefinition.hpp>
 #include <crogine/graphics/UniformBuffer.hpp>
 
 #include <array>
@@ -65,6 +66,8 @@ struct SharedMaterialData final
     cro::UniformBuffer<ResolutionData> resolutionBuffer;
     cro::UniformBuffer<WindData> windBuffer;
 
+    cro::ResourceCollection sharedResources;
+
     SharedMaterialData()
       : scaleBuffer     ("PixelScale"),
         resolutionBuffer("ScaledResolution"),
@@ -74,4 +77,15 @@ struct SharedMaterialData final
 
         std::fill(materialIDs.begin(), materialIDs.end(), -1);
     }
+};
+
+//TODO this should be in its own header.
+struct ProjectSettings final
+{
+    std::string name;
+    std::string id;
+
+    //this is an absolute path to the project directory
+    //so that it can be mounted / unmounted in the virtual FS
+    std::filesystem::path workingDirectory;
 };

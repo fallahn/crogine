@@ -687,6 +687,7 @@
   <ItemGroup>
     <ClCompile Include="src\DefaultAchievements.cpp" />
     <ClCompile Include="src\editor\BillboardState.cpp" />
+    <ClCompile Include="src\editor\BillboardStateWindows.cpp" />
     <ClCompile Include="src\editor\BushState.cpp" />
     <ClCompile Include="src\editor\BushStateWindows.cpp" />
     <ClCompile Include="src\editor\CourseState.cpp" />

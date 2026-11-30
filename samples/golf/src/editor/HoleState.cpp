@@ -28,6 +28,7 @@ source distribution.
 -----------------------------------------------------------------------*/
 
 #include "HoleState.hpp"
+#include "SharedMaterialData.hpp"
 #include "../golf/SharedStateData.hpp"
 
 #include <crogine/gui/Gui.hpp>
@@ -43,12 +44,13 @@ source distribution.
 
 #include <crogine/util/Constants.hpp>
 
-HoleState::HoleState(cro::StateStack& stack, cro::State::Context context, SharedStateData& sd)
-    : cro::State    (stack, context),
-    m_gameScene     (context.appInstance.getMessageBus()),
-    m_resources     (*sd.sharedResources)
+HoleState::HoleState(cro::StateStack& stack, cro::State::Context context, SharedMaterialData& sm, const ProjectSettings& ps)
+    : cro::State        (stack, context),
+    m_projectSettings   (ps),
+    m_gameScene         (context.appInstance.getMessageBus()),
+    m_resources         (sm.sharedResources)
 {
-    cro::App::getWindow().setTitle("Super Video Golf - Hole Editor");
+    cro::App::getWindow().setTitle("Super Video Golf - Hole Editor (" + ps.name + ")");
     cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
 
     context.mainWindow.loadResources([this]() {
@@ -65,6 +67,13 @@ bool HoleState::handleEvent(const cro::Event& evt)
     if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
     {
         return false;
+    }
+
+    if (evt.type == SDL_EVENT_QUIT)
+    {
+        //handle this to the base state to
+        //confirm saving first
+        return true;
     }
 
     //if (evt.type == SDL_EVENT_KEY_DOWN)

@@ -34,14 +34,17 @@ source distribution.
 #include <crogine/core/State.hpp>
 #include <crogine/ecs/Scene.hpp>
 #include <crogine/gui/GuiClient.hpp>
+#include <crogine/gui/Gui.hpp>
 #include <crogine/graphics/ModelDefinition.hpp>
+#include <crogine/graphics/SpriteSheet.hpp>
 
+struct ProjectSettings;
 struct SharedStateData;
 struct SharedMaterialData;
 class BillboardState final : public cro::State, public cro::GuiClient
 {
 public:
-    BillboardState(cro::StateStack&, cro::State::Context, SharedStateData&, SharedMaterialData&);
+    BillboardState(cro::StateStack&, cro::State::Context, SharedMaterialData&, const ProjectSettings&);
 
     cro::StateID getStateID() const override { return StateID::EditorBillboard; }
 
@@ -53,16 +56,29 @@ public:
     void render() override;
 
 private:
-
-    SharedStateData& m_sharedData;
     SharedMaterialData& m_sharedMaterials;
-    cro::Scene m_gameScene;
+    const ProjectSettings& m_projectSettings;
     cro::Scene m_uiScene;
+    //TODO we don't really need this it points to the share resources in the materials struct
     cro::ResourceCollection& m_resources;
+
+    //ugh this is getting duplicated everywhere
+    //TODO refactor this!!
+    ImVec4 m_messageColour;
 
     void addSystems();
     void loadAssets();
     void createScene();
     void createUI();
 
+    cro::SpriteSheet m_spriteSheet;
+    cro::SpriteSheet m_spriteSheetLow;
+    void createDefaultSprites(cro::SpriteSheet&);
+
+    void confirmAndSave();
+    void saveFiles();
+
+    /*BillboardStateWindows*/
+    void drawMenuBar();
+    void drawSidePanel();
 };

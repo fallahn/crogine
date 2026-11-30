@@ -51,11 +51,12 @@ namespace cro
     struct Camera;
 }
 
+struct ProjectSettings;
 struct SharedStateData;
 class BushState final : public cro::State, public cro::GuiClient, public cro::ConsoleClient
 {
 public:
-    BushState(cro::StateStack&, cro::State::Context, const SharedStateData&);
+    BushState(cro::StateStack&, cro::State::Context, const SharedStateData&, const ProjectSettings&);
     ~BushState() = default;
 
     cro::StateID getStateID() const override { return StateID::EditorBush; }
@@ -68,6 +69,7 @@ public:
 
 private:
     const SharedStateData& m_sharedData;
+    const ProjectSettings& m_projectSettings;
     cro::SimpleQuad m_backgroundQuad; //this renders a shaded background in case this state is rendered on top of another
     cro::Scene m_gameScene;
     cro::Scene m_skyScene;

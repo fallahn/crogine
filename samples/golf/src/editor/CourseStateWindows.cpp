@@ -42,26 +42,27 @@ namespace
 
 void CourseState::drawMenuBar()
 {
-
     if (ImGui::BeginMainMenuBar())
     {
         if (ImGui::BeginMenu("File"))
         {
-            if (ImGui::MenuItem("New Project", "Ctrl+N"))
+            if (ImGui::MenuItem("New Project", "Ctrl+N "))
             {
                 menuNewProject();
             }
+            helpMarker("Create a new golf course project");
 
-            if (ImGui::MenuItem("Open Project"))
+            if (ImGui::MenuItem("Open Project", "Ctrl+O "))
             {
                 menuOpenProject();
             }
+            helpMarker("Open an existing golf course project");
 
-            if (ImGui::MenuItem("Save Project", nullptr, false, !m_projectSettings.workingDirectory.empty()))
+            if (ImGui::MenuItem("Save Project", "Ctrl+S ", false, !m_projectSettings.workingDirectory.empty()))
             {
                 saveProject(m_projectSettings.workingDirectory);
             }
-
+            helpMarker("Save the currently open golf course project");
 
             //if not empty history display recent projects
             if (!m_history.empty())
@@ -98,41 +99,60 @@ void CourseState::drawMenuBar()
 
         if (ImGui::BeginMenu("Tools"))
         {
-            if (ImGui::MenuItem("Add Hole", nullptr, false, enabled && m_courseData.holePaths.back().empty()))
+            if (ImGui::MenuItem("Add Hole", "Shift+H ", false, enabled && m_courseData.holePaths.back().empty()))
             {
                 requestStackPush(StateID::EditorHole);
             }
+            helpMarker("Opens the new hole window");
 
-            if (ImGui::MenuItem("Billboard Editor", "Shift+B", false, enabled))
+            if (ImGui::MenuItem("Billboard Editor", "Shift+B ", false, enabled))
             {
                 requestStackPush(StateID::EditorBillboard);
             }
+            helpMarker("Opens the billboard editor window");
 
-            if (ImGui::MenuItem("Treeset Editor", "Shift+T", false, enabled))
+            if (ImGui::MenuItem("Treeset Editor", "Shift+T ", false, enabled))
             {
                 requestStackPush(StateID::EditorBush);
             }
+            helpMarker("Opens the treeset editor window");
 
-            if (ImGui::MenuItem("Audio Editor", "Shift+A", false, enabled))
+            if (ImGui::MenuItem("Shrub Editor", "Shift+S ", false, enabled))
+            {
+
+            }
+            helpMarker("Combine treesets and billboards with grass colour properties to create foliage for the current course");
+
+            if (ImGui::MenuItem("Skybox Editor", "Shift+K ", false, enabled))
+            {
+
+            }
+            helpMarker("Layout prop models and configure sky colours for the skybox");
+
+            if (ImGui::MenuItem("Audio Editor", "Shift+A ", false, enabled))
             {
                 menuShowAudioEditor();
             }
+            helpMarker("Opens the audioscape editor window");
 
             ImGui::EndMenu();
         }
 
         if (ImGui::BeginMenu("Help"))
         {
-            ImGui::MenuItem("Documentation");
-            ImGui::MenuItem("About");
+            ImGui::MenuItem("Documentation", "Ctrl+H ");
+            helpMarker("View documentation for this window");
+
+            if (ImGui::MenuItem("About"))
+            {
+                menuShowAboutBox();
+            }
 
             ImGui::EndMenu();
         }
 
         ImGui::EndMainMenuBar();
     }
-
-    //handleFileDialogues();
 }
 
 void CourseState::drawNewProject()
@@ -737,6 +757,27 @@ void CourseState::drawAudioEditor()
     }
 }
 
+void CourseState::drawAboutBox()
+{
+    ImGui::OpenPopup("About");
+
+    setModalSizeAndPos({380.f, 174.f});
+    if (ImGui::BeginPopupModal("About", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
+    {
+        ImGui::TextWrapped("%s", "Super Video Golf Course Editor\n\n(c)2026 - 2027 Trederia Games\n\nhttps://trederiagames.com");
+
+        ImGui::NewLine();
+        ImGui::NewLine();
+        ImGui::NewLine();
+        if (ImGui::Button("Close##about"))
+        {
+            ImGui::CloseCurrentPopup();
+            m_windowStates[WindowID::About].first = false;
+        }
+        ImGui::EndPopup();
+    }
+}
+
 //menu functions which are also invoked with keyboard shortcuts
 void CourseState::menuConfirmThenOpen(const std::filesystem::path& path)
 {
@@ -778,4 +819,9 @@ void CourseState::menuShowAudioEditor()
 {
     pauseAudioPreview();
     m_windowStates[WindowID::AudioEditor].first = true;
+}
+
+void CourseState::menuShowAboutBox()
+{
+    m_windowStates[WindowID::About].first = true;
 }

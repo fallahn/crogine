@@ -29,7 +29,6 @@ source distribution.
 
 #include "CourseState.hpp"
 #include "EditorUtils.hpp"
-#include "SharedMaterialData.hpp"
 #include "../golf/MoonPhase.hpp"
 #include "../golf/PoissonDisk.hpp"
 #include "../golf/SharedStateData.hpp"
@@ -78,14 +77,14 @@ namespace
     constexpr float MaxCameraHeight = MinCameraHeight + ((MaxCameraDistance - MinCameraDistance) / 2.f);
 }
 
-CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, SharedStateData& sd, SharedMaterialData& sm)
+CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, SharedMaterialData& sm, ProjectSettings& ps)
     : cro::State            (stack, context),
-    m_sharedData            (sd),
     m_sharedMaterials       (sm),
     m_gameScene             (context.appInstance.getMessageBus()),
     m_skyScene              (context.appInstance.getMessageBus()),
-    m_resources             (*sd.sharedResources),
+    m_resources             (sm.sharedResources),
     m_terrainBuffer         (TerrainX * TerrainY),
+    m_projectSettings       (ps),
     m_skyboxIndex           (0),
     m_shrubIndex            (0),
     m_audioIndex            (0)
@@ -132,6 +131,9 @@ bool CourseState::handleEvent(const cro::Event& evt)
             switch (evt.key.key)
             {
             default: break;
+            case SDLK_H:
+                LogI << FILE_LINE << ": implement me" << std::endl;
+                break;
             case SDLK_N:
                 //new project
                 menuNewProject();
@@ -146,7 +148,6 @@ bool CourseState::handleEvent(const cro::Event& evt)
                 {
                     saveProject(m_projectSettings.workingDirectory);
                 }
-                LogI << "Project Saved..." << std::endl;
                 break;
             case SDLK_Q:
                 confirmQuit();
@@ -160,8 +161,11 @@ bool CourseState::handleEvent(const cro::Event& evt)
                 switch (evt.key.key)
                 {
                 default: break;
+                case SDLK_H:
+                    requestStackPush(StateID::EditorHole);
+                    break;
                 case SDLK_A:
-                        menuShowAudioEditor();
+                    menuShowAudioEditor();
                     break;
                 case SDLK_B:
                     requestStackPush(StateID::EditorBillboard);
@@ -276,9 +280,9 @@ bool CourseState::simulate(float dt)
     }
 
     m_messageColour.w = 1.f;
-    m_messageColour.x = std::min(m_messageColour.x + dt, 1.f);;
-    m_messageColour.y = std::min(m_messageColour.y + dt, 1.f);;
-    m_messageColour.z = std::min(m_messageColour.z + dt, 1.f);;
+    m_messageColour.x = std::min(m_messageColour.x + dt, 1.f);
+    m_messageColour.y = std::min(m_messageColour.y + dt, 1.f);
+    m_messageColour.z = std::min(m_messageColour.z + dt, 1.f);
 
     m_gameScene.simulate(dt);
 
@@ -602,7 +606,7 @@ void CourseState::createScene()
         {
             glm::vec2 size(cro::App::getWindow().getSize());
             const auto viewX = size.x - ProjectPanelWidth;
-            cam.setPerspective(m_sharedData.fov * cro::Util::Const::degToRad, viewX / size.y, 0.1f, 115.f);
+            cam.setPerspective(PreviewFOV * cro::Util::Const::degToRad, viewX / size.y, 0.1f, 115.f);
             cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), 1.f};
 
 
@@ -686,6 +690,7 @@ void CourseState::createUI()
     m_windowStates[WindowID::NewProject].second = std::bind(&CourseState::drawNewProject, this);
     m_windowStates[WindowID::Properties].second = std::bind(&CourseState::drawProjectProperties, this);
     m_windowStates[WindowID::AudioEditor].second = std::bind(&CourseState::drawAudioEditor, this);
+    m_windowStates[WindowID::About].second = std::bind(&CourseState::drawAboutBox, this);
 }
 
 void CourseState::addToHistory(const std::filesystem::path& item)
@@ -904,10 +909,12 @@ void CourseState::saveProject(const std::filesystem::path& dirPath)
 
         m_editorSettings.lastSaveDirectory = dirPath;
         saveSettings();
+
+        LogI << "Project Saved..." << std::endl;
     }
 }
 
-std::array<std::filesystem::path, 12u> CourseState::getProjectDirectories(const std::string& id) const
+std::array<std::filesystem::path, 14u> CourseState::getProjectDirectories(const std::string& id) const
 {
     return
     {
@@ -915,6 +922,7 @@ std::array<std::filesystem::path, 12u> CourseState::getProjectDirectories(const 
         std::filesystem::path("golf/courses"),
         std::filesystem::path("golf/courses") / id,
         std::filesystem::path("golf/images"),
+        std::filesystem::path("golf/images/billboards"),
         std::filesystem::path("golf/images/skybox"),
         std::filesystem::path("golf/images/terrain"),
         std::filesystem::path("golf/models"),
@@ -922,6 +930,7 @@ std::array<std::filesystem::path, 12u> CourseState::getProjectDirectories(const 
         std::filesystem::path("golf/models/skybox"),
         std::filesystem::path("golf/skyboxes"),
         std::filesystem::path("golf/sound") / id,
+        std::filesystem::path("golf/sprites"),
         std::filesystem::path("golf/treesets")
     };
 }
@@ -945,7 +954,6 @@ bool CourseState::validateProjectDirectories(const std::string& id) const
             else
             {
                 LogW << "Recreated missing project directory " << d << std::endl;
-                return true;
             }
         }
     }
