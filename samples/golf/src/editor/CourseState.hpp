@@ -31,6 +31,7 @@ source distribution.
 
 #include "../StateIDs.hpp"
 #include "../golf/CollisionMesh.hpp"
+#include "../golf/TerrainBuilder.hpp"
 
 #include <crogine/audio/AudioStream.hpp>
 #include <crogine/core/State.hpp>
@@ -71,6 +72,10 @@ private:
     std::vector<glm::vec3> m_flowerDistribution;
     std::vector<glm::vec3> m_treeDistribution;
 
+    std::vector<TerrainVertex> m_terrainBuffer;
+    TerrainProperties m_terrainProperties;
+    cro::Entity m_terrainEntity;
+
     //hmm seems a shame to have to maintain this outside
     //of the gui parts :/
     ImVec4 m_messageColour;
@@ -80,6 +85,8 @@ private:
     void createScene();
     void createUI();
 
+    void createTerrain();
+    void setTerrainColour(cro::Colour, cro::Colour tint);
     void updateSkyboxCamera(float);
     void toggleNightPreview();
 

@@ -63,6 +63,7 @@ namespace
 #include "../golf/shaders/Glass.inl"
 #include "../golf/shaders/ShaderIncludes.inl"
 #include "../golf/shaders/ShadowMapping.inl"
+#include "../golf/shaders/TerrainShader.inl"
 #include "../golf/shaders/TreeShader.inl"
 #include "../golf/shaders/WaterShader.inl"
 #include "../golf/shaders/Weather.inl"
@@ -84,6 +85,7 @@ CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, Sh
     m_gameScene             (context.appInstance.getMessageBus()),
     m_skyScene              (context.appInstance.getMessageBus()),
     m_resources             (*sd.sharedResources),
+    m_terrainBuffer         (TerrainX * TerrainY),
     m_skyboxIndex           (0),
     m_shrubIndex            (0),
     m_audioIndex            (0)
@@ -478,6 +480,16 @@ void CourseState::loadAssets()
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
     m_sharedMaterials.materialIDs[MaterialID::BillboardShadow] = m_resources.materials.add(*shader);
 
+
+    m_resources.shaders.loadFromString(ShaderID::Terrain, TerrainVertexShader, CelFragmentShader, "#define VERTEX_COLOURED\n#define RX_SHADOWS\n#define ADD_NOISE\n#define TERRAIN\n#define TERRAIN_CLIP\n");
+    shader = &m_resources.shaders.get(ShaderID::Terrain);
+    m_sharedMaterials.materialIDs[MaterialID::Terrain] = m_resources.materials.add(*shader);
+
+    m_resources.shaders.loadFromString(ShaderID::TerrainShadow, TerrainVertexShader, ShadowFragment, "#define SHADOW_MAPPING\n#define TERRAIN\n");
+    shader = &m_resources.shaders.get(ShaderID::TerrainShadow);
+    m_sharedMaterials.materialIDs[MaterialID::TerrainShadow] = m_resources.materials.add(*shader);
+
+
     //mrt and lighting defs are used with lighting at night
     m_resources.shaders.loadFromString(ShaderID::Glass, cro::ModelRenderer::getDefaultVertexShader(cro::ModelRenderer::VertexShaderID::VertexLit), GlassFragment/*, mrt + lightingDefs*/);
     shader = &m_resources.shaders.get(ShaderID::Glass);
@@ -502,7 +514,6 @@ void CourseState::createScene()
 {
     cro::ModelDefinition md(m_resources);
     if (md.loadFromFile("assets/golf/models/island.cmt"))
-    //if (md.loadFromFile("assets/golf/models/course_01/01.cmt"))
     {
         auto entity = m_gameScene.createEntity();
         entity.addComponent<cro::Transform>().setPosition({ 0.f, 0.f, 0.f });
@@ -579,7 +590,7 @@ void CourseState::createScene()
     distributionToWorldPoints(flowers, m_flowerDistribution, TerrainID::Scrub);
 
 
-
+    createTerrain();
 
 
     auto resize =

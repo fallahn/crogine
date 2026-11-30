@@ -300,7 +300,7 @@ void TerrainBuilder::create(cro::ResourceCollection& resources, cro::Scene& scen
 
         m_terrainBuffer[i].position = { static_cast<float>(x * QuadsPerMetre), 0.f, -static_cast<float>(y * QuadsPerMetre) };
         m_terrainBuffer[i].targetPosition = m_terrainBuffer[i].position;
-        m_terrainBuffer[i].colour = theme.grassColour.getVec4();
+        m_terrainBuffer[i].colour = theme.grassColour;
     }
 
     static constexpr auto xCount = static_cast<std::uint32_t>(MapSize.x / QuadsPerMetre);
@@ -369,7 +369,7 @@ void TerrainBuilder::create(cro::ResourceCollection& resources, cro::Scene& scen
     auto entity = scene.createEntity();
     entity.addComponent<cro::Transform>().setPosition({ 0.f, TerrainLevel, 0.f });
     entity.addComponent<cro::Callback>().function =
-        [&](cro::Entity e, float dt)
+        [this](cro::Entity e, float dt)
     {
         m_terrainProperties.morphTime = std::min(1.f, m_terrainProperties.morphTime + dt);
         glCheck(glUseProgram(m_terrainProperties.shaderID));
@@ -1622,9 +1622,9 @@ void TerrainBuilder::threadFunc()
 
                 //this isn't the same as the readHeightMap above - it scales the
                 //result to MaxTerrainHeight, whereas the above returns world coords
-                const auto heightAt = [&](std::uint32_t x, std::uint32_t y)
+                const auto heightAt = [&mapImage](std::uint32_t x, std::uint32_t y)
                 {
-                    auto size = mapImage.getDimensions();
+                    const auto size = mapImage.getDimensions();
 
                     if (x < 0 || x >= size.x)
                     {
@@ -1651,13 +1651,13 @@ void TerrainBuilder::threadFunc()
                     std::uint32_t x = i % (MapSize.x / QuadsPerMetre) * QuadsPerMetre;
                     std::uint32_t y = i / (MapSize.x / QuadsPerMetre) * QuadsPerMetre;
 
-                    auto height = heightAt(x, y);
+                    const auto height = heightAt(x, y);
 
                     //normal calc
-                    auto l = heightAt(x - 1, y);
-                    auto r = heightAt(x + 1, y);
-                    auto u = heightAt(x, y + 1);
-                    auto d = heightAt(x, y - 1);
+                    const auto l = heightAt(x - 1, y);
+                    const auto r = heightAt(x + 1, y);
+                    const auto u = heightAt(x, y + 1);
+                    const auto d = heightAt(x, y - 1);
 
                     glm::vec3 normal = { l - r, 2.f, -(d - u) };
                     normal = glm::normalize(normal);

@@ -28,6 +28,7 @@ source distribution.
 -----------------------------------------------------------------------*/
 
 #include "CourseState.hpp"
+#include "EditorConsts.hpp"
 #include "SharedMaterialData.hpp"
 #include "../golf/Billboard.hpp"
 #include "../golf/GameConsts.hpp"
@@ -36,8 +37,175 @@ source distribution.
 
 #include <crogine/ecs/components/Camera.hpp>
 #include <crogine/ecs/components/ShadowCaster.hpp>
+#include <crogine/graphics/DynamicMeshBuilder.hpp>
 #include <crogine/graphics/SpriteSheet.hpp>
 
+#include "../ErrorCheck.hpp"
+
+void CourseState::createTerrain()
+{
+    //terrain mesh
+    cro::ImageArray<std::uint8_t> mapImage;
+    if (!mapImage.loadFromFile("assets/golf/images/island_height.png", true)) 
+    {
+        LogE << "Looks like you forgot to pack the height map..." << std::endl;
+        return;
+    }
+
+    const auto heightAt = [&](std::uint32_t x, std::uint32_t y)
+        {
+            //TODO we're sampleing a RGBA image for a single channel
+            //this could be reduced in size...
+            auto size = mapImage.getDimensions();
+
+            if (x < 0 || x >= size.x)
+            {
+                return 0.f;
+            }
+            if (y < 0 || y >= size.y)
+            {
+                return 0.f;
+            }
+
+            x = std::min(size.x - 1, std::max(0u, x));
+            y = std::min(size.y - 1, std::max(0u, y));
+
+            auto index = y * size.x + x;
+            index *= 4;
+            return (static_cast<float>(mapImage[index + 1]) / 255.f) * 1.7f;// *MaxTerrainHeight;
+        };
+
+    for (auto i = 0u; i < m_terrainBuffer.size(); ++i)
+    {
+        std::uint32_t x = i % TerrainX;
+        std::uint32_t y = i / TerrainX;
+
+        const auto height = heightAt(x, y);
+
+        //normal calc
+        const auto l = heightAt(x - 1, y);
+        const auto r = heightAt(x + 1, y);
+        const auto u = heightAt(x, y + 1);
+        const auto d = heightAt(x, y - 1);
+
+        glm::vec3 normal = { l - r, 2.f, -(d - u) };
+        normal = glm::normalize(normal);
+
+        m_terrainBuffer[i].position = { static_cast<float>(x), height, -static_cast<float>(y) };
+        m_terrainBuffer[i].colour = DefaultGrassColour;
+        m_terrainBuffer[i].normal = normal;
+        m_terrainBuffer[i].targetPosition = m_terrainBuffer[i].position;
+        //TODO we don't need the tan/bitan properties in the vertex
+        //which are otherwise used as morph targets, but we're recycling
+        //the existing data structures from the game to makes sure the
+        //preview is as faithful as possible.
+    }
+
+    static constexpr auto xCount = TerrainX;
+    static constexpr auto yCount = TerrainY;
+    std::vector<std::uint32_t> indices;
+
+    for (auto y = 0u; y < yCount - 1; ++y)
+    {
+        if (y > 0)
+        {
+            indices.push_back((y + 1) * xCount);
+        }
+
+        for (auto x = 0u; x < xCount; x++)
+        {
+            indices.push_back(((y + 1) * xCount) + x);
+            indices.push_back((y * xCount) + x);
+        }
+
+        if (y < yCount - 2)
+        {
+            indices.push_back((y * xCount) + (xCount - 1));
+        }
+    }
+
+
+    const auto& shader = m_resources.shaders.get(ShaderID::Terrain);
+    m_terrainProperties.morphUniform = shader.getUniformID("u_morphTime");
+    m_terrainProperties.shaderID = shader.getGLHandle();
+
+    auto flags = cro::VertexProperty::Position | cro::VertexProperty::Colour | cro::VertexProperty::Normal |
+        cro::VertexProperty::Tangent | cro::VertexProperty::Bitangent; //use tan/bitan slots to store target position/normal
+    auto meshID = m_resources.meshes.loadMesh(cro::DynamicMeshBuilder(flags, 1, GL_TRIANGLE_STRIP));
+    auto terrainMat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Terrain]);
+    terrainMat.setProperty("u_noiseColour", DefaultGrassTint);
+    terrainMat.addCustomSetting(GL_CLIP_DISTANCE1);
+
+
+    //we still have to write to shadow map to receive shadows...
+    const auto& shadowShader = m_resources.shaders.get(ShaderID::TerrainShadow);
+    m_terrainProperties.morphUniformShadow = shadowShader.getUniformID("u_morphTime");
+    m_terrainProperties.shaderIDShadow = shadowShader.getGLHandle();
+
+    auto terrainShadowMat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::TerrainShadow]);
+    terrainShadowMat.addCustomSetting(GL_CLIP_DISTANCE1);
+
+    auto& terrainMeshData = m_resources.meshes.getMesh(meshID);
+    terrainMeshData.attributes[cro::Mesh::Attribute::Colour].glNormalised = GL_TRUE;
+    terrainMeshData.attributes[cro::Mesh::Attribute::Colour].glType = GL_UNSIGNED_BYTE;
+    terrainMeshData.vertexSize = cro::MeshBuilder::getVertexSize(terrainMeshData.attributes);
+
+    auto entity = m_gameScene.createEntity();
+    entity.addComponent<cro::Transform>().setPosition({ -static_cast<float>(TerrainX / 2), TerrainLevel, static_cast<float>(TerrainY / 2) });
+    
+    /*entity.addComponent<cro::Callback>().function =
+        [this](cro::Entity e, float dt)
+        {
+            m_terrainProperties.morphTime = std::min(1.f, m_terrainProperties.morphTime + dt);
+            glCheck(glUseProgram(m_terrainProperties.shaderID));
+            glCheck(glUniform1f(m_terrainProperties.morphUniform, m_terrainProperties.morphTime));
+            glCheck(glUseProgram(m_terrainProperties.shaderIDShadow));
+            glCheck(glUniform1f(m_terrainProperties.morphUniformShadow, m_terrainProperties.morphTime));
+
+            if (m_terrainProperties.morphTime == 1)
+            {
+                e.getComponent<cro::Callback>().active = false;
+            }
+        };*/
+    entity.addComponent<cro::Model>(terrainMeshData, terrainMat);
+    entity.getComponent<cro::Model>().setShadowMaterial(0, terrainShadowMat);
+    entity.getComponent<cro::Model>().setRenderFlags(~(RenderFlags::MiniMap | RenderFlags::MiniGreen));
+    entity.addComponent<cro::ShadowCaster>();
+    m_terrainEntity = entity;
+
+    static constexpr std::array MinBounds = { 0.f, 0.f };
+    static constexpr std::array MaxBounds = { static_cast<float>(TerrainX), static_cast<float>(TerrainY) };
+
+    auto* meshData = &entity.getComponent<cro::Model>().getMeshData();
+    meshData->vertexCount = static_cast<std::uint32_t>(m_terrainBuffer.size());
+    meshData->boundingBox[0] = glm::vec3(0.f, -10.f, 0.f);
+    meshData->boundingBox[1] = glm::vec3(MaxBounds[0], 10.f, -MaxBounds[1]);
+    meshData->boundingSphere.centre = { MaxBounds[0] / 2.f, 0.f, -MaxBounds[1] / 2.f };
+    meshData->boundingSphere.radius = glm::length(meshData->boundingSphere.centre);
+    m_terrainProperties.vbo = meshData->vboAllocation.bufferID;
+    
+    //update buffer data
+    cro::DynamicMeshBuilder::setVertexData(*meshData, cro::DataArray(m_terrainBuffer.data(), m_terrainBuffer.size()));
+
+    auto* submesh = &meshData->indexData[0];
+    submesh->indexCount = static_cast<std::uint32_t>(indices.size());
+    cro::DynamicMeshBuilder::setIndexData(*meshData, { cro::DataArray(indices.data(), indices.size()) });
+}
+
+void CourseState::setTerrainColour(cro::Colour colour, cro::Colour tint)
+{
+    for (auto& v : m_terrainBuffer)
+    {
+        v.colour = colour;
+    }
+
+    //upload VBO data
+    glCheck(glBindBuffer(GL_ARRAY_BUFFER, m_terrainProperties.vbo));
+    glCheck(glBufferData(GL_ARRAY_BUFFER, sizeof(TerrainVertex) * m_terrainBuffer.size(), m_terrainBuffer.data(), GL_STATIC_DRAW));
+    glCheck(glBindBuffer(GL_ARRAY_BUFFER, 0));
+
+    m_terrainEntity.getComponent<cro::Model>().setMaterialProperty(0, "u_noiseColour", tint);
+}
 
 void CourseState::updateSkyboxCamera(float dt)
 {
@@ -358,6 +526,9 @@ void CourseState::loadShrubPreview()
         std::vector<std::string> treesetPaths;
         constexpr std::size_t MaxTreesets = 4;
 
+        auto grassColour = DefaultGrassColour;
+        auto grassTint = DefaultGrassTint;
+
         const auto& props = shrubFile.getProperties();
         for (const auto& p : props)
         {
@@ -377,7 +548,17 @@ void CourseState::loadShrubPreview()
                     treesetPaths.push_back(p.getValue<std::string>());
                 }
             }
+            else if (name == "grass")
+            {
+                grassColour = p.getValue<cro::Colour>();
+            }
+            else if (name == "grass_tint")
+            {
+                grassTint = p.getValue<cro::Colour>();
+            }
         }
+
+        setTerrainColour(grassColour, grassTint);
 
         //TODO do we want to bail if some info is missing? or just load what we can?
         auto setBillboards = [&](const std::string& modelPath, const std::string& spritePath, std::size_t outIndex)

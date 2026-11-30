@@ -57,18 +57,44 @@ namespace cro
     class Image;
 }
 
+static constexpr cro::Colour DefaultGrassColour = cro::Colour(0.137f, 0.274f, 0.231f, 1.f);
+static constexpr cro::Colour DefaultGrassTint = cro::Colour(0.123f, 0.246f, 0.207f, 1.f);
+
 struct ThemeSettings final
 {
     std::string billboardModel;
     std::string billboardSprites;
     //cro::Colour grassColour = cro::Colour(0.1568f, 0.305f, 0.2627f, 1.f);
-    cro::Colour grassColour = cro::Colour(0.137f, 0.274f, 0.231f, 1.f);
-    cro::Colour grassTint = cro::Colour(0.123f, 0.246f, 0.207f, 1.f);
+    cro::Colour grassColour = DefaultGrassColour;
+    cro::Colour grassTint = DefaultGrassTint;
     std::string instancePath;
     std::string cloudPath;
 
     static constexpr std::size_t MaxTreeSets = 4;
     std::vector<Treeset> treesets;
+};
+
+//TODO find a good way to compress normals
+struct TerrainVertex final
+{
+    glm::vec3 position = glm::vec3(0.f);
+    cro::Detail::ColourLowP colour = glm::vec4(0.1568f, 0.305f, 0.2627f, 1.f);
+    glm::vec3 normal = glm::vec3(0.f, 1.f, 0.f);
+
+    //these actually get attached to tan/bitan attribs in the shader
+    //but we'll use them as morph targets
+    glm::vec3 targetPosition = glm::vec3(0.f);
+    glm::vec3 targetNormal = glm::vec3(0.f, 1.f, 0.f);
+};
+
+struct TerrainProperties final
+{
+    std::uint32_t vbo = 0;
+    std::uint32_t shaderID = 0;
+    std::int32_t morphUniform = -1;
+    std::uint32_t shaderIDShadow = 0;
+    std::int32_t morphUniformShadow = -1;
+    float morphTime = 0.f;
 };
 
 struct SharedStateData;
@@ -152,30 +178,9 @@ private:
     std::array<std::vector<cro::Entity>, 2u> m_crowdEntities = {};
     std::array<cro::Entity, 2u> m_umbrellaEntities = {};
 
-    //TODO find a good way to compress normals
-    struct TerrainVertex final
-    {
-        glm::vec3 position = glm::vec3(0.f);
-        //glm::vec4 colour = glm::vec4(0.1f, 0.117f, 0.176f, 1.f);
-        cro::Detail::ColourLowP colour = glm::vec4(0.1568f, 0.305f, 0.2627f, 1.f);
-        glm::vec3 normal = glm::vec3(0.f, 1.f, 0.f);
-
-        //these actually get attached to tan/bitan attribs in the shader
-        //but we'll use them as morph targets
-        glm::vec3 targetPosition = glm::vec3(0.f);
-        glm::vec3 targetNormal = glm::vec3(0.f, 1.f, 0.f);
-    };
     std::vector<TerrainVertex> m_terrainBuffer;
 
-    struct TerrainProperties final
-    {
-        std::uint32_t vbo = 0;
-        std::uint32_t shaderID = 0;
-        std::int32_t morphUniform = -1;
-        std::uint32_t shaderIDShadow = 0;
-        std::int32_t morphUniformShadow = -1;
-        float morphTime = 0.f;
-    }m_terrainProperties;
+    TerrainProperties m_terrainProperties;
     cro::Entity m_terrainEntity;
 
 

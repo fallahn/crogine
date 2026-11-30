@@ -41,6 +41,9 @@ static constexpr float InfoBarHeight = 32.f;
 static constexpr float ProjectPanelWidth = 300.f; //project properties panel
 static constexpr std::size_t MaxAudioFileSize = 1000000;
 
+static constexpr std::uint32_t TerrainX = 30u;
+static constexpr std::uint32_t TerrainY = 30u;
+
 //displays a tool tip when hovering an item
 static inline void toolTip(const std::string& desc)
 {

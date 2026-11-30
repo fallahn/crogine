@@ -44,6 +44,7 @@ struct MaterialID final
         Course, Billboard, BillboardShadow,
         Branch, Leaf,
         BranchShadow, LeafShadow,
+        Terrain, TerrainShadow,
 
         Glass,
 
