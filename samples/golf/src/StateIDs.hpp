@@ -81,6 +81,7 @@ struct StateID final
         SBallGame,
         SBallAttract,
 
+        EditorBillboard,
         EditorBush,
         EditorHole,
         EditorCourse,

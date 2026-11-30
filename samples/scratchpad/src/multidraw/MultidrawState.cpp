@@ -40,7 +40,7 @@ MultidrawState::MultidrawState(cro::StateStack& stack, cro::State::Context conte
 //public
 bool MultidrawState::handleEvent(const cro::Event& evt)
 {
-    if (cro::ui::wantsMouse() || cro::ui::wantsKeyboard())
+    if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
     {
         return true;
     }

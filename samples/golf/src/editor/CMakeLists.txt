@@ -1,5 +1,6 @@
 
 set(EDITOR_SRC
+  ${PROJECT_DIR}/editor/BillboardState.cpp
   ${PROJECT_DIR}/editor/BushState.cpp
   ${PROJECT_DIR}/editor/BushStateWindows.cpp
   ${PROJECT_DIR}/editor/CourseState.cpp

@@ -62,7 +62,7 @@ PseutheBackgroundState::PseutheBackgroundState(cro::StateStack& stack, cro::Stat
 //public
 bool PseutheBackgroundState::handleEvent(const cro::Event& evt)
 {
-    if (cro::ui::wantsMouse() || cro::ui::wantsKeyboard())
+    if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
     {
         return true;
     }

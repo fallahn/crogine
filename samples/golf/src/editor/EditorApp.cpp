@@ -27,9 +27,10 @@ source distribution.
 
 -----------------------------------------------------------------------*/
 
+#include "BillboardState.hpp"
 #include "BushState.hpp"
-#include "HoleState.hpp"
 #include "CourseState.hpp"
+#include "HoleState.hpp"
 #include "EditorApp.hpp"
 #include "../icon.hpp"
 #include "../ImTheme.hpp"
@@ -147,6 +148,7 @@ bool EditorApp::initialise()
     m_sharedData.sharedResources = std::make_unique<cro::ResourceCollection>();
     m_sharedMaterials = std::make_unique<SharedMaterialData>();
 
+    m_stateStack.registerState<BillboardState>(StateID::EditorBillboard, m_sharedData, *m_sharedMaterials);
     m_stateStack.registerState<BushState>(StateID::EditorBush, m_sharedData);
     m_stateStack.registerState<CourseState>(StateID::EditorCourse, m_sharedData, *m_sharedMaterials);
     m_stateStack.registerState<HoleState>(StateID::EditorHole, m_sharedData);

@@ -41,8 +41,6 @@ source distribution.
 #include <crogine/graphics/CubemapTexture.hpp>
 #include <crogine/graphics/ModelDefinition.hpp>
 
-#include <deque>
-
 struct SharedStateData;
 struct SharedMaterialData;
 class CourseState final : public cro::State, public cro::GuiClient

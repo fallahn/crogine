@@ -28,7 +28,7 @@ source distribution.
 -----------------------------------------------------------------------*/
 
 #include "CourseState.hpp"
-#include "EditorConsts.hpp"
+#include "EditorUtils.hpp"
 #include "../golf/GameConsts.hpp"
 
 #include <crogine/audio/sound_system/MusicPlayer.hpp>
@@ -101,6 +101,11 @@ void CourseState::drawMenuBar()
             if (ImGui::MenuItem("Add Hole", nullptr, false, enabled && m_courseData.holePaths.back().empty()))
             {
                 requestStackPush(StateID::EditorHole);
+            }
+
+            if (ImGui::MenuItem("Billboard Editor", "Shift+B", false, enabled))
+            {
+                requestStackPush(StateID::EditorBillboard);
             }
 
             if (ImGui::MenuItem("Treeset Editor", "Shift+T", false, enabled))

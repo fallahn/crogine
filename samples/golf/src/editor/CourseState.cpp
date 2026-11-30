@@ -28,7 +28,7 @@ source distribution.
 -----------------------------------------------------------------------*/
 
 #include "CourseState.hpp"
-#include "EditorConsts.hpp"
+#include "EditorUtils.hpp"
 #include "SharedMaterialData.hpp"
 #include "../golf/MoonPhase.hpp"
 #include "../golf/PoissonDisk.hpp"
@@ -155,18 +155,21 @@ bool CourseState::handleEvent(const cro::Event& evt)
         }
         else if (evt.key.mod & SDL_KMOD_SHIFT)
         {
-            switch (evt.key.key)
+            if (!m_projectSettings.id.empty())
             {
-            default: break;
-            case SDLK_A:
-                if (!m_projectSettings.id.empty())
+                switch (evt.key.key)
                 {
-                    menuShowAudioEditor();
+                default: break;
+                case SDLK_A:
+                        menuShowAudioEditor();
+                    break;
+                case SDLK_B:
+                    requestStackPush(StateID::EditorBillboard);
+                    break;
+                case SDLK_T:
+                    requestStackPush(StateID::EditorBush);
+                    break;
                 }
-                break;
-            case SDLK_T:
-                requestStackPush(StateID::EditorBush);
-                break;
             }
         }
     }

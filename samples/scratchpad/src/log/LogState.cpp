@@ -110,7 +110,7 @@ LogState::LogState(cro::StateStack& stack, cro::State::Context context)
 //public
 bool LogState::handleEvent(const cro::Event& evt)
 {
-    if (cro::ui::wantsMouse() || cro::ui::wantsKeyboard())
+    if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
     {
         return true;
     }

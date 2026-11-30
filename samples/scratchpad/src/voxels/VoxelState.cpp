@@ -104,7 +104,7 @@ bool VoxelState::handleEvent(const cro::Event& evt)
 {
     m_scene.getSystem<VoxelFpsCameraSystem>()->handleEvent(evt);
 
-    /*if (cro::ui::wantsKeyboard() || cro::ui::wantsMouse())
+    /*if (ImGui::GetIO().WantCaptureKeyboard || ImGui::GetIO().WantCaptureMouse)
     {
         return false;
     }*/
@@ -624,7 +624,7 @@ void VoxelState::saveSettings()
 
 void VoxelState::applyEdit()
 {
-    if (cro::ui::wantsKeyboard() || cro::ui::wantsMouse())
+    if (ImGui::GetIO().WantCaptureKeyboard || ImGui::GetIO().WantCaptureMouse)
     {
         return;
     }

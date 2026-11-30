@@ -42,7 +42,7 @@ PseutheGameState::PseutheGameState(cro::StateStack& stack, cro::State::Context c
 //public
 bool PseutheGameState::handleEvent(const cro::Event& evt)
 {
-    if (cro::ui::wantsMouse() || cro::ui::wantsKeyboard())
+    if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
     {
         return true;
     }
