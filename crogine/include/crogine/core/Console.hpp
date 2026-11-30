@@ -202,6 +202,40 @@ namespace cro
         */
         static std::int32_t getRenderedFrameCount() { return m_displayedFrames; }
 
+        /*!
+        \brief Returns whether or not the frame rate overlay is currently visible
+        */
+        static bool getOverlayVisible() { return m_showOverlay; }
+
+        /*!
+        \brief Returns an integer which represents which corner the frame rate overlay is set to appear:
+        Top Left, Top Right, Bottom Left, Bottom Right
+        */
+        static std::int32_t getOverlayCorner() { return m_overlayCorner; }
+
+        /*!
+        \brief Returns the level of detail the frame rate overlay is set to from 0 - 2
+        */
+        static std::int32_t getOverlayLevel() { return m_overlayLevel; }
+
+        /*!
+        \brief Shows or hides the frame rate overlay
+        */
+        static void setOverlayVisible(bool b) { m_showOverlay = b; }
+
+        /*!
+        \brief Sets which corner the frame rate overlay should appear.
+        \param corner An integer value between 0 and 3.
+        \see getOverlayCorner()
+        */
+        static void setOverlayCorner(std::int32_t corner) { m_overlayCorner = std::clamp(corner, 0, 3); }
+
+        /*!
+        \brief Sets the level of detail of the frame rate overlay
+        \param level An integer value betwen 0 and 2
+        */
+        static void setOverlayLevel(std::int32_t level) { m_overlayLevel = std::clamp(level, 0, 2); }
+
     private:
         friend class App;
         friend class ConsoleClient;
@@ -235,13 +269,9 @@ namespace cro
         static cro::ConfigObject& getConvars();
 
         static bool m_showOverlay;
-        static bool showOverlay() { return m_showOverlay; }
-
         static std::int32_t m_overlayCorner;
-        static std::int32_t getOverlayCorner() { return m_overlayCorner; }
-
         static std::int32_t m_overlayLevel;
-        static std::int32_t getOverlayLevel() { return m_overlayLevel; }
+
     };
 
 //#include "Console.inl"

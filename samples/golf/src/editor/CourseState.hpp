@@ -113,6 +113,7 @@ private:
         std::filesystem::path lastLoadDirectory;
 
         std::int32_t treeQuality = 0;
+        float fov = 60.f;
         bool previewNightMode = false;
         bool audioscapeChanged = true; //updated when selecting a new audioscape so we know if we need to rebuild on play
         bool audioscapePlaying = false;

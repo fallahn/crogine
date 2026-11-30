@@ -33,7 +33,8 @@ source distribution.
 
 #include <crogine/core/App.hpp>
 
-static constexpr float PreviewFOV = 80.f;
+static constexpr float MinPreviewFOV = 10.f;
+static constexpr float MaxPreviewFOV = 90.f;
 
 static constexpr std::size_t MaxProjectNameChars = 128; //maxmimum number of chars for the project name
 static constexpr std::size_t MaxDescChar = 34; //maximum chars for title / desription strings

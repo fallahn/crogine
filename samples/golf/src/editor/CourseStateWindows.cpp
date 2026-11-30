@@ -33,6 +33,7 @@ source distribution.
 
 #include <crogine/audio/sound_system/MusicPlayer.hpp>
 #include <crogine/ecs/components/AudioEmitter.hpp>
+#include <crogine/ecs/components/Camera.hpp>
 #include <crogine/ecs/components/Transform.hpp>
 
 namespace
@@ -89,9 +90,42 @@ void CourseState::drawMenuBar()
         }
 
         const auto enabled = !m_projectSettings.id.empty();
-        if (ImGui::BeginMenu("Edit"))
+        if (ImGui::BeginMenu("Options"))
         {
-            ImGui::MenuItem("Preferences");
+            if (ImGui::MenuItem("Preferences", "F1", cro::Console::isVisible()))
+            {
+                cro::Console::show(cro::Console::TabIndex::Video);
+            }
+
+            if (ImGui::MenuItem("Show FPS Overlay", "Ctrl+F1", cro::Console::getOverlayVisible()))
+            {
+                cro::Console::setOverlayVisible(!cro::Console::getOverlayVisible());
+                cro::Console::setOverlayCorner(3);
+            }
+
+            static const std::array Details =
+            {
+                std::string("1"),
+                std::string("2"),
+                std::string("3")
+            };
+            static const std::array DetailShortcuts =
+            {
+                std::string("Ctrl+1"),
+                std::string("Ctrl+2"),
+                std::string("Ctrl+3"),
+            };
+            if (ImGui::BeginMenu("Overlay Level"))
+            {
+                for (auto i = 0; i < 3; ++i)
+                {
+                    if (ImGui::MenuItem(Details[i].c_str(), DetailShortcuts[i].c_str(), cro::Console::getOverlayLevel() == i))
+                    {
+                        cro::Console::setOverlayLevel(i);
+                    }
+                }
+                ImGui::EndMenu();
+            }
 
             ImGui::EndMenu();
         }
@@ -530,6 +564,19 @@ void CourseState::drawProjectProperties()
         if (ImGui::Button("Show Volume", { -1.f, 0.f }))
         {
             cro::Console::show(cro::Console::TabIndex::Audio);
+        }
+
+        ImGui::NewLine();
+        ImGui::Text("FOV");
+        ImGui::SetNextItemWidth(-1.f);
+        if (ImGui::SliderFloat("##fov", &m_editorSettings.fov, MinPreviewFOV, MaxPreviewFOV))
+        {
+            m_editorSettings.fov = std::clamp(m_editorSettings.fov, MinPreviewFOV, MaxPreviewFOV);
+
+            auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
+            cam.resizeCallback(cam);
+
+            //sky scene automatically updates its camera, no need to do that here
         }
     }
 

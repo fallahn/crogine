@@ -215,7 +215,7 @@ void CourseState::updateSkyboxCamera(float dt)
     auto& dstCam = m_skyScene.getActiveCamera().getComponent<cro::Camera>();
 
     //we want the sky zoom to be less profound, to emulate distance
-    const auto baseFov = PreviewFOV * cro::Util::Const::degToRad;
+    const auto baseFov = m_editorSettings.fov * cro::Util::Const::degToRad;
     const auto ratio = srcCam.getFOV() / baseFov;
     float diff = 1.f - ratio;
     diff -= (diff / 32.f);

@@ -557,7 +557,7 @@ void Console::draw()
                     {
                         for (auto i = 0u; i < Corners.size(); ++i)
                         {
-                            const bool selected = (i == static_cast<std::int32_t>(m_overlayCorner));
+                            const bool selected = (i == static_cast<std::uint32_t>(m_overlayCorner));
                             if (ImGui::Selectable(Corners[i].c_str(), false))
                             {
                                 m_overlayCorner = i;

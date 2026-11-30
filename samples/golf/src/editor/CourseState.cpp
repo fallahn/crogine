@@ -67,10 +67,10 @@ namespace
 #include "../golf/shaders/WaterShader.inl"
 #include "../golf/shaders/Weather.inl"
 
-    constexpr float MinCameraDistance = 15.f;
+    constexpr float MinCameraDistance = 10.f;
     constexpr float MinCamDist2 = MinCameraDistance * MinCameraDistance;
 
-    constexpr float MaxCameraDistance = 30.f;
+    constexpr float MaxCameraDistance = 25.f;
     constexpr float MaxCamDist2 = MaxCameraDistance * MaxCameraDistance;
 
     constexpr float MinCameraHeight = 2.5f;
@@ -91,6 +91,8 @@ CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, Sh
 {
     context.mainWindow.loadResources([this]() {
         setWindowTitle();
+        loadSettings();
+
         cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
         std::fill(m_windowStates.begin(), m_windowStates.end(), std::make_pair(false, std::function<void()>()));
 
@@ -116,7 +118,6 @@ CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, Sh
         createScene();
         createUI();
 
-        loadSettings();
     });
 }
 
@@ -606,7 +607,7 @@ void CourseState::createScene()
         {
             glm::vec2 size(cro::App::getWindow().getSize());
             const auto viewX = size.x - ProjectPanelWidth;
-            cam.setPerspective(PreviewFOV * cro::Util::Const::degToRad, viewX / size.y, 0.1f, 115.f);
+            cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, viewX / size.y, 0.1f, 115.f);
             cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), 1.f};
 
 
@@ -616,6 +617,7 @@ void CourseState::createScene()
             //to an off-screen target.
             ResolutionData rd;
             rd.resolution = size;
+            rd.nearFadeDistance = 0.5f;
             m_sharedMaterials.resolutionBuffer.setData(rd);
 
             glUseProgram(m_resources.shaders.get(ShaderID::TreesetLeaf).getGLHandle());
@@ -1002,6 +1004,10 @@ void CourseState::loadSettings()
             {
                 m_editorSettings.treeQuality = std::clamp(prop.getValue<std::int32_t>(), 0, 2);
             }
+            else if (name == "fov")
+            {
+                m_editorSettings.fov = std::clamp(prop.getValue<float>(), MinPreviewFOV, MaxPreviewFOV);
+            }
         }
     }
 }
@@ -1013,6 +1019,7 @@ void CourseState::saveSettings() const
     cfg.addProperty("save_location").setValue(m_editorSettings.lastSaveDirectory.empty() ? std::filesystem::current_path() : m_editorSettings.lastSaveDirectory);
     cfg.addProperty("night_mode").setValue(m_editorSettings.previewNightMode);
     cfg.addProperty("tree_quality").setValue(m_editorSettings.treeQuality);
+    cfg.addProperty("fov").setValue(m_editorSettings.fov);
 
     for (const auto& item : m_history)
     {

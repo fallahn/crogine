@@ -1202,7 +1202,7 @@ void App::doImGui()
     Console::draw();
     
     //renders the FPS overlay
-    if (Console::showOverlay())
+    if (Console::getOverlayVisible())
     {
         static constexpr float FPSHeight = 32.f;
         const auto winSize = glm::vec2(m_window.getSize());
@@ -1587,7 +1587,7 @@ void App::saveSettings()
     saveSettings.addProperty("right_deadzone").setValue(cro::GameController::RightThumbDeadZone.getOffset());
     saveSettings.addProperty("trigger_deadzone").setValue(cro::GameController::TriggerDeadZone.getOffset());
     saveSettings.addProperty("max_frames").setValue(Console::getMaxFrames());
-    saveSettings.addProperty("show_overlay").setValue(Console::showOverlay());
+    saveSettings.addProperty("show_overlay").setValue(Console::getOverlayVisible());
     saveSettings.addProperty("overlay_corner").setValue(Console::getOverlayCorner());
     saveSettings.addProperty("overlay_level").setValue(Console::getOverlayLevel());
 
