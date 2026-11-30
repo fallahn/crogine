@@ -294,7 +294,8 @@ void CourseState::preRender()
 
 void CourseState::render()
 {
-    if (getStateCount() == 1)
+    if (getStateCount() == 1
+        && !m_projectSettings.id.empty())
     {
         //TODO this needs to be in the preRender pass if using a buffer
         m_sharedMaterials.scaleBuffer.bind();
@@ -597,8 +598,9 @@ void CourseState::createScene()
         [this](cro::Camera& cam)
         {
             glm::vec2 size(cro::App::getWindow().getSize());
-            cam.setPerspective(m_sharedData.fov * cro::Util::Const::degToRad, size.x / size.y, 0.1f, 115.f);
-            cam.viewport = { 0.f, 0.f, 1.f, 1.f };
+            const auto viewX = size.x - ProjectPanelWidth;
+            cam.setPerspective(m_sharedData.fov * cro::Util::Const::degToRad, viewX / size.y, 0.1f, 115.f);
+            cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), 1.f};
 
 
             //TODO this doesn't need to be in the camera callback
