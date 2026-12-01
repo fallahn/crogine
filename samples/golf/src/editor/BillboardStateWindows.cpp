@@ -66,14 +66,35 @@ void BillboardState::drawSidePanel()
     ImGui::BeginTabBar("##tabs");
     if (ImGui::BeginTabItem("Regular"))
     {
-
+        drawPanelDetails(m_sprites);
         ImGui::EndTabItem();
     }
     if (ImGui::BeginTabItem("Classic"))
     {
-
+        drawPanelDetails(m_spritesLow);
         ImGui::EndTabItem();
     }
     ImGui::EndTabBar();
     ImGui::End();
+}
+
+void BillboardState::drawPanelDetails(SpriteDetails& sprites)
+{
+    ImGui::Text("Sprites");
+    if (ImGui::BeginListBox("##sprites", { -1.f, 0.f }))
+    {
+        for (auto i = 0u; i < sprites.sprites.size(); ++i)
+        {
+            if (ImGui::Selectable(sprites.sprites[i].getName().c_str(), i == sprites.selectedIndex))
+            {
+                sprites.selectedIndex = i;
+            }
+        }
+
+        ImGui::EndListBox();
+    }
+
+    //TODO texture preview of cropped area
+    //TODO checkbox to reset the wind colour to none
+    //TODO manual input for bounds coords?
 }

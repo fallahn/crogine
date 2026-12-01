@@ -368,7 +368,7 @@ void CourseState::drawProjectProperties()
         {
             ImGui::NewLine();
             ImGui::Text("Shrubs and Trees");
-            helpMarker("Select the treeset used for the shrubbery in the game. Treesets can be created in the treeset editor.");
+            helpMarker("Select the shrub preset used for the foliage on the course. Presets combine treesets with billboards in the shrub editor, after first configuring the appropriate treesets and billboards in their respective editors.");
 
             ImGui::SetNextItemWidth(-1.f);
             if (ImGui::BeginCombo("##shrubs", m_shrubFiles[m_shrubIndex].filename().string().c_str()))

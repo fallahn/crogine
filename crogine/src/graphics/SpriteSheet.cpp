@@ -61,13 +61,15 @@ bool SpriteSheet::loadFromFile(const std::filesystem::path& path, TextureResourc
     //validate sprites, increase count
     if (auto* p = sheetFile.findProperty("src"))
     {
-        m_texturePath = p->getValue<std::string>();
+        m_texturePath = p->getValue<std::filesystem::path>();
         texture = &textures.get(workingDirectory / m_texturePath);
     }
     else
     {
-        LOG(sheetFile.getId() + " missing texture property", Logger::Type::Error);
-        return false;
+        //LOG(sheetFile.getId() + " missing texture property", Logger::Type::Error);
+        //return false;
+        LogW << "Failed to open texture at " << workingDirectory / m_texturePath << std::endl;
+        texture = &textures.get("fallback");
     }
 
     if (auto* p = sheetFile.findProperty("blendmode"))
@@ -179,6 +181,7 @@ bool SpriteSheet::loadFromFile(const std::filesystem::path& path, TextureResourc
                 }
             }
 
+            spriteComponent.setName(spriteName);
             m_sprites.insert(std::make_pair(spriteName, spriteComponent));
             count++;
         }
@@ -196,7 +199,7 @@ bool SpriteSheet::saveToFile(const std::filesystem::path& path)
     sheetName = sheetName.substr(0, sheetName.find_last_of('.'));
 
     ConfigFile sheetFile("spritesheet", sheetName);
-    sheetFile.addProperty("src").setValue(U8PATH_CAST(m_texturePath));// ("\"" + m_texturePath + "\"");
+    sheetFile.addProperty("src").setValue(m_texturePath);// ("\"" + m_texturePath + "\"");
 
     if (m_texture)
     {

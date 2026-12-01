@@ -1,6 +1,6 @@
 /*-----------------------------------------------------------------------
 
-Matt Marchant 2017 - 2024
+Matt Marchant 2017 - 2026
 http://trederia.blogspot.com
 
 crogine - Zlib license.
@@ -82,10 +82,12 @@ namespace cro
         */
         explicit Sprite(Material::BlendMode mode);
 
+
         /*!
         \brief Construct a sprite with the given Texture, and optional BlendMode
         */
         explicit Sprite(const Texture&, Material::BlendMode = Material::BlendMode::Alpha);
+
 
         /*!
         \brief Sets the texture used to render this sprite.
@@ -94,12 +96,14 @@ namespace cro
         */
         void setTexture(const Texture&, bool resize = true);
 
+
         /*!
         \brief Sets a sub-rectangle of the texture to draw.
         This effectively sets the UV coordinates of the sprite.
         \see setTexture()
         */
         void setTextureRect(FloatRect);
+
 
         /*!
         \brief Sets the colour of the sprite.
@@ -108,15 +112,26 @@ namespace cro
         */
         void setColour(Colour);
 
+
+        /*!
+        \brief Sets the name of the Sprite.
+        This is set automatically when loading from a SpriteSheet to
+        that of the name as it appears in the SpriteSheet
+        */
+        void setName(const std::string& name) { m_name = name; }
+
+
         /*!
         \brief Returns a pointer to the Sprite's texture
         */
         const Texture* getTexture() const { return m_texture; }
 
+
         /*!
         \brief Returns the current Texture Rectangle
         */
         const FloatRect& getTextureRect() const { return m_textureRect; }
+
 
         /*!
         \brief Returns the normalised texture rect based on the current
@@ -124,10 +139,19 @@ namespace cro
         */
         FloatRect getTextureRectNormalised() const;
 
+
         /*!
         \brief Returns the current colour of the sprite
         */
         Colour getColour() const;
+
+
+        /*!
+        \brief Returns the name of the Sprite if it is set.
+        Names are automatically assigned if the Sprite is loaded from a SpriteSheet
+        */
+        const std::string& getName() const { return m_name; }
+
 
         /*!
         \brief Gets the current size of the sprite
@@ -135,19 +159,23 @@ namespace cro
         glm::vec2 getSize() const { return { m_textureRect.width, m_textureRect.height }; }
         /*!
 
+
         \brief Returns the FloatRect created by the active texture rectangle's size
         */
         FloatRect getTextureBounds() const { return { glm::vec2(0.f), getSize() }; }
+
 
         /*!
         \brief Maximum number of frames in an animation
         */
         static constexpr std::size_t MaxFrames = 64;
 
+
         /*!
         \brief Maximum number of animations per sprite
         */
         static constexpr std::size_t MaxAnimations = 32;
+
 
         /*!
         \brief Represents a single animation
@@ -172,6 +200,7 @@ namespace cro
         */
         std::vector<Animation>& getAnimations() { return m_animations; }
 
+
         /*!
         \brief Returns a const reference to the sprites animation array.
         */
@@ -189,6 +218,7 @@ namespace cro
         FloatRect m_textureRect;
         const Texture* m_texture;
         Colour m_colour;
+        std::string m_name;
 
         struct DirtyFlags final
         {

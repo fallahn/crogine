@@ -68,7 +68,7 @@ public:
     void render() override;
 
 private:
-    const SharedStateData& m_sharedData;
+    const SharedStateData& m_sharedData; //TODO we probably don't need this
     const ProjectSettings& m_projectSettings;
     cro::SimpleQuad m_backgroundQuad; //this renders a shaded background in case this state is rendered on top of another
     cro::Scene m_gameScene;

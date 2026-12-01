@@ -33,10 +33,12 @@ source distribution.
 
 #include <crogine/core/State.hpp>
 #include <crogine/ecs/Scene.hpp>
+#include <crogine/ecs/components/Sprite.hpp>
 #include <crogine/gui/GuiClient.hpp>
 #include <crogine/gui/Gui.hpp>
-#include <crogine/graphics/ModelDefinition.hpp>
-#include <crogine/graphics/SpriteSheet.hpp>
+#include <crogine/graphics/Texture.hpp>
+
+#include <vector>
 
 struct ProjectSettings;
 struct SharedStateData;
@@ -44,7 +46,7 @@ struct SharedMaterialData;
 class BillboardState final : public cro::State, public cro::GuiClient
 {
 public:
-    BillboardState(cro::StateStack&, cro::State::Context, SharedMaterialData&, const ProjectSettings&);
+    BillboardState(cro::StateStack&, cro::State::Context, /*SharedMaterialData&, */const ProjectSettings&);
 
     cro::StateID getStateID() const override { return StateID::EditorBillboard; }
 
@@ -56,11 +58,11 @@ public:
     void render() override;
 
 private:
-    SharedMaterialData& m_sharedMaterials;
+    //SharedMaterialData& m_sharedMaterials;
     const ProjectSettings& m_projectSettings;
     cro::Scene m_uiScene;
-    //TODO we don't really need this it points to the share resources in the materials struct
-    cro::ResourceCollection& m_resources;
+    //TODO we don't really need this it points to the shared resources in the materials struct
+    //cro::ResourceCollection& m_resources;
 
     //ugh this is getting duplicated everywhere
     //TODO refactor this!!
@@ -71,14 +73,24 @@ private:
     void createScene();
     void createUI();
 
-    cro::SpriteSheet m_spriteSheet;
-    cro::SpriteSheet m_spriteSheetLow;
-    void createDefaultSprites(cro::SpriteSheet&);
 
+    struct SpriteDetails final
+    {
+        cro::Texture texture;
+        std::filesystem::path texturePath;
+        std::vector<cro::Sprite> sprites;
+        std::uint32_t selectedIndex = 0u;
+    };
+    SpriteDetails m_sprites;
+    SpriteDetails m_spritesLow;
+    void createDefaultSprites(SpriteDetails&);
+
+    std::pair<std::filesystem::path, std::filesystem::path> getFilePaths() const;
     void confirmAndSave();
     void saveFiles();
 
     /*BillboardStateWindows*/
     void drawMenuBar();
     void drawSidePanel();
+    void drawPanelDetails(SpriteDetails&);
 };
