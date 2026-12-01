@@ -453,7 +453,7 @@ void SpriteState::drawSpriteWindow()
 
         if (texture)
         {
-            auto bounds = sprite.getTextureRect();
+            const auto bounds = sprite.getTextureRect();
 
             ImGui::Text("Bounds");
             auto intBounds = cro::IntRect(bounds);
@@ -586,16 +586,16 @@ void SpriteState::drawSpriteWindow()
             }
 
             //preview
-            ImVec4 c(sprite.getColour().getVec4());
+            const ImVec4 c(sprite.getColour().getVec4());
             if (ImGui::ColorButton("Colour", c))
             {
                 m_showPalette = true;
             }
 
-            ImVec2 uv0(bounds.left / texSize.x, ((bounds.bottom + bounds.height) / texSize.y));
-            ImVec2 uv1((bounds.left + bounds.width) / texSize.x, (bounds.bottom / texSize.y));
+            const ImVec2 uv0(bounds.left / texSize.x, ((bounds.bottom + bounds.height) / texSize.y));
+            const ImVec2 uv1((bounds.left + bounds.width) / texSize.x, (bounds.bottom / texSize.y));
 
-            float ratio = bounds.height / bounds.width;
+            const float ratio = bounds.height / bounds.width;
             ImVec2 size(std::min(bounds.width, 440.f), 0.f);
             size.y = size.x * ratio;
 

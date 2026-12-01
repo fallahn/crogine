@@ -38,6 +38,7 @@ source distribution.
 #include <crogine/gui/Gui.hpp>
 #include <crogine/graphics/Texture.hpp>
 
+#include <array>
 #include <vector>
 
 struct ProjectSettings;
@@ -46,7 +47,8 @@ struct SharedMaterialData;
 class BillboardState final : public cro::State, public cro::GuiClient
 {
 public:
-    BillboardState(cro::StateStack&, cro::State::Context, /*SharedMaterialData&, */const ProjectSettings&);
+    BillboardState(cro::StateStack&, cro::State::Context, const ProjectSettings&);
+    ~BillboardState(){ saveSettings(); }
 
     cro::StateID getStateID() const override { return StateID::EditorBillboard; }
 
@@ -58,11 +60,8 @@ public:
     void render() override;
 
 private:
-    //SharedMaterialData& m_sharedMaterials;
     const ProjectSettings& m_projectSettings;
     cro::Scene m_uiScene;
-    //TODO we don't really need this it points to the shared resources in the materials struct
-    //cro::ResourceCollection& m_resources;
 
     //ugh this is getting duplicated everywhere
     //TODO refactor this!!
@@ -73,7 +72,14 @@ private:
     void createScene();
     void createUI();
 
+    struct EditorSettings final
+    {
+        std::filesystem::path lastFilePath;
+    }m_editorSettings;
+    void loadSettings();
+    void saveSettings() const;
 
+    std::uint32_t m_spriteIndex;
     struct SpriteDetails final
     {
         cro::Texture texture;
@@ -81,8 +87,7 @@ private:
         std::vector<cro::Sprite> sprites;
         std::uint32_t selectedIndex = 0u;
     };
-    SpriteDetails m_sprites;
-    SpriteDetails m_spritesLow;
+    std::array<SpriteDetails, 2u> m_sprites = {};
     void createDefaultSprites(SpriteDetails&);
 
     std::pair<std::filesystem::path, std::filesystem::path> getFilePaths() const;
@@ -92,5 +97,50 @@ private:
     /*BillboardStateWindows*/
     void drawMenuBar();
     void drawSidePanel();
-    void drawPanelDetails(SpriteDetails&);
+    void drawPanelDetails();
+
+
+    //NOTE that these are in the same
+    //order as the sprite list after it
+    //has been sorted, so we can index
+    //these arrays based on our selection
+    static inline const std::array SpriteNames =
+    {
+        std::string("flowers01"),
+        std::string("flowers02"),
+        std::string("flowers03"),
+        std::string("grass01"),
+        std::string("grass02"),
+        std::string("hedge01"),
+        std::string("hedge02"),
+        std::string("tree01"),
+        std::string("tree02"),
+        std::string("tree03"),
+        std::string("tree04"),
+    };
+
+    //default colours for wind application
+    //DECREASING values increases the effect:
+    //red channel low frequency
+    //green channel high frequency,
+    //blue channel bend
+    //alpha fade distance - eg gras doesnt fade close to the camera
+    static inline const std::array<cro::Colour, SpriteNames.size()> SpriteColours =
+    {
+        //flowers
+        cro::Colour(0.f, 0.f, 0.6f, 1.f),
+        cro::Colour(0.f, 0.f, 0.6f, 1.f),
+        cro::Colour(0.f, 0.f, 0.6f, 1.f),
+        //grass
+        cro::Colour(0.f, 0.f, 0.8f, 0.f),
+        cro::Colour(0.f, 0.f, 0.8f, 0.f),
+        //hedge
+        cro::Colour(0.399994f, 0.301971f, 0.6f, 1.f),
+        cro::Colour(0.399994f, 0.301971f, 0.6f, 1.f),
+        //trees
+        cro::Colour(1.f, 1.f, 1.f, 1.f),
+        cro::Colour(1.f, 1.f, 1.f, 1.f),
+        cro::Colour(1.f, 1.f, 1.f, 1.f),
+        cro::Colour(1.f, 1.f, 1.f, 1.f),
+    };
 };

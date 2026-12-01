@@ -66,35 +66,94 @@ void BillboardState::drawSidePanel()
     ImGui::BeginTabBar("##tabs");
     if (ImGui::BeginTabItem("Regular"))
     {
-        drawPanelDetails(m_sprites);
+        drawPanelDetails();
         ImGui::EndTabItem();
     }
+    if (ImGui::IsItemClicked())
+    {
+        m_spriteIndex = 0;
+    }
+    toolTip("These billboards are displayed when the tree quality is set to \'low\' in Super Video Golf");
+
     if (ImGui::BeginTabItem("Classic"))
     {
-        drawPanelDetails(m_spritesLow);
+        drawPanelDetails();
         ImGui::EndTabItem();
     }
+    if (ImGui::IsItemClicked())
+    {
+        m_spriteIndex = 1;
+    }
+    toolTip("These billboards are displayed when the tree quality is set to \'classic\' in Super Video Golf");
     ImGui::EndTabBar();
     ImGui::End();
 }
 
-void BillboardState::drawPanelDetails(SpriteDetails& sprites)
+void BillboardState::drawPanelDetails()
 {
-    ImGui::Text("Sprites");
-    if (ImGui::BeginListBox("##sprites", { -1.f, 0.f }))
+    auto& details = m_sprites[m_spriteIndex];
+
+    //select texture
+    if (ImGui::Button("Select Texture", { -1.f, 0.f }))
     {
-        for (auto i = 0u; i < sprites.sprites.size(); ++i)
+        const auto path = cro::FileSystem::openFileDialogue(m_editorSettings.lastFilePath / "untitled.png", "png,jpg,bmp");
+        if (!path.empty())
         {
-            if (ImGui::Selectable(sprites.sprites[i].getName().c_str(), i == sprites.selectedIndex))
+            //TODO some sort of validation such as channel count
+            std::error_code ec;
+            std::filesystem::copy_file(path, details.texturePath, std::filesystem::copy_options::overwrite_existing, ec);
+            if (ec)
             {
-                sprites.selectedIndex = i;
+                cro::FileSystem::showMessageBox("Error", "Failed to open image file");
+                LogE << ec.message() << std::endl;
+            }
+            else
+            {
+                details.texture.loadFromFile(details.texturePath);
+                m_editorSettings.lastFilePath = path.parent_path();
+
+                //TODO for each sprite crop to new texture size?
+            }
+        }
+    }
+    toolTip("Select a texture atlas containing all of the images used to render each of the billboard items in the list below");
+
+    ImGui::NewLine();
+    ImGui::Text("Billboards");
+    helpMarker("Click on a billboard name to edit its properties");
+    if (ImGui::BeginListBox("##sprites", { -1.f, 200.f }))
+    {
+        for (auto i = 0u; i < details.sprites.size(); ++i)
+        {
+            if (ImGui::Selectable(details.sprites[i].getName().c_str(), i == details.selectedIndex))
+            {
+                details.selectedIndex = i;
             }
         }
 
         ImGui::EndListBox();
     }
 
+    ImGui::NewLine();
+    ImGui::Text("Billboard Properties");
+    const auto& sprite = details.sprites[m_sprites[m_spriteIndex].selectedIndex];
+    const auto bounds = sprite.getTextureRect();
+
     //TODO texture preview of cropped area
+    
+    /*
+    const ImVec2 uv0(bounds.left / texSize.x, ((bounds.bottom + bounds.height) / texSize.y));
+    const ImVec2 uv1((bounds.left + bounds.width) / texSize.x, (bounds.bottom / texSize.y));
+
+    const float ratio = bounds.height / bounds.width;
+    ImVec2 size(std::min(bounds.width, 440.f), 0.f);
+    size.y = size.x * ratio;
+
+    ImGui::BeginChild("##tex", ImVec2(460.f, 200.f));
+    ImGui::ImageButton("##reterrr", *texture, size, uv0, uv1);
+    ImGui::EndChild();
+    */
+
     //TODO checkbox to reset the wind colour to none
     //TODO manual input for bounds coords?
 }

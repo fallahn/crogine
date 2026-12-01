@@ -48,32 +48,19 @@ source distribution.
 
 namespace
 {
-    const std::array SpriteNames =
-    {
-        std::string("tree01"),
-        std::string("tree02"),
-        std::string("tree03"),
-        std::string("tree04"),
-        std::string("flowers01"),
-        std::string("flowers02"),
-        std::string("flowers03"),
-        std::string("hedge01"),
-        std::string("hedge02"),
-        std::string("grass01"),
-        std::string("grass02"),
-    };
+
 }
 
 BillboardState::BillboardState(cro::StateStack& stack, cro::State::Context context, /*SharedMaterialData& sm,*/ const ProjectSettings& ps)
     : cro::State        (stack, context),
-    //m_sharedMaterials   (sm),
     m_projectSettings   (ps),
-    m_uiScene           (context.appInstance.getMessageBus())/*,
-    m_resources         (sm.sharedResources)*/
+    m_uiScene           (context.appInstance.getMessageBus()),
+    m_spriteIndex       (0)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Billboard Editor (" + ps.name + ")");
 
     context.mainWindow.loadResources([this]() {
+        loadSettings();
         addSystems();
         loadAssets();
         createScene();
@@ -221,44 +208,37 @@ void BillboardState::loadAssets()
         };
 
 
-    const auto [pathA, pathB] = getFilePaths();
-    m_sprites.texturePath = m_projectSettings.workingDirectory / "golf/images/billboards" / (m_projectSettings.id + ".png");
-    m_spritesLow.texturePath = m_projectSettings.workingDirectory / "golf/images/billboards" / (m_projectSettings.id + "_low.png");
+    m_sprites[0].texturePath = m_projectSettings.workingDirectory / "golf/images/billboards" / (m_projectSettings.id + ".png");
+    m_sprites[1].texturePath = m_projectSettings.workingDirectory / "golf/images/billboards" / (m_projectSettings.id + "_low.png");
 
     //hmm we only need this for the sake of loading sprite sheets.
     //perhaps it's simpler to just read the files ourself
     cro::TextureResource textures; 
 
-    cro::SpriteSheet spriteSheet;
-    if (!spriteSheet.loadFromFile(pathA, textures))
-    {
-        cro::Image img;
-        img.create(16, 16, cro::Colour::Magenta);
-        img.saveToFile(m_sprites.texturePath);
-        m_sprites.texture.loadFromImage(img);
+    const auto loadSprites =
+        [this, &textures, &processSprites](std::uint32_t idx, const std::filesystem::path& path)
+        {
+            cro::SpriteSheet spriteSheet;
+            if (!spriteSheet.loadFromFile(path, textures))
+            {
+                cro::Image img;
+                img.create(16, 16, cro::Colour::Magenta);
+                img.saveToFile(m_sprites[idx].texturePath);
+                m_sprites[idx].texture.loadFromImage(img);
 
-        createDefaultSprites(m_sprites);
-    }
-    else
-    {
-        processSprites(spriteSheet.getSprites(), m_sprites.sprites);
-        m_sprites.texture.loadFromFile(m_sprites.texturePath);
-    }
+                createDefaultSprites(m_sprites[idx]);
+            }
+            else
+            {
+                processSprites(spriteSheet.getSprites(), m_sprites[idx].sprites);
+                m_sprites[idx].texture.loadFromFile(m_sprites[idx].texturePath);
+            }
+        };
 
-    if (!spriteSheet.loadFromFile(pathB, textures))
-    {
-        cro::Image img;
-        img.create(16, 16, cro::Colour::Magenta);
-        img.saveToFile(m_spritesLow.texturePath);
-        m_spritesLow.texture.loadFromImage(img);
+    const auto [pathA, pathB] = getFilePaths();
+    loadSprites(0, pathA);
+    loadSprites(1, pathB);
 
-        createDefaultSprites(m_spritesLow);
-    }
-    else
-    {
-        processSprites(spriteSheet.getSprites(), m_spritesLow.sprites);
-        m_spritesLow.texture.loadFromFile(m_spritesLow.texturePath);
-    }
     saveFiles();
 }
 
@@ -287,40 +267,41 @@ void BillboardState::createUI()
         });
 }
 
+void BillboardState::loadSettings()
+{
+    const auto path = cro::App::getPreferencePath() / "billboard.set";
+    cro::ConfigFile cfg;
+    if (cfg.loadFromFile(path))
+    {
+        for (const auto& prop : cfg.getProperties())
+        {
+            const auto& name = prop.getName();
+            if (name == "last_path")
+            {
+                m_editorSettings.lastFilePath = prop.getValue<std::filesystem::path>();
+            }
+        }
+    }
+}
+
+void BillboardState::saveSettings() const
+{
+    cro::ConfigFile cfg;
+    cfg.addProperty("last_path").setValue(m_editorSettings.lastFilePath);
+
+    const auto path = cro::App::getPreferencePath() / "billboard.set";
+    cfg.saveToFile(path);
+}
+
 void BillboardState::createDefaultSprites(SpriteDetails& target)
 {
-    //default colours for wind application
-    //DECREASING values increases the effect:
-    //red channel low frequency
-    //green channel high frequency,
-    //blue channel bend
-    //alpha fade distance - eg gras doesnt fade close to the camera
-    const std::array<cro::Colour, SpriteNames.size()> Colours =
-    {
-        //trees
-        cro::Colour(1.f),
-        cro::Colour(1.f),
-        cro::Colour(1.f),
-        cro::Colour(1.f),
-        //flowers
-        cro::Colour(0.f, 0.f, 0.6f, 1.f),
-        cro::Colour(0.f, 0.f, 0.6f, 1.f),
-        cro::Colour(0.f, 0.f, 0.6f, 1.f),
-        //hedge
-        cro::Colour(0.399994f, 0.301971f, 0.6f, 1.f),
-        cro::Colour(0.399994f, 0.301971f, 0.6f, 1.f),
-        //grass
-        cro::Colour(0.f, 0.f, 0.8f, 0.f),
-        cro::Colour(0.f, 0.f, 0.8f, 0.f),
-    };
-
     target.sprites.clear();
     for (auto i = 0u; i < SpriteNames.size(); ++i)
     {
         auto& sprite = target.sprites.emplace_back();
         sprite.setName(SpriteNames[i]);
         sprite.setTexture(target.texture);
-        sprite.setColour(Colours[i]);
+        sprite.setColour(SpriteColours[i]);
     }
 
     std::sort(target.sprites.begin(), target.sprites.end(), 
@@ -390,9 +371,9 @@ void BillboardState::saveFiles()
         };
 
     const auto [pathA, pathB] = getFilePaths();
-    auto texturePath = writeFile(m_sprites, pathA);
+    auto texturePath = writeFile(m_sprites[0], pathA);
     writeModel(texturePath, "shrubbery.cmt");
 
-    texturePath = writeFile(m_spritesLow, pathB);
+    texturePath = writeFile(m_sprites[1], pathB);
     writeModel(texturePath, "shrubbery_low.cmt");
 }
