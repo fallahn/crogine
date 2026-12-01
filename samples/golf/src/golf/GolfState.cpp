@@ -5375,6 +5375,8 @@ void GolfState::spawnBall(const ActorInfo& info)
     {
         if (ballEnt.destroyed())
         {
+            m_uiScene.destroyEntity(textEnt);
+
             e.getComponent<cro::Callback>().active = false;
             m_uiScene.destroyEntity(e);
             return;

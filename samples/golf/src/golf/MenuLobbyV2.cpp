@@ -1742,8 +1742,8 @@ void MenuState::LobbyMenu::createCourseTab()
         {
             //user courses
             item = &m_uiLayout.menuLayout.items[TabID::Course].emplace_back();
-            item->title = "User Courses";
-            item->description = "Select from courses created in the Course Remixer.";
+            item->title = "Remixed Courses";
+            item->description = "Select from courses created in the Course Remixer. Note these are local play only.";
             cro::Util::String::wordWrap(item->description, WordWrapSmall);
             item->activated = [this](Menu::Item& i)
                 {

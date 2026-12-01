@@ -73,7 +73,11 @@ void BillboardState::drawSidePanel()
     {
         m_spriteIndex = 0;
     }
-    toolTip("These billboards are displayed when the tree quality is set to \'low\' in Super Video Golf");
+    if (m_spriteIndex != 0)
+    {
+        toolTip("These billboards are displayed when the tree quality is set to \'low\' in Super Video Golf");
+    }
+
 
     if (ImGui::BeginTabItem("Classic"))
     {
@@ -84,7 +88,10 @@ void BillboardState::drawSidePanel()
     {
         m_spriteIndex = 1;
     }
-    toolTip("These billboards are displayed when the tree quality is set to \'classic\' in Super Video Golf");
+    if (m_spriteIndex != 1)
+    {
+        toolTip("These billboards are displayed when the tree quality is set to \'classic\' in Super Video Golf");
+    }
     ImGui::EndTabBar();
     ImGui::End();
 }
@@ -112,7 +119,12 @@ void BillboardState::drawPanelDetails()
                 details.texture.loadFromFile(details.texturePath);
                 m_editorSettings.lastFilePath = path.parent_path();
 
-                //TODO for each sprite crop to new texture size?
+                for (auto& sprite : details.sprites)
+                {
+                    sprite.setTexture(details.texture);
+                }
+
+                //TODO for each sprite crop size / position to new texture size?
             }
         }
     }
@@ -136,23 +148,23 @@ void BillboardState::drawPanelDetails()
 
     ImGui::NewLine();
     ImGui::Text("Billboard Properties");
+    
+    //texture preview of cropped area    
     const auto& sprite = details.sprites[m_sprites[m_spriteIndex].selectedIndex];
     const auto bounds = sprite.getTextureRect();
+    const auto texSize = glm::vec2(details.texture.getSize());
 
-    //TODO texture preview of cropped area
-    
-    /*
     const ImVec2 uv0(bounds.left / texSize.x, ((bounds.bottom + bounds.height) / texSize.y));
     const ImVec2 uv1((bounds.left + bounds.width) / texSize.x, (bounds.bottom / texSize.y));
 
     const float ratio = bounds.height / bounds.width;
-    ImVec2 size(std::min(bounds.width, 440.f), 0.f);
+    ImVec2 size(std::min(bounds.width, ProjectPanelWidth - 6.f), 0.f);
     size.y = size.x * ratio;
-
+    //TODO set child background to different colour
     ImGui::BeginChild("##tex", ImVec2(460.f, 200.f));
-    ImGui::ImageButton("##reterrr", *texture, size, uv0, uv1);
+    ImGui::Image(details.texture, size, uv0, uv1);
     ImGui::EndChild();
-    */
+    
 
     //TODO checkbox to reset the wind colour to none
     //TODO manual input for bounds coords?
