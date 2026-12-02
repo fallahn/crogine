@@ -79,7 +79,7 @@ private:
     void loadSettings();
     void saveSettings() const;
 
-    std::uint32_t m_spriteIndex;
+    std::uint32_t m_activeIndex;
     struct SpritePreview final
     {
         cro::Sprite sprite;
@@ -93,9 +93,13 @@ private:
         std::filesystem::path texturePath;
         std::vector<SpritePreview> sprites;
         std::uint32_t selectedIndex = 0u;
+        float zoomScale = 1.f;
+        cro::Entity previewNode;
     };
-    std::array<SpriteDetails, 2u> m_sprites = {};
+    std::array<SpriteDetails, 2u> m_spriteDetails = {};
     void createDefaultSprites(SpriteDetails&);
+    void createPreview(std::uint32_t);
+
 
     std::pair<std::filesystem::path, std::filesystem::path> getFilePaths() const;
     void confirmAndSave();
@@ -131,7 +135,7 @@ private:
     //red channel low frequency
     //green channel high frequency,
     //blue channel bend
-    //alpha fade distance - eg gras doesnt fade close to the camera
+    //alpha fade distance - eg grass doesn't fade close to the camera
     static inline const std::array<cro::Colour, SpriteNames.size()> SpriteColours =
     {
         //flowers

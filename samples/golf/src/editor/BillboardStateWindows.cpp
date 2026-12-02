@@ -31,6 +31,7 @@ source distribution.
 #include "EditorUtils.hpp"
 
 #include <crogine/core/App.hpp>
+#include <crogine/ecs/components/Transform.hpp>
 
 void BillboardState::drawMenuBar()
 {
@@ -71,9 +72,11 @@ void BillboardState::drawSidePanel()
     }
     if (ImGui::IsItemClicked())
     {
-        m_spriteIndex = 0;
+        m_activeIndex = 0;
+        m_spriteDetails[0].previewNode.getComponent<cro::Transform>().setScale(glm::vec3(m_spriteDetails[0].zoomScale));
+        m_spriteDetails[1].previewNode.getComponent<cro::Transform>().setScale(glm::vec3(0.f));
     }
-    if (m_spriteIndex != 0)
+    if (m_activeIndex != 0)
     {
         toolTip("These billboards are displayed when the tree quality is set to \'low\' in Super Video Golf");
     }
@@ -86,9 +89,11 @@ void BillboardState::drawSidePanel()
     }
     if (ImGui::IsItemClicked())
     {
-        m_spriteIndex = 1;
+        m_activeIndex = 1;
+        m_spriteDetails[0].previewNode.getComponent<cro::Transform>().setScale(glm::vec3(0.f));
+        m_spriteDetails[1].previewNode.getComponent<cro::Transform>().setScale(glm::vec3(m_spriteDetails[1].zoomScale));
     }
-    if (m_spriteIndex != 1)
+    if (m_activeIndex != 1)
     {
         toolTip("These billboards are displayed when the tree quality is set to \'classic\' in Super Video Golf");
     }
@@ -98,7 +103,7 @@ void BillboardState::drawSidePanel()
 
 void BillboardState::drawPanelDetails()
 {
-    auto& details = m_sprites[m_spriteIndex];
+    auto& details = m_spriteDetails[m_activeIndex];
 
     //select texture
     if (ImGui::Button("Select Texture", { -1.f, 0.f }))
@@ -119,12 +124,12 @@ void BillboardState::drawPanelDetails()
                 details.texture.loadFromFile(details.texturePath);
                 m_editorSettings.lastFilePath = path.parent_path();
 
-                for (auto& preview : details.sprites)
+                /*for (auto& preview : details.sprites)
                 {
                     preview.sprite.setTexture(details.texture);
-                }
+                }*/
 
-                //TODO for each sprite crop size / position to new texture size?
+                //TODO for each sprite clamp size / position to new texture size?
             }
         }
     }
@@ -149,13 +154,21 @@ void BillboardState::drawPanelDetails()
     ImGui::NewLine();
     ImGui::Text("Billboard Properties");
     
-    auto& sprite = details.sprites[m_sprites[m_spriteIndex].selectedIndex].sprite;
+    auto& preview = details.sprites[m_spriteDetails[m_activeIndex].selectedIndex];
+    auto& sprite = preview.sprite;
     
     //checkbox to reset the wind colour to none
-    static bool windEffect = true;
-    if (ImGui::Checkbox("Apply Wind", &windEffect))
+    if (ImGui::Checkbox("Apply Wind", &preview.useWind))
     {
-
+        if (preview.useWind)
+        {
+            sprite.setColour(SpriteColours[m_spriteDetails[m_activeIndex].selectedIndex]);
+        }
+        else
+        {
+            const cro::Colour c(1.f, 1.f, 1.f, SpriteColours[m_spriteDetails[m_activeIndex].selectedIndex].getAlpha());
+            sprite.setColour(c);
+        }
     }
     helpMarker("If enabled this billboard will sway in the wind");
 

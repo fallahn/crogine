@@ -32,6 +32,8 @@ source distribution.
 #include "SharedMaterialData.hpp"
 #include "../golf/SharedStateData.hpp"
 
+#include <crogine/core/Mouse.hpp>
+
 #include <crogine/ecs/components/Camera.hpp>
 #include <crogine/ecs/components/Transform.hpp>
 #include <crogine/ecs/components/Callback.hpp>
@@ -51,11 +53,11 @@ namespace
 
 }
 
-BillboardState::BillboardState(cro::StateStack& stack, cro::State::Context context, /*SharedMaterialData& sm,*/ const ProjectSettings& ps)
+BillboardState::BillboardState(cro::StateStack& stack, cro::State::Context context, const ProjectSettings& ps)
     : cro::State        (stack, context),
     m_projectSettings   (ps),
     m_uiScene           (context.appInstance.getMessageBus()),
-    m_spriteIndex       (0)
+    m_activeIndex       (0)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Billboard Editor (" + ps.name + ")");
 
@@ -98,11 +100,43 @@ bool BillboardState::handleEvent(const cro::Event& evt)
         return true;
     }
 
-    if (evt.type == SDL_EVENT_QUIT)
+    switch (evt.type)
     {
+    default: break;
+    case SDL_EVENT_QUIT:
         //handle this to the base state to
         //confirm saving first
         return true;
+    case SDL_EVENT_MOUSE_WHEEL:
+    {
+        auto scale = m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().getScale();
+        auto mousePos = m_uiScene.getActiveCamera().getComponent<cro::Camera>().pixelToCoords(cro::Mouse::getPosition());
+        auto relPos = mousePos - m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().getPosition();
+        relPos /= scale;
+
+        scale.x = std::max(1.f, std::min(10.f, scale.x + evt.wheel.y));
+        scale.y = std::max(1.f, std::min(10.f, scale.y + evt.wheel.y));
+
+        scale.x = std::floor(scale.x);
+        scale.y = std::floor(scale.y);
+
+        m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().setScale(scale);
+        relPos *= scale;
+        m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().setPosition(mousePos - relPos);
+    }
+        break;
+    case SDL_EVENT_MOUSE_MOTION:
+        if (evt.motion.state & (SDL_BUTTON_MIDDLE | SDL_BUTTON_RIGHT))
+        {
+            auto position = m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().getPosition();
+            position.x += evt.motion.xrel;
+            position.y -= evt.motion.yrel;
+
+            position.x = std::floor(position.x);
+            position.y = std::floor(position.y);
+            m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().setPosition(position);
+        }
+        break;
     }
 
     //if (evt.type == SDL_EVENT_KEY_DOWN)
@@ -193,7 +227,9 @@ void BillboardState::loadAssets()
 
             for (const auto& [_,s] : sprites)
             {
-                dst.emplace_back().sprite = s;
+                auto& preview = dst.emplace_back();
+                preview.sprite = s;
+                preview.useWind = s.getColour() != cro::Colour::White; //meh
             }
             
             //remove wrong names
@@ -208,8 +244,8 @@ void BillboardState::loadAssets()
         };
 
 
-    m_sprites[0].texturePath = m_projectSettings.workingDirectory / "golf/images/billboards" / (m_projectSettings.id + ".png");
-    m_sprites[1].texturePath = m_projectSettings.workingDirectory / "golf/images/billboards" / (m_projectSettings.id + "_low.png");
+    m_spriteDetails[0].texturePath = m_projectSettings.workingDirectory / "golf/images/billboards" / (m_projectSettings.id + ".png");
+    m_spriteDetails[1].texturePath = m_projectSettings.workingDirectory / "golf/images/billboards" / (m_projectSettings.id + "_low.png");
 
     //hmm we only need this for the sake of loading sprite sheets.
     //perhaps it's simpler to just read the files ourself
@@ -223,15 +259,15 @@ void BillboardState::loadAssets()
             {
                 cro::Image img;
                 img.create(16, 16, cro::Colour::Magenta);
-                img.saveToFile(m_sprites[idx].texturePath);
-                m_sprites[idx].texture.loadFromImage(img);
+                img.saveToFile(m_spriteDetails[idx].texturePath);
+                m_spriteDetails[idx].texture.loadFromImage(img);
 
-                createDefaultSprites(m_sprites[idx]);
+                createDefaultSprites(m_spriteDetails[idx]);
             }
             else
             {
-                processSprites(spriteSheet.getSprites(), m_sprites[idx].sprites);
-                m_sprites[idx].texture.loadFromFile(m_sprites[idx].texturePath);
+                processSprites(spriteSheet.getSprites(), m_spriteDetails[idx].sprites);
+                m_spriteDetails[idx].texture.loadFromFile(m_spriteDetails[idx].texturePath);
             }
         };
 
@@ -240,16 +276,23 @@ void BillboardState::loadAssets()
     loadSprites(1, pathB);
 
     saveFiles();
+
+    createPreview(0);
+    createPreview(1);
+    m_spriteDetails[1].previewNode.getComponent<cro::Transform>().setScale(glm::vec2(0.f));
 }
 
 void BillboardState::createScene()
 {
 
-    auto resize = [](cro::Camera& cam)
+    auto resize = 
+        [this](cro::Camera& cam)
     {
-        glm::vec2 size(cro::App::getWindow().getSize());
-        cam.viewport = {0.f, 0.f, 1.f, 1.f};
-        cam.setOrthographic(0.f, size.x, 0.f, size.y, -0.1f, 10.f);
+        glm::vec2 size = glm::vec2(cro::App::getWindow().getSize());
+        const auto oldX = size.x;
+        size.x -= ProjectPanelWidth;
+        cam.viewport = { ProjectPanelWidth / oldX, 0.f, 1.f - (ProjectPanelWidth / oldX), 1.f};
+        cam.setOrthographic(-size.x / 2.f, size.x / 2.f, -size.y / 2.f, size.y / 2.f, -0.1f, 10.f);
     };
 
     auto& cam = m_uiScene.getActiveCamera().getComponent<cro::Camera>();
@@ -308,6 +351,20 @@ void BillboardState::createDefaultSprites(SpriteDetails& target)
         [](const SpritePreview& a, const SpritePreview& b) { return a.sprite.getName() < b.sprite.getName(); });
 }
 
+void BillboardState::createPreview(std::uint32_t index)
+{
+    m_spriteDetails[index].previewNode = m_uiScene.createEntity();
+    m_spriteDetails[index].previewNode.addComponent<cro::Transform>();
+
+    const auto texSize = glm::vec2(m_spriteDetails[index].texture.getSize());
+
+    auto bgEnt = m_uiScene.createEntity();
+    bgEnt.addComponent<cro::Transform>().setPosition({ -texSize.x / 2.f, -texSize.y / 2.f, -0.2f });
+    bgEnt.addComponent<cro::Drawable2D>();
+    bgEnt.addComponent<cro::Sprite>(m_spriteDetails[index].texture);
+    m_spriteDetails[index].previewNode.getComponent<cro::Transform>().addChild(bgEnt.getComponent<cro::Transform>());
+}
+
 std::pair<std::filesystem::path, std::filesystem::path> BillboardState::getFilePaths() const
 {
     auto pathA = m_projectSettings.workingDirectory / "golf/sprites" / m_projectSettings.id;
@@ -343,6 +400,9 @@ void BillboardState::saveFiles()
 
             for (const auto& preview : spr.sprites)
             {
+                cro::Colour noWind = cro::Colour::White;
+                noWind.setAlpha(preview.sprite.getColour().getAlpha());
+
                 auto* obj = cfg.addObject("sprite", preview.sprite.getName());
                 obj->addProperty("bounds").setValue(preview.sprite.getTextureRect());
                 obj->addProperty("colour").setValue(preview.sprite.getColour());
@@ -371,9 +431,9 @@ void BillboardState::saveFiles()
         };
 
     const auto [pathA, pathB] = getFilePaths();
-    auto texturePath = writeFile(m_sprites[0], pathA);
+    auto texturePath = writeFile(m_spriteDetails[0], pathA);
     writeModel(texturePath, "shrubbery.cmt");
 
-    texturePath = writeFile(m_sprites[1], pathB);
+    texturePath = writeFile(m_spriteDetails[1], pathB);
     writeModel(texturePath, "shrubbery_low.cmt");
 }
