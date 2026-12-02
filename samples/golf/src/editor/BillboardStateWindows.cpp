@@ -31,7 +31,8 @@ source distribution.
 #include "EditorUtils.hpp"
 
 #include <crogine/core/App.hpp>
-#include <crogine/ecs/components/Transform.hpp>
+
+#include <crogine/ecs/components/Drawable2D.hpp>
 
 void BillboardState::drawMenuBar()
 {
@@ -75,6 +76,7 @@ void BillboardState::drawSidePanel()
         m_activeIndex = 0;
         m_spriteDetails[0].previewNode.getComponent<cro::Transform>().setScale(glm::vec3(m_spriteDetails[0].zoomScale));
         m_spriteDetails[1].previewNode.getComponent<cro::Transform>().setScale(glm::vec3(0.f));
+        selectBillboard(m_spriteDetails[0].selectedIndex);
     }
     if (m_activeIndex != 0)
     {
@@ -92,6 +94,7 @@ void BillboardState::drawSidePanel()
         m_activeIndex = 1;
         m_spriteDetails[0].previewNode.getComponent<cro::Transform>().setScale(glm::vec3(0.f));
         m_spriteDetails[1].previewNode.getComponent<cro::Transform>().setScale(glm::vec3(m_spriteDetails[1].zoomScale));
+        selectBillboard(m_spriteDetails[1].selectedIndex);
     }
     if (m_activeIndex != 1)
     {
@@ -124,12 +127,11 @@ void BillboardState::drawPanelDetails()
                 details.texture.loadFromFile(details.texturePath);
                 m_editorSettings.lastFilePath = path.parent_path();
 
-                /*for (auto& preview : details.sprites)
-                {
-                    preview.sprite.setTexture(details.texture);
-                }*/
-
-                //TODO for each sprite clamp size / position to new texture size?
+                //for (auto& preview : details.sprites)
+                //{
+                //    preview.sprite.setTexture(details.texture, false);
+                //    //TODO for each sprite clamp size / position to new texture size?
+                //}
             }
         }
     }
@@ -144,7 +146,7 @@ void BillboardState::drawPanelDetails()
         {
             if (ImGui::Selectable(details.sprites[i].sprite.getName().c_str(), i == details.selectedIndex))
             {
-                details.selectedIndex = i;
+                selectBillboard(i);
             }
         }
 
@@ -184,6 +186,7 @@ void BillboardState::drawPanelDetails()
         intBounds.left = std::clamp(intBounds.left, 0, static_cast<std::int32_t>(texSize.x) - (intBounds.width - 1));
         bounds = cro::FloatRect(intBounds);
         sprite.setTextureRect(bounds);
+        preview.updateBounds();
     }
     ImGui::SetNextItemWidth(96.f);
     if (ImGui::InputInt("Bottom", &intBounds.bottom))
@@ -191,6 +194,7 @@ void BillboardState::drawPanelDetails()
         intBounds.bottom = std::clamp(intBounds.bottom, 0, static_cast<std::int32_t>(texSize.y) - (intBounds.height - 1));
         bounds = cro::FloatRect(intBounds);
         sprite.setTextureRect(bounds);
+        preview.updateBounds();
     }
     ImGui::SetNextItemWidth(96.f);
     if (ImGui::InputInt("Width", &intBounds.width))
@@ -198,6 +202,7 @@ void BillboardState::drawPanelDetails()
         intBounds.width = std::clamp(intBounds.width, 0, static_cast<std::int32_t>(texSize.x) - (intBounds.left - 1));
         bounds = cro::FloatRect(intBounds);
         sprite.setTextureRect(bounds);
+        preview.updateBounds();
     }
     ImGui::SetNextItemWidth(96.f);
     if (ImGui::InputInt("Height", &intBounds.height))
@@ -205,6 +210,7 @@ void BillboardState::drawPanelDetails()
         intBounds.height = std::clamp(intBounds.height, 0, static_cast<std::int32_t>(texSize.y) - (intBounds.bottom - 1));
         bounds = cro::FloatRect(intBounds);
         sprite.setTextureRect(bounds);
+        preview.updateBounds();
     }
 
 

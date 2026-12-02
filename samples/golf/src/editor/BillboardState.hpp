@@ -34,6 +34,7 @@ source distribution.
 #include <crogine/core/State.hpp>
 #include <crogine/ecs/Scene.hpp>
 #include <crogine/ecs/components/Sprite.hpp>
+#include <crogine/ecs/components/Transform.hpp>
 #include <crogine/gui/GuiClient.hpp>
 #include <crogine/gui/Gui.hpp>
 #include <crogine/graphics/Texture.hpp>
@@ -85,6 +86,14 @@ private:
         cro::Sprite sprite;
         cro::Entity boundingbox;
         bool useWind = true;
+        void updateBounds()
+        {
+            const auto& bounds = sprite.getTextureRect();
+            const auto pos = glm::vec2(bounds.left, bounds.bottom);
+            const auto scale = glm::vec2(bounds.width, bounds.height);
+            boundingbox.getComponent<cro::Transform>().setPosition(pos);
+            boundingbox.getComponent<cro::Transform>().setScale(scale);
+        }
     };
 
     struct SpriteDetails final
@@ -99,7 +108,8 @@ private:
     std::array<SpriteDetails, 2u> m_spriteDetails = {};
     void createDefaultSprites(SpriteDetails&);
     void createPreview(std::uint32_t);
-
+    glm::vec2 getRelativePosition(glm::vec2 mousePos);
+    void selectBillboard(std::uint32_t);
 
     std::pair<std::filesystem::path, std::filesystem::path> getFilePaths() const;
     void confirmAndSave();

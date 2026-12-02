@@ -48,6 +48,7 @@ const cro::Colour cro::Colour::CornflowerBlue = cro::Colour(0x6495EDFF);
 const cro::Colour cro::Colour::DarkGrey       = cro::Colour(0xA9A9A9FF);
 const cro::Colour cro::Colour::Gainsboro      = cro::Colour(0xDCDCDCFF);
 const cro::Colour cro::Colour::LightGrey      = cro::Colour(0xD3D3D3FF);
+const cro::Colour cro::Colour::Orange         = cro::Colour(0xFF7F00FF);
 const cro::Colour cro::Colour::Plum           = cro::Colour(0xDDA0DDFF);
 const cro::Colour cro::Colour::Teal           = cro::Colour(0x008080FF);
 

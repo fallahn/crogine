@@ -82,7 +82,7 @@ bool SpriteState::handleEvent(const cro::Event& evt)
 
 	if (evt.type == SDL_EVENT_MOUSE_MOTION)
 	{
-		if (evt.motion.state & SDL_BUTTON_MIDDLE)
+		if (evt.motion.state & SDL_BUTTON_MMASK)
 		{
 			auto position = m_entities[EntityID::Root].getComponent<cro::Transform>().getPosition();
 			position.x += evt.motion.xrel;
@@ -92,13 +92,13 @@ bool SpriteState::handleEvent(const cro::Event& evt)
 			position.y = std::floor(position.y);
 			m_entities[EntityID::Root].getComponent<cro::Transform>().setPosition(position);
 		}
-		else if ((evt.motion.state & SDL_BUTTON_LEFT)
+		else if ((evt.motion.state & SDL_BUTTON_LMASK)
 			&& cro::Keyboard::isKeyPressed(SDLK_LSHIFT))
 		{
 			if (m_activeSprite)
 			{
-				glm::vec2 mousePos(evt.motion.x, cro::App::getWindow().getSize().y - evt.motion.y);
-				auto relPos = getRelativePosition(mousePos);
+				const glm::vec2 mousePos(evt.motion.x, cro::App::getWindow().getSize().y - evt.motion.y);
+				const auto relPos = getRelativePosition(mousePos);
 				setBoundsPosition(relPos);
 			}
 		}

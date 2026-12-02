@@ -35,7 +35,6 @@ source distribution.
 #include <crogine/core/Mouse.hpp>
 
 #include <crogine/ecs/components/Camera.hpp>
-#include <crogine/ecs/components/Transform.hpp>
 #include <crogine/ecs/components/Callback.hpp>
 #include <crogine/ecs/components/Drawable2D.hpp>
 #include <crogine/ecs/components/Sprite.hpp>
@@ -50,7 +49,7 @@ source distribution.
 
 namespace
 {
-
+    bool hasItemPicked = false;
 }
 
 BillboardState::BillboardState(cro::StateStack& stack, cro::State::Context context, const ProjectSettings& ps)
@@ -126,7 +125,7 @@ bool BillboardState::handleEvent(const cro::Event& evt)
     }
         break;
     case SDL_EVENT_MOUSE_MOTION:
-        if (evt.motion.state & (SDL_BUTTON_MIDDLE | SDL_BUTTON_RIGHT))
+        if (evt.motion.state & (SDL_BUTTON_MMASK | SDL_BUTTON_RMASK))
         {
             auto position = m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().getPosition();
             position.x += evt.motion.xrel;
@@ -135,6 +134,70 @@ bool BillboardState::handleEvent(const cro::Event& evt)
             position.x = std::floor(position.x);
             position.y = std::floor(position.y);
             m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().setPosition(position);
+        }
+        else if (hasItemPicked)
+        {
+            const glm::vec2 mousePos = m_uiScene.getActiveCamera().getComponent<cro::Camera>().pixelToCoords({ evt.motion.x, evt.motion.y });
+            auto& box = m_spriteDetails[m_activeIndex].sprites[m_spriteDetails[m_activeIndex].selectedIndex].boundingbox;
+            auto& tx = box.getComponent<cro::Transform>();
+
+            auto position = tx.getPosition();
+            position.x += evt.motion.xrel;
+            position.y -= evt.motion.yrel;
+
+            position.x = std::floor(position.x);
+            position.y = std::floor(position.y);
+            tx.setPosition(position);
+        }
+        break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        if (evt.button.button == SDL_BUTTON_LEFT)
+        {
+            const glm::vec2 mousePos = m_uiScene.getActiveCamera().getComponent<cro::Camera>().pixelToCoords({ evt.button.x, evt.button.y });
+            //jump to pos
+            if (cro::Keyboard::isKeyPressed(SDLK_LSHIFT))
+            {
+                const auto relPos = getRelativePosition(mousePos);
+                m_spriteDetails[m_activeIndex].sprites[m_spriteDetails[m_activeIndex].selectedIndex].boundingbox.getComponent<cro::Transform>().setPosition(relPos);
+            }
+            else
+            {
+                //find the sprite under the cursor
+                for (auto i = 0u; i < m_spriteDetails[m_activeIndex].sprites.size(); ++i)
+                {
+                    const auto& box = m_spriteDetails[m_activeIndex].sprites[i].boundingbox;
+                    const auto& tx = box.getComponent<cro::Transform>();
+                    const cro::FloatRect bounds(tx.getPosition(), tx.getScale());
+                    const auto worldBounds = bounds.transform(m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().getWorldTransform());
+
+                    if (worldBounds.contains(mousePos/* - glm::vec2(tx.getPosition())*/))
+                    {
+                        hasItemPicked = true;
+                        selectBillboard(i);
+                        break;
+                    }
+                }
+            }
+        }
+        break;
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        if (evt.button.button == SDL_BUTTON_LEFT)
+        {
+            if (hasItemPicked)
+            {
+                //update the associated sprite with any potential new position
+                const auto i = m_spriteDetails[m_activeIndex].selectedIndex;
+                const auto pos = m_spriteDetails[m_activeIndex].sprites[i].boundingbox.getComponent<cro::Transform>().getPosition();
+                auto& sprite = m_spriteDetails[m_activeIndex].sprites[i].sprite;
+
+
+                auto texBounds = sprite.getTextureRect();
+                texBounds.left = pos.x;
+                texBounds.bottom = pos.y;
+                sprite.setTextureRect(texBounds);
+            }
+
+            hasItemPicked = false;
         }
         break;
     }
@@ -213,6 +276,7 @@ void BillboardState::addSystems()
 {
     auto& mb = getContext().appInstance.getMessageBus();
 
+    m_uiScene.addSystem<cro::CallbackSystem>(mb);
     m_uiScene.addSystem<cro::SpriteSystem2D>(mb);
     m_uiScene.addSystem<cro::CameraSystem>(mb);
     m_uiScene.addSystem<cro::RenderSystem2D>(mb);
@@ -279,6 +343,8 @@ void BillboardState::loadAssets()
 
     createPreview(0);
     createPreview(1);
+    selectBillboard(0);
+
     m_spriteDetails[1].previewNode.getComponent<cro::Transform>().setScale(glm::vec2(0.f));
 }
 
@@ -292,7 +358,7 @@ void BillboardState::createScene()
         const auto oldX = size.x;
         size.x -= ProjectPanelWidth;
         cam.viewport = { ProjectPanelWidth / oldX, 0.f, 1.f - (ProjectPanelWidth / oldX), 1.f};
-        cam.setOrthographic(-size.x / 2.f, size.x / 2.f, -size.y / 2.f, size.y / 2.f, -0.1f, 10.f);
+        cam.setOrthographic(-size.x / 2.f, size.x / 2.f, -size.y / 2.f, size.y / 2.f, -0.5f, 10.f);
     };
 
     auto& cam = m_uiScene.getActiveCamera().getComponent<cro::Camera>();
@@ -353,16 +419,74 @@ void BillboardState::createDefaultSprites(SpriteDetails& target)
 
 void BillboardState::createPreview(std::uint32_t index)
 {
-    m_spriteDetails[index].previewNode = m_uiScene.createEntity();
-    m_spriteDetails[index].previewNode.addComponent<cro::Transform>();
-
     const auto texSize = glm::vec2(m_spriteDetails[index].texture.getSize());
 
+    m_spriteDetails[index].previewNode = m_uiScene.createEntity();
+    m_spriteDetails[index].previewNode.addComponent<cro::Transform>().setPosition({ std::round(-texSize.x / 2.f), std::round(-texSize.y / 2.f) });
+
     auto bgEnt = m_uiScene.createEntity();
-    bgEnt.addComponent<cro::Transform>().setPosition({ -texSize.x / 2.f, -texSize.y / 2.f, -0.2f });
+    bgEnt.addComponent<cro::Transform>().setPosition({ 0.f, 0.f, -0.2f });
     bgEnt.addComponent<cro::Drawable2D>();
     bgEnt.addComponent<cro::Sprite>(m_spriteDetails[index].texture);
+    bgEnt.addComponent<cro::Callback>().active = true;
+    bgEnt.getComponent<cro::Callback>().function = 
+        [](cro::Entity e, float)
+        {
+            //hacky way of resizing sprite when texture changes (mostly unecessary...)
+            const auto size = glm::vec2(e.getComponent<cro::Sprite>().getTexture()->getSize());
+            e.getComponent<cro::Sprite>().setTextureRect({ glm::vec2(0.f), size });
+        };
     m_spriteDetails[index].previewNode.getComponent<cro::Transform>().addChild(bgEnt.getComponent<cro::Transform>());
+
+    for (auto &s : m_spriteDetails[index].sprites)
+    {
+        s.boundingbox = m_uiScene.createEntity();
+        s.boundingbox.addComponent<cro::Transform>().setPosition({ 0.f, 0.f, 0.1f });
+        s.boundingbox.addComponent<cro::Drawable2D>().setPrimitiveType(GL_LINE_STRIP);
+        s.boundingbox.getComponent<cro::Drawable2D>().setVertexData(
+            {
+                cro::Vertex2D(glm::vec2(0.f), cro::Colour::Orange),
+                cro::Vertex2D(glm::vec2(1.f, 0.f), cro::Colour::Orange),
+                cro::Vertex2D(glm::vec2(1.f), cro::Colour::Orange),
+                cro::Vertex2D(glm::vec2(0.f, 1.f), cro::Colour::Orange),
+                cro::Vertex2D(glm::vec2(0.f), cro::Colour::Orange),
+            });
+
+        s.updateBounds();
+
+        bgEnt.getComponent<cro::Transform>().addChild(s.boundingbox.getComponent<cro::Transform>());
+    }
+}
+
+glm::vec2 BillboardState::getRelativePosition(glm::vec2 mousePos)
+{
+    auto relPos = mousePos - glm::vec2(m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().getPosition());
+    relPos /= glm::vec2(m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().getScale());
+    relPos.x = std::floor(relPos.x);
+    relPos.y = std::floor(relPos.y);
+    return relPos;
+}
+
+void BillboardState::selectBillboard(std::uint32_t newIndex)
+{
+    auto& details = m_spriteDetails[m_activeIndex];
+    const auto oldIndex = details.selectedIndex;
+
+    auto& oldVerts = details.sprites[oldIndex].boundingbox.getComponent<cro::Drawable2D>().getVertexData();
+    for (auto& v : oldVerts)
+    {
+        v.colour = cro::Colour::Orange;
+    }
+
+
+    details.selectedIndex = newIndex;
+    //details.sprites[newIndex].updateBounds();
+
+    auto& newVerts = details.sprites[newIndex].boundingbox.getComponent<cro::Drawable2D>().getVertexData();
+    for (auto& v : newVerts)
+    {
+        v.colour = cro::Colour::Yellow;
+    }
 }
 
 std::pair<std::filesystem::path, std::filesystem::path> BillboardState::getFilePaths() const

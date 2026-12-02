@@ -219,6 +219,7 @@ namespace cro
         static const Colour DarkGrey;
         static const Colour Gainsboro;
         static const Colour LightGrey;
+        static const Colour Orange;
         static const Colour Plum;
         static const Colour Teal;
 
