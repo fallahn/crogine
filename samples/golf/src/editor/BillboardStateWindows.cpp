@@ -119,9 +119,9 @@ void BillboardState::drawPanelDetails()
                 details.texture.loadFromFile(details.texturePath);
                 m_editorSettings.lastFilePath = path.parent_path();
 
-                for (auto& sprite : details.sprites)
+                for (auto& preview : details.sprites)
                 {
-                    sprite.setTexture(details.texture);
+                    preview.sprite.setTexture(details.texture);
                 }
 
                 //TODO for each sprite crop size / position to new texture size?
@@ -137,7 +137,7 @@ void BillboardState::drawPanelDetails()
     {
         for (auto i = 0u; i < details.sprites.size(); ++i)
         {
-            if (ImGui::Selectable(details.sprites[i].getName().c_str(), i == details.selectedIndex))
+            if (ImGui::Selectable(details.sprites[i].sprite.getName().c_str(), i == details.selectedIndex))
             {
                 details.selectedIndex = i;
             }
@@ -149,23 +149,69 @@ void BillboardState::drawPanelDetails()
     ImGui::NewLine();
     ImGui::Text("Billboard Properties");
     
-    //texture preview of cropped area    
-    const auto& sprite = details.sprites[m_sprites[m_spriteIndex].selectedIndex];
-    const auto bounds = sprite.getTextureRect();
+    auto& sprite = details.sprites[m_sprites[m_spriteIndex].selectedIndex].sprite;
+    
+    //checkbox to reset the wind colour to none
+    static bool windEffect = true;
+    if (ImGui::Checkbox("Apply Wind", &windEffect))
+    {
+
+    }
+    helpMarker("If enabled this billboard will sway in the wind");
+
+    //manual input for bounds coords
+    ImGui::NewLine();
+    ImGui::Text("Bounding Box");
+    auto bounds = sprite.getTextureRect();
     const auto texSize = glm::vec2(details.texture.getSize());
+    auto intBounds = cro::IntRect(bounds);
+    ImGui::SetNextItemWidth(96.f);
+    if (ImGui::InputInt("Left", &intBounds.left))
+    {
+        intBounds.left = std::clamp(intBounds.left, 0, static_cast<std::int32_t>(texSize.x) - (intBounds.width - 1));
+        bounds = cro::FloatRect(intBounds);
+        sprite.setTextureRect(bounds);
+    }
+    ImGui::SetNextItemWidth(96.f);
+    if (ImGui::InputInt("Bottom", &intBounds.bottom))
+    {
+        intBounds.bottom = std::clamp(intBounds.bottom, 0, static_cast<std::int32_t>(texSize.y) - (intBounds.height - 1));
+        bounds = cro::FloatRect(intBounds);
+        sprite.setTextureRect(bounds);
+    }
+    ImGui::SetNextItemWidth(96.f);
+    if (ImGui::InputInt("Width", &intBounds.width))
+    {
+        intBounds.width = std::clamp(intBounds.width, 0, static_cast<std::int32_t>(texSize.x) - (intBounds.left - 1));
+        bounds = cro::FloatRect(intBounds);
+        sprite.setTextureRect(bounds);
+    }
+    ImGui::SetNextItemWidth(96.f);
+    if (ImGui::InputInt("Height", &intBounds.height))
+    {
+        intBounds.height = std::clamp(intBounds.height, 0, static_cast<std::int32_t>(texSize.y) - (intBounds.bottom - 1));
+        bounds = cro::FloatRect(intBounds);
+        sprite.setTextureRect(bounds);
+    }
+
+
+    //texture preview of cropped area    
+    ImGui::NewLine();
+    ImGui::Text("Preview");
 
     const ImVec2 uv0(bounds.left / texSize.x, ((bounds.bottom + bounds.height) / texSize.y));
     const ImVec2 uv1((bounds.left + bounds.width) / texSize.x, (bounds.bottom / texSize.y));
 
     const float ratio = bounds.height / bounds.width;
-    ImVec2 size(std::min(bounds.width, ProjectPanelWidth - 6.f), 0.f);
+    ImVec2 size(std::min(bounds.width, ProjectPanelWidth - 18.f), 0.f);
     size.y = size.x * ratio;
-    //TODO set child background to different colour
-    ImGui::BeginChild("##tex", ImVec2(460.f, 200.f));
+    
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, { 0.f, 0.f, 0.f, 0.2f });
+    ImGui::BeginChild("##tex", ImVec2(ProjectPanelWidth - 18.f, size.y + 16.f));
     ImGui::Image(details.texture, size, uv0, uv1);
     ImGui::EndChild();
+    ImGui::PopStyleColor();
     
 
-    //TODO checkbox to reset the wind colour to none
-    //TODO manual input for bounds coords?
+
 }

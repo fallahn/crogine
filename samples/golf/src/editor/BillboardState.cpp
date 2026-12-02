@@ -187,24 +187,24 @@ void BillboardState::addSystems()
 void BillboardState::loadAssets()
 {
     const auto processSprites =
-        [](const std::unordered_map<std::string, cro::Sprite>& sprites, std::vector<cro::Sprite>& dst)
+        [](const std::unordered_map<std::string, cro::Sprite>& sprites, std::vector<SpritePreview>& dst)
         {
             dst.clear();
 
             for (const auto& [_,s] : sprites)
             {
-                dst.push_back(s);
+                dst.emplace_back().sprite = s;
             }
             
             //remove wrong names
             dst.erase(std::remove_if(dst.begin(), dst.end(), 
-                [](const cro::Sprite& spr)
+                [](const SpritePreview& spr)
                 {
-                    return std::find(SpriteNames.cbegin(), SpriteNames.cend(), spr.getName()) == SpriteNames.cend();
+                    return std::find(SpriteNames.cbegin(), SpriteNames.cend(), spr.sprite.getName()) == SpriteNames.cend();
                 }), dst.end());
 
             //sort by name
-            std::sort(dst.begin(), dst.end(), [](const cro::Sprite& a, const cro::Sprite& b) { return a.getName() < b.getName(); });
+            std::sort(dst.begin(), dst.end(), [](const SpritePreview& a, const SpritePreview& b) { return a.sprite.getName() < b.sprite.getName(); });
         };
 
 
@@ -298,14 +298,14 @@ void BillboardState::createDefaultSprites(SpriteDetails& target)
     target.sprites.clear();
     for (auto i = 0u; i < SpriteNames.size(); ++i)
     {
-        auto& sprite = target.sprites.emplace_back();
-        sprite.setName(SpriteNames[i]);
-        sprite.setTexture(target.texture);
-        sprite.setColour(SpriteColours[i]);
+        auto& preview = target.sprites.emplace_back();
+        preview.sprite.setName(SpriteNames[i]);
+        preview.sprite.setTexture(target.texture);
+        preview.sprite.setColour(SpriteColours[i]);
     }
 
     std::sort(target.sprites.begin(), target.sprites.end(), 
-        [](const cro::Sprite& a, const cro::Sprite& b) { return a.getName() < b.getName(); });
+        [](const SpritePreview& a, const SpritePreview& b) { return a.sprite.getName() < b.sprite.getName(); });
 }
 
 std::pair<std::filesystem::path, std::filesystem::path> BillboardState::getFilePaths() const
@@ -341,11 +341,11 @@ void BillboardState::saveFiles()
             cfg.addProperty("smooth").setValue(false);
             cfg.addProperty("repeat").setValue(false);
 
-            for (const auto& sprite : spr.sprites)
+            for (const auto& preview : spr.sprites)
             {
-                auto* obj = cfg.addObject("sprite", sprite.getName());
-                obj->addProperty("bounds").setValue(sprite.getTextureRect());
-                obj->addProperty("colour").setValue(sprite.getColour());
+                auto* obj = cfg.addObject("sprite", preview.sprite.getName());
+                obj->addProperty("bounds").setValue(preview.sprite.getTextureRect());
+                obj->addProperty("colour").setValue(preview.sprite.getColour());
             }
             cfg.saveToFile(path);
 

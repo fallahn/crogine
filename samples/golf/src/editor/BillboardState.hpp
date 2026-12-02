@@ -80,11 +80,18 @@ private:
     void saveSettings() const;
 
     std::uint32_t m_spriteIndex;
+    struct SpritePreview final
+    {
+        cro::Sprite sprite;
+        cro::Entity boundingbox;
+        bool useWind = true;
+    };
+
     struct SpriteDetails final
     {
         cro::Texture texture;
         std::filesystem::path texturePath;
-        std::vector<cro::Sprite> sprites;
+        std::vector<SpritePreview> sprites;
         std::uint32_t selectedIndex = 0u;
     };
     std::array<SpriteDetails, 2u> m_sprites = {};
