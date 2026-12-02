@@ -103,13 +103,14 @@ bool BillboardState::handleEvent(const cro::Event& evt)
     {
     default: break;
     case SDL_EVENT_QUIT:
-        //handle this to the base state to
+        //TODO should we save the billboard? confirm save billboard?
+        //hand this to the base state to
         //confirm saving first
         return true;
     case SDL_EVENT_MOUSE_WHEEL:
     {
         auto scale = m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().getScale();
-        auto mousePos = m_uiScene.getActiveCamera().getComponent<cro::Camera>().pixelToCoords(cro::Mouse::getPosition());
+        const auto mousePos = m_uiScene.getActiveCamera().getComponent<cro::Camera>().pixelToCoords(cro::Mouse::getPosition());
         auto relPos = mousePos - m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().getPosition();
         relPos /= scale;
 
@@ -121,7 +122,9 @@ bool BillboardState::handleEvent(const cro::Event& evt)
 
         m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().setScale(scale);
         relPos *= scale;
-        m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().setPosition(mousePos - relPos);
+        m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().setPosition(glm::round(mousePos - relPos));
+
+        m_spriteDetails[m_activeIndex].zoomScale = scale.x;
     }
         break;
     case SDL_EVENT_MOUSE_MOTION:
@@ -137,16 +140,13 @@ bool BillboardState::handleEvent(const cro::Event& evt)
         }
         else if (hasItemPicked)
         {
-            const glm::vec2 mousePos = m_uiScene.getActiveCamera().getComponent<cro::Camera>().pixelToCoords({ evt.motion.x, evt.motion.y });
             auto& box = m_spriteDetails[m_activeIndex].sprites[m_spriteDetails[m_activeIndex].selectedIndex].boundingbox;
             auto& tx = box.getComponent<cro::Transform>();
 
             auto position = tx.getPosition();
-            position.x += evt.motion.xrel;
-            position.y -= evt.motion.yrel;
+            position.x += evt.motion.xrel / m_spriteDetails[m_activeIndex].zoomScale;
+            position.y -= evt.motion.yrel / m_spriteDetails[m_activeIndex].zoomScale;
 
-            position.x = std::floor(position.x);
-            position.y = std::floor(position.y);
             tx.setPosition(position);
         }
         break;
@@ -168,9 +168,8 @@ bool BillboardState::handleEvent(const cro::Event& evt)
                     const auto& box = m_spriteDetails[m_activeIndex].sprites[i].boundingbox;
                     const auto& tx = box.getComponent<cro::Transform>();
                     const cro::FloatRect bounds(tx.getPosition(), tx.getScale());
-                    const auto worldBounds = bounds.transform(m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().getWorldTransform());
 
-                    if (worldBounds.contains(mousePos/* - glm::vec2(tx.getPosition())*/))
+                    if (bounds.contains(getRelativePosition(mousePos)))
                     {
                         hasItemPicked = true;
                         selectBillboard(i);
@@ -187,9 +186,12 @@ bool BillboardState::handleEvent(const cro::Event& evt)
             {
                 //update the associated sprite with any potential new position
                 const auto i = m_spriteDetails[m_activeIndex].selectedIndex;
-                const auto pos = m_spriteDetails[m_activeIndex].sprites[i].boundingbox.getComponent<cro::Transform>().getPosition();
-                auto& sprite = m_spriteDetails[m_activeIndex].sprites[i].sprite;
+                auto pos = m_spriteDetails[m_activeIndex].sprites[i].boundingbox.getComponent<cro::Transform>().getPosition();
+                pos.x = std::round(pos.x);
+                pos.y = std::round(pos.y);
+                m_spriteDetails[m_activeIndex].sprites[i].boundingbox.getComponent<cro::Transform>().setPosition(pos);
 
+                auto& sprite = m_spriteDetails[m_activeIndex].sprites[i].sprite;
 
                 auto texBounds = sprite.getTextureRect();
                 texBounds.left = pos.x;

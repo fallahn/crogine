@@ -183,7 +183,7 @@ void BillboardState::drawPanelDetails()
     ImGui::SetNextItemWidth(96.f);
     if (ImGui::InputInt("Left", &intBounds.left))
     {
-        intBounds.left = std::clamp(intBounds.left, 0, static_cast<std::int32_t>(texSize.x) - (intBounds.width - 1));
+        //intBounds.left = std::clamp(intBounds.left, 0, static_cast<std::int32_t>(texSize.x) - (intBounds.width - 1));
         bounds = cro::FloatRect(intBounds);
         sprite.setTextureRect(bounds);
         preview.updateBounds();
@@ -191,7 +191,7 @@ void BillboardState::drawPanelDetails()
     ImGui::SetNextItemWidth(96.f);
     if (ImGui::InputInt("Bottom", &intBounds.bottom))
     {
-        intBounds.bottom = std::clamp(intBounds.bottom, 0, static_cast<std::int32_t>(texSize.y) - (intBounds.height - 1));
+        //intBounds.bottom = std::clamp(intBounds.bottom, 0, static_cast<std::int32_t>(texSize.y) - (intBounds.height - 1));
         bounds = cro::FloatRect(intBounds);
         sprite.setTextureRect(bounds);
         preview.updateBounds();
@@ -199,7 +199,7 @@ void BillboardState::drawPanelDetails()
     ImGui::SetNextItemWidth(96.f);
     if (ImGui::InputInt("Width", &intBounds.width))
     {
-        intBounds.width = std::clamp(intBounds.width, 0, static_cast<std::int32_t>(texSize.x) - (intBounds.left - 1));
+        //intBounds.width = std::clamp(intBounds.width, 0, static_cast<std::int32_t>(texSize.x) - (intBounds.left - 1));
         bounds = cro::FloatRect(intBounds);
         sprite.setTextureRect(bounds);
         preview.updateBounds();
@@ -207,7 +207,7 @@ void BillboardState::drawPanelDetails()
     ImGui::SetNextItemWidth(96.f);
     if (ImGui::InputInt("Height", &intBounds.height))
     {
-        intBounds.height = std::clamp(intBounds.height, 0, static_cast<std::int32_t>(texSize.y) - (intBounds.bottom - 1));
+        //intBounds.height = std::clamp(intBounds.height, 0, static_cast<std::int32_t>(texSize.y) - (intBounds.bottom - 1));
         bounds = cro::FloatRect(intBounds);
         sprite.setTextureRect(bounds);
         preview.updateBounds();
@@ -230,7 +230,4 @@ void BillboardState::drawPanelDetails()
     ImGui::Image(details.texture, size, uv0, uv1);
     ImGui::EndChild();
     ImGui::PopStyleColor();
-    
-
-
 }
