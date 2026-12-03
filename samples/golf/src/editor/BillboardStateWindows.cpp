@@ -109,6 +109,7 @@ void BillboardState::drawPanelDetails()
     auto& details = m_spriteDetails[m_activeIndex];
 
     //select texture
+    ImGui::NewLine();
     if (ImGui::Button("Select Texture", { -1.f, 0.f }))
     {
         const auto path = cro::FileSystem::openFileDialogue(m_editorSettings.lastFilePath / "untitled.png", "png,jpg,bmp");
@@ -177,6 +178,7 @@ void BillboardState::drawPanelDetails()
     //manual input for bounds coords
     ImGui::NewLine();
     ImGui::Text("Bounding Box");
+    helpMarker("Shift Click to place the selected bounding box on the texture atlas");
     auto bounds = sprite.getTextureRect();
     const auto texSize = glm::vec2(details.texture.getSize());
     auto intBounds = cro::IntRect(bounds);

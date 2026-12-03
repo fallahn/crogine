@@ -90,47 +90,6 @@ void CourseState::drawMenuBar()
         }
 
         const auto enabled = !m_projectSettings.id.empty();
-        if (ImGui::BeginMenu("Options"))
-        {
-            if (ImGui::MenuItem("Preferences", "F1", cro::Console::isVisible()))
-            {
-                cro::Console::show(cro::Console::TabIndex::Video);
-            }
-
-            if (ImGui::MenuItem("Show FPS Overlay", "Ctrl+F1", cro::Console::getOverlayVisible()))
-            {
-                cro::Console::setOverlayVisible(!cro::Console::getOverlayVisible());
-                cro::Console::setOverlayCorner(3);
-            }
-
-            static const std::array Details =
-            {
-                std::string("1"),
-                std::string("2"),
-                std::string("3")
-            };
-            static const std::array DetailShortcuts =
-            {
-                std::string("Ctrl+1"),
-                std::string("Ctrl+2"),
-                std::string("Ctrl+3"),
-            };
-            if (ImGui::BeginMenu("Overlay Level"))
-            {
-                for (auto i = 0; i < 3; ++i)
-                {
-                    if (ImGui::MenuItem(Details[i].c_str(), DetailShortcuts[i].c_str(), cro::Console::getOverlayLevel() == i))
-                    {
-                        cro::Console::setOverlayLevel(i);
-                    }
-                }
-                ImGui::EndMenu();
-            }
-
-            ImGui::EndMenu();
-        }
-
-
         if (ImGui::BeginMenu("Tools"))
         {
             if (ImGui::MenuItem("Add Hole", "Shift+H ", false, enabled && m_courseData.holePaths.back().empty()))
@@ -168,6 +127,46 @@ void CourseState::drawMenuBar()
                 menuShowAudioEditor();
             }
             helpMarker("Opens the audioscape editor window");
+
+            ImGui::EndMenu();
+        }
+        
+        if (ImGui::BeginMenu("Options"))
+        {
+            if (ImGui::MenuItem("Preferences", "F1", cro::Console::isVisible()))
+            {
+                cro::Console::show(cro::Console::TabIndex::Video);
+            }
+
+            if (ImGui::MenuItem("Show FPS Overlay", "Ctrl+F1", cro::Console::getOverlayVisible()))
+            {
+                cro::Console::setOverlayVisible(!cro::Console::getOverlayVisible());
+                cro::Console::setOverlayCorner(3);
+            }
+
+            static const std::array Details =
+            {
+                std::string("1"),
+                std::string("2"),
+                std::string("3")
+            };
+            static const std::array DetailShortcuts =
+            {
+                std::string("Ctrl+1"),
+                std::string("Ctrl+2"),
+                std::string("Ctrl+3"),
+            };
+            if (ImGui::BeginMenu("Overlay Level"))
+            {
+                for (auto i = 0; i < 3; ++i)
+                {
+                    if (ImGui::MenuItem(Details[i].c_str(), DetailShortcuts[i].c_str(), cro::Console::getOverlayLevel() == i))
+                    {
+                        cro::Console::setOverlayLevel(i);
+                    }
+                }
+                ImGui::EndMenu();
+            }
 
             ImGui::EndMenu();
         }

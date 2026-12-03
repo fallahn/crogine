@@ -49,7 +49,13 @@ class BillboardState final : public cro::State, public cro::GuiClient
 {
 public:
     BillboardState(cro::StateStack&, cro::State::Context, const ProjectSettings&);
-    ~BillboardState(){ saveSettings(); }
+    ~BillboardState();
+
+    BillboardState(const BillboardState&) = delete;
+    BillboardState(BillboardState&&) = delete;
+
+    BillboardState& operator = (const BillboardState&) = delete;
+    BillboardState& operator = (BillboardState&&) = delete;
 
     cro::StateID getStateID() const override { return StateID::EditorBillboard; }
 
@@ -79,6 +85,27 @@ private:
     }m_editorSettings;
     void loadSettings();
     void saveSettings() const;
+
+    struct DragFlags final
+    {
+        enum
+        {
+            Move  = 1 << 0,
+            SizeH = 1 << 1,
+            SizeV = 1 << 2,
+        };
+    };
+    std::uint32_t m_dragFlags;
+
+    struct CursorIcon final
+    {
+        enum
+        {
+            Normal, Move, Vertical, Horizontal,
+            Count
+        };
+    };
+    std::array<SDL_Cursor*, CursorIcon::Count> m_cursorIcons = {};
 
     std::uint32_t m_activeIndex;
     struct SpritePreview final

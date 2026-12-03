@@ -49,13 +49,14 @@ source distribution.
 
 namespace
 {
-    bool hasItemPicked = false;
+
 }
 
 BillboardState::BillboardState(cro::StateStack& stack, cro::State::Context context, const ProjectSettings& ps)
     : cro::State        (stack, context),
     m_projectSettings   (ps),
     m_uiScene           (context.appInstance.getMessageBus()),
+    m_dragFlags         (0),
     m_activeIndex       (0)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Billboard Editor (" + ps.name + ")");
@@ -67,6 +68,15 @@ BillboardState::BillboardState(cro::StateStack& stack, cro::State::Context conte
         createScene();
         createUI();
     });
+}
+
+BillboardState::~BillboardState() 
+{
+    saveSettings();
+    for (auto* c : m_cursorIcons)
+    {
+        SDL_DestroyCursor(c);
+    }
 }
 
 //public
@@ -172,16 +182,77 @@ bool BillboardState::handleEvent(const cro::Event& evt)
             position.y = std::floor(position.y);
             m_spriteDetails[m_activeIndex].previewNode.getComponent<cro::Transform>().setPosition(position);
         }
-        else if (hasItemPicked)
+        else if (m_dragFlags)
         {
             auto& box = m_spriteDetails[m_activeIndex].sprites[m_spriteDetails[m_activeIndex].selectedIndex].boundingbox;
             auto& tx = box.getComponent<cro::Transform>();
 
-            auto position = tx.getPosition();
-            position.x += evt.motion.xrel / m_spriteDetails[m_activeIndex].zoomScale;
-            position.y -= evt.motion.yrel / m_spriteDetails[m_activeIndex].zoomScale;
+            if ((m_dragFlags & DragFlags::Move))
+            {
+                auto position = tx.getPosition();
+                position.x += evt.motion.xrel / m_spriteDetails[m_activeIndex].zoomScale;
+                position.y -= evt.motion.yrel / m_spriteDetails[m_activeIndex].zoomScale;
 
-            tx.setPosition(position);
+                tx.setPosition(position);
+            }
+            else if ((m_dragFlags & DragFlags::SizeH))
+            {
+                auto scale = tx.getScale();
+                scale.x += evt.motion.xrel / m_spriteDetails[m_activeIndex].zoomScale;
+                tx.setScale(scale);
+            }
+            else if ((m_dragFlags & DragFlags::SizeV))
+            {
+                auto scale = tx.getScale();
+                scale.y -= evt.motion.yrel / m_spriteDetails[m_activeIndex].zoomScale;
+                tx.setScale(scale);
+            }
+        }
+        else
+        {
+            const glm::vec2 mousePos = m_uiScene.getActiveCamera().getComponent<cro::Camera>().pixelToCoords({ evt.button.x, evt.button.y });
+            const auto relPos = getRelativePosition(mousePos);
+
+            //see where the mouse is and update the cursor
+            const auto& box = m_spriteDetails[m_activeIndex].sprites[m_spriteDetails[m_activeIndex].selectedIndex].boundingbox;
+            const auto& tx = box.getComponent<cro::Transform>();
+            const cro::FloatRect bounds(tx.getPosition(), tx.getScale());
+
+            const float DragBoundsWidth = 3.f / m_spriteDetails[m_activeIndex].zoomScale;
+            auto boundsVertSmall = bounds;
+            boundsVertSmall.height -= DragBoundsWidth;
+            auto boundsVertLarge = bounds;
+            boundsVertLarge.height += DragBoundsWidth;
+
+            auto boundsHorSmall = bounds;
+            boundsHorSmall.width -= DragBoundsWidth;
+            auto boundsHorLarge = bounds;
+            boundsHorLarge.width += DragBoundsWidth;
+
+            //check vertical space
+            if (!boundsVertSmall.contains(relPos) && boundsVertLarge.contains(relPos))
+            {
+                SDL_SetCursor(m_cursorIcons[CursorIcon::Vertical]);
+            }
+
+            //then horizontal
+            else if (!boundsHorSmall.contains(relPos) && boundsHorLarge.contains(relPos))
+            {
+                SDL_SetCursor(m_cursorIcons[CursorIcon::Horizontal]);
+            }
+
+            //and finally inner
+            else if (bounds.contains(relPos))
+            {
+                //move icon
+                SDL_SetCursor(m_cursorIcons[CursorIcon::Move]);
+            }
+
+            else
+            {
+                //normal icon
+                SDL_SetCursor(m_cursorIcons[CursorIcon::Normal]);
+            }
         }
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -196,18 +267,35 @@ bool BillboardState::handleEvent(const cro::Event& evt)
             }
             else
             {
-                //find the sprite under the cursor
-                for (auto i = 0u; i < m_spriteDetails[m_activeIndex].sprites.size(); ++i)
+                //check if the cursor is set which means we're hovering the active billboard
+                const auto cursor = SDL_GetCursor();
+                if (cursor == m_cursorIcons[CursorIcon::Horizontal])
                 {
-                    const auto& box = m_spriteDetails[m_activeIndex].sprites[i].boundingbox;
-                    const auto& tx = box.getComponent<cro::Transform>();
-                    const cro::FloatRect bounds(tx.getPosition(), tx.getScale());
-
-                    if (bounds.contains(getRelativePosition(mousePos)))
+                    m_dragFlags |= DragFlags::SizeH;
+                }
+                else if (cursor == m_cursorIcons[CursorIcon::Move])
+                {
+                    m_dragFlags |= DragFlags::Move;
+                }
+                else if (cursor == m_cursorIcons[CursorIcon::Vertical])
+                {
+                    m_dragFlags |= DragFlags::SizeV;
+                }
+                else
+                {
+                    //else find the sprite under the cursor
+                    for (auto i = 0u; i < m_spriteDetails[m_activeIndex].sprites.size(); ++i)
                     {
-                        hasItemPicked = true;
-                        selectBillboard(i);
-                        break;
+                        const auto& box = m_spriteDetails[m_activeIndex].sprites[i].boundingbox;
+                        const auto& tx = box.getComponent<cro::Transform>();
+                        const cro::FloatRect bounds(tx.getPosition(), tx.getScale());
+
+                        if (bounds.contains(getRelativePosition(mousePos)))
+                        {
+                            m_dragFlags |= DragFlags::Move;
+                            selectBillboard(i);
+                            break;
+                        }
                     }
                 }
             }
@@ -216,24 +304,26 @@ bool BillboardState::handleEvent(const cro::Event& evt)
     case SDL_EVENT_MOUSE_BUTTON_UP:
         if (evt.button.button == SDL_BUTTON_LEFT)
         {
-            if (hasItemPicked)
+            if (m_dragFlags)
             {
                 //update the associated sprite with any potential new position
                 const auto i = m_spriteDetails[m_activeIndex].selectedIndex;
-                auto pos = m_spriteDetails[m_activeIndex].sprites[i].boundingbox.getComponent<cro::Transform>().getPosition();
-                pos.x = std::round(pos.x);
-                pos.y = std::round(pos.y);
-                m_spriteDetails[m_activeIndex].sprites[i].boundingbox.getComponent<cro::Transform>().setPosition(pos);
+                auto& tx = m_spriteDetails[m_activeIndex].sprites[i].boundingbox.getComponent<cro::Transform>();
+                auto pos = tx.getPosition();
+                pos = glm::round(pos);
+                //pita to set this separately but it's undone by the rounding. Which probably negates the usefulness of using glm to round... sigh
+                pos.z = 0.1f;
+                tx.setPosition(pos);
+
+                auto scale = tx.getScale();
+                scale = glm::round(scale);
+                tx.setScale(scale);
 
                 auto& sprite = m_spriteDetails[m_activeIndex].sprites[i].sprite;
-
-                auto texBounds = sprite.getTextureRect();
-                texBounds.left = pos.x;
-                texBounds.bottom = pos.y;
-                sprite.setTextureRect(texBounds);
+                sprite.setTextureRect({ pos, scale });
             }
 
-            hasItemPicked = false;
+            m_dragFlags = 0;
         }
         break;
     }
@@ -304,6 +394,7 @@ void BillboardState::preRender()
 
 void BillboardState::render()
 {
+    //glDisable(GL_LINE_SMOOTH);
     m_uiScene.render();
 }
 
@@ -320,6 +411,12 @@ void BillboardState::addSystems()
 
 void BillboardState::loadAssets()
 {
+    std::fill(m_cursorIcons.begin(), m_cursorIcons.end(), nullptr);
+    m_cursorIcons[CursorIcon::Horizontal] = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_EW_RESIZE);
+    m_cursorIcons[CursorIcon::Move] = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_MOVE);
+    m_cursorIcons[CursorIcon::Vertical] = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_NS_RESIZE);
+    m_cursorIcons[CursorIcon::Normal] = SDL_GetDefaultCursor();
+
     const auto processSprites =
         [](const std::unordered_map<std::string, cro::Sprite>& sprites, std::vector<SpritePreview>& dst)
         {
@@ -440,6 +537,7 @@ void BillboardState::saveSettings() const
 
 void BillboardState::createDefaultSprites(SpriteDetails& target)
 {
+    static constexpr float Spacing = 20.f;
     target.sprites.clear();
     for (auto i = 0u; i < SpriteNames.size(); ++i)
     {
@@ -447,6 +545,13 @@ void BillboardState::createDefaultSprites(SpriteDetails& target)
         preview.sprite.setName(SpriteNames[i]);
         preview.sprite.setTexture(target.texture);
         preview.sprite.setColour(SpriteColours[i]);
+
+        const float x = Spacing * (i % 4);
+        const float y = Spacing * (i / 4);
+        auto bounds = preview.sprite.getTextureRect();
+        bounds.left = x;
+        bounds.bottom = y;
+        preview.sprite.setTextureRect(bounds);
     }
 
     std::sort(target.sprites.begin(), target.sprites.end(), 
@@ -458,19 +563,32 @@ void BillboardState::createPreview(std::uint32_t index)
     const auto texSize = glm::vec2(m_spriteDetails[index].texture.getSize());
 
     m_spriteDetails[index].previewNode = m_uiScene.createEntity();
-    m_spriteDetails[index].previewNode.addComponent<cro::Transform>().setPosition({ std::round(-texSize.x / 2.f), std::round(-texSize.y / 2.f) });
+    m_spriteDetails[index].previewNode.addComponent<cro::Transform>().setPosition({ glm::round(-texSize / 2.f) });
 
     auto bgEnt = m_uiScene.createEntity();
     bgEnt.addComponent<cro::Transform>().setPosition({ 0.f, 0.f, -0.2f });
     bgEnt.addComponent<cro::Drawable2D>();
     bgEnt.addComponent<cro::Sprite>(m_spriteDetails[index].texture);
     bgEnt.addComponent<cro::Callback>().active = true;
+    bgEnt.getComponent<cro::Callback>().setUserData<glm::vec2>(0.f);
     bgEnt.getComponent<cro::Callback>().function = 
-        [](cro::Entity e, float)
+        [this, index](cro::Entity e, float)
         {
             //hacky way of resizing sprite when texture changes (mostly unecessary...)
             const auto size = glm::vec2(e.getComponent<cro::Sprite>().getTexture()->getSize());
-            e.getComponent<cro::Sprite>().setTextureRect({ glm::vec2(0.f), size });
+            auto& lastSize = e.getComponent<cro::Callback>().getUserData<glm::vec2>();
+
+            if (size != lastSize)
+            {
+                e.getComponent<cro::Sprite>().setTextureRect({ glm::vec2(0.f), size });
+                m_spriteDetails[index].previewNode.getComponent<cro::Transform>().setPosition(glm::vec3(glm::round(-size / 2.f), -0.5f));
+                if (index == m_activeIndex)
+                {
+                    m_spriteDetails[index].previewNode.getComponent<cro::Transform>().setScale(glm::vec2(1.f));
+                    m_spriteDetails[index].zoomScale = 1.f;
+                }
+                lastSize = size;
+            }
         };
     m_spriteDetails[index].previewNode.getComponent<cro::Transform>().addChild(bgEnt.getComponent<cro::Transform>());
 
@@ -481,11 +599,11 @@ void BillboardState::createPreview(std::uint32_t index)
         s.boundingbox.addComponent<cro::Drawable2D>().setPrimitiveType(GL_LINE_STRIP);
         s.boundingbox.getComponent<cro::Drawable2D>().setVertexData(
             {
-                cro::Vertex2D(glm::vec2(0.f), cro::Colour::Orange),
-                cro::Vertex2D(glm::vec2(1.f, 0.f), cro::Colour::Orange),
-                cro::Vertex2D(glm::vec2(1.f), cro::Colour::Orange),
-                cro::Vertex2D(glm::vec2(0.f, 1.f), cro::Colour::Orange),
-                cro::Vertex2D(glm::vec2(0.f), cro::Colour::Orange),
+                cro::Vertex2D(glm::vec2(0.f), cro::Colour::Red),
+                cro::Vertex2D(glm::vec2(1.f, 0.f), cro::Colour::Red),
+                cro::Vertex2D(glm::vec2(1.f), cro::Colour::Red),
+                cro::Vertex2D(glm::vec2(0.f, 1.f), cro::Colour::Red),
+                cro::Vertex2D(glm::vec2(0.f), cro::Colour::Red),
             });
 
         s.updateBounds();
@@ -511,7 +629,7 @@ void BillboardState::selectBillboard(std::uint32_t newIndex)
     auto& oldVerts = details.sprites[oldIndex].boundingbox.getComponent<cro::Drawable2D>().getVertexData();
     for (auto& v : oldVerts)
     {
-        v.colour = cro::Colour::Orange;
+        v.colour = cro::Colour::Red;
     }
 
 
