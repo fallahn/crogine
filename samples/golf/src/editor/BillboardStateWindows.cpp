@@ -188,6 +188,7 @@ void BillboardState::drawPanelDetails()
         sprite.setTextureRect(bounds);
         preview.updateBounds();
     }
+    helpMarker("Use the arrow keys to nudge the position of this billboard");
     ImGui::SetNextItemWidth(96.f);
     if (ImGui::InputInt("Bottom", &intBounds.bottom))
     {
@@ -196,6 +197,7 @@ void BillboardState::drawPanelDetails()
         sprite.setTextureRect(bounds);
         preview.updateBounds();
     }
+    helpMarker("Use the arrow keys to nudge the position of this billboard");
     ImGui::SetNextItemWidth(96.f);
     if (ImGui::InputInt("Width", &intBounds.width))
     {
@@ -204,6 +206,7 @@ void BillboardState::drawPanelDetails()
         sprite.setTextureRect(bounds);
         preview.updateBounds();
     }
+    helpMarker("Use Shift+arrow keys to nudge the size of this billboard");
     ImGui::SetNextItemWidth(96.f);
     if (ImGui::InputInt("Height", &intBounds.height))
     {
@@ -212,6 +215,7 @@ void BillboardState::drawPanelDetails()
         sprite.setTextureRect(bounds);
         preview.updateBounds();
     }
+    helpMarker("Use Shift+arrow keys to nudge the size of this billboard");
 
 
     //texture preview of cropped area    

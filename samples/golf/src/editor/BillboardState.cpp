@@ -88,10 +88,44 @@ bool BillboardState::handleEvent(const cro::Event& evt)
                 break;
             }
         }
-        /*else if (evt.key.mod & SDL_KMOD_SHIFT)
+        else if (evt.key.mod & SDL_KMOD_SHIFT)
         {
-
-        }*/
+            switch (evt.key.key)
+            {
+            default:break;
+            case SDLK_LEFT:
+                resizeBillboard(glm::vec2(-1.f, 0.f));
+                break;
+            case SDLK_RIGHT:
+                resizeBillboard(glm::vec2(1.f, 0.f));
+                break;
+            case SDLK_UP:
+                resizeBillboard(glm::vec2(0.f, 1.f));
+                break;
+            case SDLK_DOWN:
+                resizeBillboard(glm::vec2(0.f, -1.f));
+                break;
+            }
+        }
+        else
+        {
+            switch (evt.key.key)
+            {
+            default:break;
+            case SDLK_LEFT:
+                nudgeBillboard(glm::vec2(-1.f, 0.f));
+                break;
+            case SDLK_RIGHT:
+                nudgeBillboard(glm::vec2(1.f, 0.f));
+                break;
+            case SDLK_UP:
+                nudgeBillboard(glm::vec2(0.f, 1.f));
+                break;
+            case SDLK_DOWN:
+                nudgeBillboard(glm::vec2(0.f, -1.f));
+                break;
+            }
+        }
     }
 
     if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
@@ -103,7 +137,7 @@ bool BillboardState::handleEvent(const cro::Event& evt)
     {
     default: break;
     case SDL_EVENT_QUIT:
-        //TODO should we save the billboard? confirm save billboard?
+        confirmAndSave();
         //hand this to the base state to
         //confirm saving first
         return true;
@@ -489,6 +523,34 @@ void BillboardState::selectBillboard(std::uint32_t newIndex)
     {
         v.colour = cro::Colour::Yellow;
     }
+}
+
+void BillboardState::nudgeBillboard(glm::vec2 move)
+{
+    auto& detail = m_spriteDetails[m_activeIndex].sprites[m_spriteDetails[m_activeIndex].selectedIndex];
+    detail.boundingbox.getComponent<cro::Transform>().move(move);
+
+    const auto pos = detail.boundingbox.getComponent<cro::Transform>().getPosition();
+    auto bounds = detail.sprite.getTextureRect();
+    bounds.left = pos.x;
+    bounds.bottom = pos.y;
+    detail.sprite.setTextureRect(bounds);
+}
+
+void BillboardState::resizeBillboard(glm::vec2 size)
+{
+    auto& detail = m_spriteDetails[m_activeIndex].sprites[m_spriteDetails[m_activeIndex].selectedIndex];
+    auto scale = detail.boundingbox.getComponent<cro::Transform>().getScale();
+    scale += glm::vec3(size, 0.f);
+
+    scale = glm::max(scale, glm::vec3(1.f));
+
+    detail.boundingbox.getComponent<cro::Transform>().setScale(scale);
+
+    auto bounds = detail.sprite.getTextureRect();
+    bounds.width = scale.x;
+    bounds.height = scale.y;
+    detail.sprite.setTextureRect(bounds);
 }
 
 std::pair<std::filesystem::path, std::filesystem::path> BillboardState::getFilePaths() const

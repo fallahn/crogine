@@ -110,6 +110,8 @@ private:
     void createPreview(std::uint32_t);
     glm::vec2 getRelativePosition(glm::vec2 mousePos);
     void selectBillboard(std::uint32_t);
+    void nudgeBillboard(glm::vec2);
+    void resizeBillboard(glm::vec2);
 
     std::pair<std::filesystem::path, std::filesystem::path> getFilePaths() const;
     void confirmAndSave();
