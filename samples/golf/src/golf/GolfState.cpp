@@ -5749,6 +5749,11 @@ void GolfState::handleNetEvent(const net::NetEvent& evt)
             const auto player = std::min(std::uint8_t(ConstVal::MaxPlayers - 1), std::uint8_t((data & 0x00ff)));
             m_snekPlayer = Team::Player(client, player);
 
+            if (m_sharedData.clientConnection.connectionID == client)
+            {
+                m_achievementTracker.serpentine = true;
+            }
+
             updateScoreboard(); //moves the snek icon
             m_textChat.printToScreen(cro::String(EmSnake) + m_sharedData.connectionData[client].playerData[player].name + " now has the Snek!", CD32::Colours[CD32::BlueLight]);
             postMessage<SceneEvent>(MessageID::SceneMessage)->type = SceneEvent::ChatMessage;

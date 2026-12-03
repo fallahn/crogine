@@ -211,6 +211,7 @@ namespace AchievementID
 
         TossingCopper,
         BeefStick,
+        Serpentine,
 
         Count
     };

@@ -2532,6 +2532,12 @@ void GolfState::showCountdown(std::uint8_t seconds)
     m_roundEnded = true;
     Achievements::setActive(m_allowAchievements); //make sure these are re-enabled in case CPU player was last
 
+    if (m_sharedData.ruleMods[RuleMod::Snek]
+        && !m_achievementTracker.serpentine)
+    {
+        Achievements::awardAchievement(AchievementStrings[AchievementID::Serpentine]);
+    }
+
 #ifdef USE_GNS
     //TODO should be automatically done when successfully inserting the leaderboard score
     if (m_sharedData.leagueRoundID == LeagueRoundID::Club
