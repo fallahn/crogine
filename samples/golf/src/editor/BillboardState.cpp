@@ -604,6 +604,12 @@ void BillboardState::createPreview(std::uint32_t index)
                 cro::Vertex2D(glm::vec2(1.f), cro::Colour::Red),
                 cro::Vertex2D(glm::vec2(0.f, 1.f), cro::Colour::Red),
                 cro::Vertex2D(glm::vec2(0.f), cro::Colour::Red),
+
+                //shows the rotation point of the billboard
+                cro::Vertex2D(glm::vec2(0.f), cro::Colour::Transparent),
+                cro::Vertex2D(glm::vec2(0.5f, 0.1f), cro::Colour::Transparent),
+                cro::Vertex2D(glm::vec2(0.5f, 0.1f), cro::Colour::Blue),
+                cro::Vertex2D(glm::vec2(0.5f, -0.1f), cro::Colour::Blue),
             });
 
         s.updateBounds();
@@ -627,9 +633,9 @@ void BillboardState::selectBillboard(std::uint32_t newIndex)
     const auto oldIndex = details.selectedIndex;
 
     auto& oldVerts = details.sprites[oldIndex].boundingbox.getComponent<cro::Drawable2D>().getVertexData();
-    for (auto& v : oldVerts)
+    for (auto i = 0u; i < 5u; ++i) //only update the first 5 verts and ignore the pivot point
     {
-        v.colour = cro::Colour::Red;
+        oldVerts[i].colour = cro::Colour::Red;
     }
 
 
@@ -637,9 +643,9 @@ void BillboardState::selectBillboard(std::uint32_t newIndex)
     //details.sprites[newIndex].updateBounds();
 
     auto& newVerts = details.sprites[newIndex].boundingbox.getComponent<cro::Drawable2D>().getVertexData();
-    for (auto& v : newVerts)
+    for (auto i = 0u; i < 5u; ++i)
     {
-        v.colour = cro::Colour::Yellow;
+        newVerts[i].colour = cro::Colour::Yellow;
     }
 }
 
