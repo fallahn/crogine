@@ -29,6 +29,7 @@ source distribution.
 
 #include "BushState.hpp"
 #include "BushStateConsts.hpp"
+#include "EditorUtils.hpp"
 
 #include <crogine/ecs/components/Camera.hpp>
 #include <crogine/ecs/systems/ModelRenderer.hpp>
@@ -53,6 +54,12 @@ void BushState::drawMenuBar(bool*)
     {
         if (ImGui::BeginMenu("File"))
         {
+            if (ImGui::MenuItem("Import Model"))
+            {
+
+            }
+            helpMarker("Import a .glb file to use as a tree model");
+
             if (ImGui::MenuItem("Load Model"))
             {
                 if (m_models[1].isValid()
@@ -66,6 +73,8 @@ void BushState::drawMenuBar(bool*)
                     showModelOpenDialogue();
                 }
             }
+            helpMarker("Open an existing model previously imported from a .glb file");
+
             if (ImGui::MenuItem("Open Preset"))
             {
                 if (m_models[1].isValid()
@@ -79,10 +88,14 @@ void BushState::drawMenuBar(bool*)
                     showPresetOpenDialogue();
                 }
             }
+            helpMarker("Open a previously created preset");
+
             if (ImGui::MenuItem("Save Preset"))
             {
                 showPresetSaveDialogue();
             }
+            helpMarker("Save the currently open preset");
+
             ImGui::Separator();
             if (ImGui::MenuItem("Close Editor"))
             {
@@ -95,47 +108,19 @@ void BushState::drawMenuBar(bool*)
                     showPresetSaveDialogue(OpenDialogueState::Quit);
                 }
             }
+            helpMarker("Return to the course editor window");
 
             ImGui::EndMenu();
         }
 
-        if (ImGui::BeginMenu("Edit"))
-        {
-            /*if (ImGui::MenuItem("Hole Editor"))
-            {
-                if (!cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
-                {
-                    requestStackClear();
-                    requestStackPush(StateID::EditorHole);
-                }
-                else
-                {
-                    showPresetSaveDialogue(OpenDialogueState::HoleEditor);
-                }
-            }
-
-            if (ImGui::MenuItem("Course Editor"))
-            {
-                if (!cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
-                {
-                    requestStackClear();
-                    requestStackPush(StateID::EditorCourse);
-                }
-                else
-                {
-                    showPresetSaveDialogue(OpenDialogueState::CourseEditor);
-                }
-            }*/
-
-            ImGui::EndMenu();
-        }
 
         if (ImGui::BeginMenu("Tools"))
         {
-            if (ImGui::MenuItem("Create Billboard", nullptr, &m_windows[m_windowIndices[WindowIndex::Billboard]].visible))
+            if (ImGui::MenuItem("Export Billboard", nullptr, &m_windows[m_windowIndices[WindowIndex::Billboard]].visible))
             {
                 saveWindowStates();
             }
+            helpMarker("Render the current tree to a 2D image for use in creating billboards");
             ImGui::EndMenu();
         }
 

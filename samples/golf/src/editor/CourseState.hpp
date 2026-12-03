@@ -45,7 +45,6 @@ source distribution.
 #include <deque>
 
 struct ProjectSettings;
-struct SharedStateData;
 struct SharedMaterialData;
 class CourseState final : public cro::State, public cro::GuiClient
 {
@@ -266,6 +265,7 @@ private:
         {
             NewProject, Properties,
             AudioEditor, About,
+            ShrubEditor,
 
             Count
         };
@@ -276,12 +276,14 @@ private:
     void drawMenuBar();
     void drawNewProject();
     void drawProjectProperties();
+    void drawShrubEditor();
     void drawAudioEditor();
     void drawAboutBox();
 
     void menuConfirmThenOpen(const std::filesystem::path&);
     void menuNewProject();
     void menuOpenProject();
+    void menuShowShrubEditor();
     void menuShowAudioEditor();
     void menuShowAboutBox();
 };

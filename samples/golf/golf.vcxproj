@@ -697,6 +697,8 @@
     <ClCompile Include="src\editor\EditorApp.cpp" />
     <ClCompile Include="src\editor\GrassProcessing.cpp" />
     <ClCompile Include="src\editor\HoleState.cpp" />
+    <ClCompile Include="src\editor\SkyboxState.cpp" />
+    <ClCompile Include="src\editor\SkyboxStateWindows.cpp" />
     <ClCompile Include="src\golf\BallAnimationSystem.cpp" />
     <ClCompile Include="src\golf\BallSystem.cpp" />
     <ClCompile Include="src\golf\BallTrail.cpp" />
@@ -914,6 +916,7 @@
     <ClInclude Include="src\editor\GrassProcessing.hpp" />
     <ClInclude Include="src\editor\HoleState.hpp" />
     <ClInclude Include="src\editor\SharedMaterialData.hpp" />
+    <ClInclude Include="src\editor\SkyboxState.hpp" />
     <ClInclude Include="src\ErrorCheck.hpp" />
     <ClInclude Include="src\golf\AvatarAnimation.hpp" />
     <ClInclude Include="src\golf\AvatarInfo.hpp" />

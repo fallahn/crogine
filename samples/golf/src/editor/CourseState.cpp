@@ -174,6 +174,12 @@ bool CourseState::handleEvent(const cro::Event& evt)
                 case SDLK_T:
                     requestStackPush(StateID::EditorBush);
                     break;
+                case SDLK_S:
+                    menuShowShrubEditor();
+                    break;
+                case SDLK_K:
+                    requestStackPush(StateID::EditorSkybox);
+                    break;
                 }
             }
         }
@@ -692,6 +698,7 @@ void CourseState::createUI()
     m_windowStates[WindowID::NewProject].second = std::bind(&CourseState::drawNewProject, this);
     m_windowStates[WindowID::Properties].second = std::bind(&CourseState::drawProjectProperties, this);
     m_windowStates[WindowID::AudioEditor].second = std::bind(&CourseState::drawAudioEditor, this);
+    m_windowStates[WindowID::ShrubEditor].second = std::bind(&CourseState::drawShrubEditor, this);
     m_windowStates[WindowID::About].second = std::bind(&CourseState::drawAboutBox, this);
 }
 

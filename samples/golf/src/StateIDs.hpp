@@ -85,6 +85,7 @@ struct StateID final
         EditorBush,
         EditorHole,
         EditorCourse,
+        EditorSkybox,
 
 
         SQLite, //used for testing SQLite features

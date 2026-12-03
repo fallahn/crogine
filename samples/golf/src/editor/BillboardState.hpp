@@ -43,8 +43,6 @@ source distribution.
 #include <vector>
 
 struct ProjectSettings;
-struct SharedStateData;
-struct SharedMaterialData;
 class BillboardState final : public cro::State, public cro::GuiClient
 {
 public:

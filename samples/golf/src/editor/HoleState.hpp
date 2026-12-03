@@ -38,7 +38,6 @@ source distribution.
 
 struct ProjectSettings;
 struct SharedMaterialData;
-struct SharedStateData;
 class HoleState final : public cro::State, public cro::GuiClient
 {
 public:

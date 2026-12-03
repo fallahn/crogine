@@ -112,13 +112,13 @@ void CourseState::drawMenuBar()
 
             if (ImGui::MenuItem("Shrub Editor", "Shift+S ", false, enabled))
             {
-
+                menuShowShrubEditor();
             }
             helpMarker("Combine treesets and billboards with grass colour properties to create foliage for the current course");
 
             if (ImGui::MenuItem("Skybox Editor", "Shift+K ", false, enabled))
             {
-
+                requestStackPush(StateID::EditorSkybox);
             }
             helpMarker("Layout prop models and configure sky colours for the skybox");
 
@@ -583,6 +583,30 @@ void CourseState::drawProjectProperties()
     ImGui::End();
 }
 
+void CourseState::drawShrubEditor()
+{
+    ImGui::OpenPopup("Foliage Editor");
+
+    static constexpr auto DisplaySize = glm::vec2(580.f, 360.f);
+    setModalSizeAndPos(DisplaySize);
+    if (ImGui::BeginPopupModal("Foliage Editor", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
+    {
+
+        ImGui::BeginChild("##button_left", { DisplaySize.x / 1.25f, 0.f });
+        
+        ImGui::EndChild();//button_left
+        ImGui::SameLine();
+
+        if (ImGui::Button("Close##shrub"))
+        {
+            m_windowStates[WindowID::ShrubEditor].first = false;
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::EndPopup();
+    }
+}
+
 void CourseState::drawAudioEditor()
 {
     std::int32_t tabFlags = 0;
@@ -859,6 +883,11 @@ void CourseState::menuOpenProject()
     {
         menuConfirmThenOpen(path.parent_path());
     }
+}
+
+void CourseState::menuShowShrubEditor()
+{
+    m_windowStates[WindowID::ShrubEditor].first = true;
 }
 
 void CourseState::menuShowAudioEditor()

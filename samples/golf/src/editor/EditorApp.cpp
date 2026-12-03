@@ -31,6 +31,7 @@ source distribution.
 #include "BushState.hpp"
 #include "CourseState.hpp"
 #include "HoleState.hpp"
+#include "SkyboxState.hpp"
 #include "EditorApp.hpp"
 #include "../icon.hpp"
 #include "../ImTheme.hpp"
@@ -146,10 +147,11 @@ bool EditorApp::initialise()
 
     m_sharedMaterials = std::make_unique<SharedMaterialData>();
 
-    m_stateStack.registerState<BillboardState>(StateID::EditorBillboard, /**m_sharedMaterials,*/ m_projectSettings);
+    m_stateStack.registerState<BillboardState>(StateID::EditorBillboard, m_projectSettings);
     m_stateStack.registerState<BushState>(StateID::EditorBush, m_sharedData, m_projectSettings);
     m_stateStack.registerState<CourseState>(StateID::EditorCourse, *m_sharedMaterials, m_projectSettings);
     m_stateStack.registerState<HoleState>(StateID::EditorHole, *m_sharedMaterials, m_projectSettings);
+    m_stateStack.registerState<SkyboxState>(StateID::EditorSkybox, *m_sharedMaterials, m_projectSettings);
 
 
 
