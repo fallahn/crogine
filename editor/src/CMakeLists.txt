@@ -22,8 +22,7 @@ set(PROJECT_SRC
   ${PROJECT_DIR}/ParticleStateUI.cpp
   ${PROJECT_DIR}/SpriteState.cpp
   ${PROJECT_DIR}/SpriteStateUI.cpp
-  ${PROJECT_DIR}/SrgbTransform.cpp
-  ${PROJECT_DIR}/TextEditor.cpp
+    ${PROJECT_DIR}/TextEditor.cpp
   ${PROJECT_DIR}/WorldState.cpp
   ${PROJECT_DIR}/WorldStateUI.cpp
 

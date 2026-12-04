@@ -632,22 +632,7 @@ void ModelState::importModel(const std::filesystem::path& path)
         auto extension = cro::FileSystem::getFileExtension(path);
         if (extension == ".glb")
         {
-            std::string warning;
-            std::string error;
-
-            m_gltfImport.m_GLTFLoader = std::make_unique<tf::TinyGLTF>();
-            m_gltfImport.m_GLTFScene = {};
-            m_browseGLTF = m_gltfImport.m_GLTFLoader->LoadBinaryFromFile(&m_gltfImport.m_GLTFScene, &error, &warning, U8PATH_CAST(path));
-
-            if (!warning.empty())
-            {
-                LogW << warning << std::endl;
-            }
-
-            if (!error.empty())
-            {
-                LogE << error << std::endl;
-            }
+            m_browseGLTF = m_gltfImport.openFromFile(path);
 
             if (m_browseGLTF)
             {

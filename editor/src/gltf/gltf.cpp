@@ -27,12 +27,7 @@ source distribution.
 
 -----------------------------------------------------------------------*/
 
-
-//#define STB_IMAGE_IMPLEMENTATION
-//#define STB_IMAGE_WRITE_IMPLEMENTATION
-
 #include "../ModelState.hpp"
-#include "../SrgbTransform.hpp"
 #include "../UIConsts.hpp"
 
 #include <crogine/detail/glm/gtc/type_ptr.hpp>
@@ -53,7 +48,9 @@ source distribution.
 
 namespace
 {
-
+    float sampleRate = 15.f;
+    bool convertVertexColourspace = true;
+    bool skipSecondUV = true;
 }
 
 void ModelState::showGLTFBrowser()
@@ -81,9 +78,10 @@ void ModelState::showGLTFBrowser()
                     if (importAnim)
                     {
                         ImGui::PushItemWidth(100.f);
-                        if (ImGui::InputFloat("Resample Rate", &m_gltfImport.sampleRate, 1.f, 5.f, "%.1f"))
+                        if (ImGui::InputFloat("Resample Rate", &sampleRate, 1.f, 5.f, "%.1f"))
                         {
-                            m_gltfImport.sampleRate = std::min(60.f, std::max(2.f, m_gltfImport.sampleRate));
+                            m_gltfImport.setAnimationSampleRate(std::min(60.f, std::max(2.f, sampleRate)));
+                            sampleRate = m_gltfImport.getAnimationSampleRate();
                         }
                         ImGui::PopItemWidth();
                         ImGui::SameLine();
@@ -98,11 +96,17 @@ void ModelState::showGLTFBrowser()
                 ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.f ,0.f, 1.f });
                 ImGui::Text("UNCHECK this when importing from Blender > 3.2!!");
                 ImGui::PopStyleColor();
-                ImGui::Checkbox("Convert Vertex Colourspace", &m_gltfImport.convertVertexColourspace);
+                if (ImGui::Checkbox("Convert Vertex Colourspace", &convertVertexColourspace))
+                {
+                    m_gltfImport.setConvertColourspace(convertVertexColourspace);
+                }
                 ImGui::SameLine();
                 uiConst::showToolTip("Converts incoming vertex colour data from sRGB to linear space.\nUseful if you have data rather than colour information stored in the vertex colour channel");
 
-                ImGui::Checkbox("Skip UV1", &m_gltfImport.skipSecondUV);
+                if (ImGui::Checkbox("Skip UV1", &skipSecondUV))
+                {
+                    m_gltfImport.setSkipSecondUV(skipSecondUV);
+                }
                 ImGui::SameLine();
                 uiConst::showToolTip("Only import the first UV channel (if it exists)");
 
@@ -130,7 +134,7 @@ void ModelState::showGLTFBrowser()
                         }
                     }
 
-                    m_gltfImport.m_GLTFLoader.reset();
+                    m_gltfImport.closeFile();
                     m_browseGLTF = false;
                     ImGui::CloseCurrentPopup();
                 }
@@ -148,7 +152,7 @@ void ModelState::showGLTFBrowser()
     ImGui::OpenPopup("Scene Browser");
     if (ImGui::BeginPopupModal("Scene Browser", &m_browseGLTF, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        const auto& nodes = m_gltfImport.m_GLTFScene.nodes;
+        const auto& nodes = m_gltfImport.getNodes();
         for (auto i = 0u; i < nodes.size(); ++i)
         {
             drawNode(static_cast<std::int32_t>(i), nodes);
@@ -157,7 +161,7 @@ void ModelState::showGLTFBrowser()
         ImGui::NewLine();
         if (ImGui::Button("Cancel", ImVec2(120, 0)))
         {
-            m_gltfImport.m_GLTFLoader.reset();
+            m_gltfImport.closeFile();
             m_browseGLTF = false;
             ImGui::CloseCurrentPopup(); 
         }

@@ -102,9 +102,6 @@
     <ClCompile Include="src\LayoutStateUI.cpp">
       <Filter>Source Files\layout editor</Filter>
     </ClCompile>
-    <ClCompile Include="src\SrgbTransform.cpp">
-      <Filter>Source Files\model viewer</Filter>
-    </ClCompile>
     <ClCompile Include="src\FpsCameraSystem.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -199,9 +196,6 @@
     </ClInclude>
     <ClInclude Include="src\LayoutConsts.hpp">
       <Filter>Header Files\layout editor</Filter>
-    </ClInclude>
-    <ClInclude Include="src\SrgbTransform.hpp">
-      <Filter>Header Files\model viewer</Filter>
     </ClInclude>
     <ClInclude Include="src\FpsCameraSystem.hpp">
       <Filter>Header Files</Filter>
