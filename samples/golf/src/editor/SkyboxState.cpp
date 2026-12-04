@@ -29,6 +29,7 @@ source distribution.
 
 #include "SkyboxState.hpp"
 #include "SharedMaterialData.hpp"
+#include "EditorUtils.hpp"
 
 #include <crogine/gui/Gui.hpp>
 
@@ -217,5 +218,6 @@ void SkyboxState::createUI()
     registerWindow([this]()
         {
             drawMenuBar();
+            drawInfoBar(m_projectSettings.messageColour);
         });
 }

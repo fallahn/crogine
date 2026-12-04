@@ -36,6 +36,9 @@ source distribution.
 
 #include <crogine/detail/OpenGL.hpp>
 
+//define this to enable drawing the colliosn object editing
+//#define ENABLE_COLLISION
+
 namespace
 {
     constexpr float MenuBarHeight = 18.f; //TODO this is probably useful in a consts file
@@ -48,7 +51,7 @@ namespace
     static constexpr float MaxPos = 6.f;
 }
 
-void BushState::drawMenuBar(bool*)
+void BushState::drawMenuBar()
 {
     if (ImGui::BeginMainMenuBar())
     {
@@ -56,7 +59,13 @@ void BushState::drawMenuBar(bool*)
         {
             if (ImGui::MenuItem("Import Model"))
             {
-
+                const auto path = cro::FileSystem::openFileDialogue(m_openFilePaths[OpenDialogueState::ImportModel], "glb");
+                if (!path.empty())
+                {
+                    //note that this path is read by the import dialogue!!
+                    m_openFilePaths[OpenDialogueState::ImportModel] = path;
+                    m_windows[m_windowIndices[WindowIndex::ImportModel]].visible = true;
+                }
             }
             helpMarker("Import a .glb file to use as a tree model");
 
@@ -70,6 +79,9 @@ void BushState::drawMenuBar(bool*)
                 }
                 else
                 {
+                    //TODO this should default to project directory and
+                    //provide a dropdrown of model 1-4 to open.
+                    //if no models exist ask if we want to import a model instead
                     showModelOpenDialogue();
                 }
             }
@@ -85,6 +97,8 @@ void BushState::drawMenuBar(bool*)
                 }
                 else
                 {
+                    //TODO this needs to ask which number 1-4 (and confirm overwrite if existing)
+                    //then save to the project directory
                     showPresetOpenDialogue();
                 }
             }
@@ -92,6 +106,7 @@ void BushState::drawMenuBar(bool*)
 
             if (ImGui::MenuItem("Save Preset"))
             {
+                //TODO this needs to ask which ID to save to
                 showPresetSaveDialogue();
             }
             helpMarker("Save the currently open preset");
@@ -142,11 +157,11 @@ void BushState::drawMenuBar(bool*)
 void BushState::drawProperties(bool*)
 {
     const glm::vec2 WindowSize = cro::App::getWindow().getSize();
-    const float PanelHeight = WindowSize.y - MenuBarHeight;
+    const float PanelHeight = WindowSize.y - MenuBarHeight - InfoBarHeight;
 
     ImGui::SetNextWindowSize({ PropertiesPanelWidth, PanelHeight });
-    ImGui::SetNextWindowPos({ 0.f, MenuBarHeight });
-    if (ImGui::Begin("Properties", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBringToFrontOnFocus))
+    ImGui::SetNextWindowPos({ 0.f, MenuBarHeight + InfoBarHeight });
+    if (ImGui::Begin("Properties", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoDecoration))
     {
         ImGui::BeginChild("##properties");
         if (m_models[0].isValid())
@@ -272,8 +287,9 @@ void BushState::drawProperties(bool*)
                 ImGui::TextWrapped("%s", "Collision object preview is not available in instanced view.");
                 ImGui::PopStyleColor();
             }
-
+#ifdef ENABLE_COLLISION
             drawCollisionPanel();            
+#endif
         }
         else
         {
@@ -612,10 +628,12 @@ void BushState::drawHelp(bool* visible)
         ImGui::Text("Middle Mouse: Pan");
         ImGui::Text("Shift+Middle Mouse: Rotate");
         ImGui::Text("Mouse Wheel: Zoom");
+#ifdef ENABLE_COLLISION
         ImGui::NewLine();
         ImGui::Text("G: Translate Collision Object");
         ImGui::Text("R: Rotate Collision Object");
         ImGui::Text("S: Scale Collision Object");
+#endif
     }
     ImGui::End();
 }
@@ -699,6 +717,51 @@ void BushState::drawViewMainpulator()
     //auto tx = /*glm::inverse*/(m_arcBall.getComponent<cro::Transform>().getLocalTransform());
     //ImGuizmo::ViewManipulate(&tx[0][0], 10.f, ImVec2(ImGui::GetIO().DisplaySize.x - ManipSize, 22.f), {ManipSize, ManipSize}, 0/*x10101010*/);
     //m_arcBall.getComponent<cro::Transform>().setRotation(/*glm::inverse*/(tx));
+}
+
+void BushState::drawImportModal(bool* visible)
+{
+    if (ImGui::OpenPopup("Import Model"))
+    {
+        //this is only true on first open
+        if (!m_gltfImporter.openFromFile(m_openFilePaths[OpenDialogueState::ImportModel]))
+        {
+            LogE << "Failed  to import " << m_openFilePaths[OpenDialogueState::ImportModel].filename() << std::endl;
+        }
+    }
+
+    static constexpr auto DisplaySize = glm::vec2(580.f, 360.f);
+    setModalSizeAndPos(DisplaySize);
+    if (ImGui::BeginPopupModal("Import Model", visible, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
+    {
+        const auto& nodes = m_gltfImporter.getNodes();
+        if (nodes.empty())
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.f , 0.f, 1.f });
+            ImGui::Text("No objects were founf in the *.glb file");
+            ImGui::PopStyleColor();
+        }
+        else
+        {
+            //TODO assert we have UV coords and colour channel for wind on import
+            //TODO asset no more than 2 submeshes
+            for (const auto& node : nodes)
+            {
+                ImGui::Text("%s", node.name.c_str());
+            }
+        }
+        
+
+        if (ImGui::Button("Close##import"))
+        {
+            m_gltfImporter.closeFile();
+
+            *visible = false;
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::EndPopup();
+    }
 }
 
 void BushState::showModelOpenDialogue()
@@ -903,7 +966,11 @@ void BushState::loadWindowStates()
             {
                 m_openFilePaths[OpenDialogueState::Texture] = prop.getValue<std::filesystem::path>();
             }
-            
+            else if (name == "import_model")
+            {
+                m_openFilePaths[OpenDialogueState::ImportModel] = prop.getValue<std::filesystem::path>();
+            }
+
             else if (name == "save_treeset")
             {
                 m_saveFilePaths[SaveDialogueState::Treeset] = prop.getValue<std::filesystem::path>();
@@ -939,6 +1006,11 @@ void BushState::saveWindowStates()
     if (!m_openFilePaths[OpenDialogueState::Texture].empty())
     {
         cfg.addProperty("open_texture").setValue(m_openFilePaths[OpenDialogueState::Texture]);
+    }
+
+    if (!m_openFilePaths[OpenDialogueState::ImportModel].empty())
+    {
+        cfg.addProperty("import_model").setValue(m_openFilePaths[OpenDialogueState::Texture]);
     }
 
     if (!m_saveFilePaths[SaveDialogueState::Treeset].empty())

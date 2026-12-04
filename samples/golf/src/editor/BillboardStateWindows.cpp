@@ -64,7 +64,7 @@ void BillboardState::drawSidePanel()
     ImGui::SetNextWindowPos(PanelPos);
     ImGui::SetNextWindowSize(PanelSize);
 
-    ImGui::Begin("BillboardProperties", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize);
+    ImGui::Begin("BillboardProperties", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoDecoration);
     ImGui::BeginTabBar("##tabs");
     if (ImGui::BeginTabItem("Regular"))
     {

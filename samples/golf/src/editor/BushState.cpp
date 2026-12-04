@@ -30,6 +30,7 @@ source distribution.
 #include "BushState.hpp"
 #include "BushStateConsts.hpp"
 #include "GrassProcessing.hpp"
+#include "EditorUtils.hpp"
 #include "SharedMaterialData.hpp"
 #include "../golf/GameConsts.hpp"
 #include "../golf/SharedStateData.hpp"
@@ -633,9 +634,9 @@ void BushState::recentreCamera(glm::vec3 target)
 
 void BushState::registerWindows()
 {
-    auto& menuBar = m_windows.emplace_back();
+    /*auto& menuBar = m_windows.emplace_back();
     menuBar.visible = true;
-    menuBar.draw = std::bind(&BushState::drawMenuBar, this, std::placeholders::_1);
+    menuBar.draw = std::bind(&BushState::drawMenuBar, this, std::placeholders::_1);*/
 
     //we need to track these indices so we can use the menu bar etc to toggle visiblity
     m_windowIndices[WindowIndex::Properties] = static_cast<std::int32_t>(m_windows.size());
@@ -659,11 +660,17 @@ void BushState::registerWindows()
     auto& help = m_windows.emplace_back();
     help.draw = std::bind(&BushState::drawHelp, this, std::placeholders::_1);
 
+    m_windowIndices[WindowIndex::ImportModel] = static_cast<std::int32_t>(m_windows.size());
+    m_windows.emplace_back().draw = std::bind(&BushState::drawImportModal, this, std::placeholders::_1);
+
     loadWindowStates();
 }
 
 void BushState::drawUI()
 {
+    drawMenuBar();
+    drawInfoBar(m_projectSettings.messageColour);
+
     for (auto& window : m_windows)
     {
         if (window.visible)

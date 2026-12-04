@@ -35,6 +35,7 @@ source distribution.
 #include <crogine/core/ConsoleClient.hpp>
 #include <crogine/core/State.hpp>
 #include <crogine/ecs/Scene.hpp>
+#include <crogine/graphics/GltfImport.hpp>
 #include <crogine/graphics/ModelDefinition.hpp>
 #include <crogine/graphics/Palette.hpp>
 #include <crogine/graphics/RenderTexture.hpp>
@@ -169,6 +170,7 @@ private:
         {
             MenuBar,
             Properties, Billboard,
+            ImportModel,
             Skybox, Thumbnails, //TODO move these to other parts of editor
             Help,
             Count
@@ -239,6 +241,8 @@ private:
             Model, Treeset,
             Palette, Texture,
 
+            ImportModel,
+
             Quit, //used as return value from save dialogue to quit rather than show open dialogue
             CourseEditor,
             HoleEditor,
@@ -263,20 +267,24 @@ private:
     ImGui::FileBrowser m_saveFileBrowser;
     std::array<std::filesystem::path, SaveDialogueState::None> m_saveFilePaths = {};
 
+    //----file import-----//
+    cro::GltfImport m_gltfImporter;
+
 
     //BushStateWndows.cpp
-    void drawMenuBar(bool*);
+    void drawMenuBar();
     void drawProperties(bool*);
     void drawCollisionPanel();
     void drawBillboard(bool*);
     void drawThumbnail(bool*);
-    void drawSkyboxEditor(bool*);
+    void drawSkyboxEditor(bool*); //TODO move this to its own state
     void drawHelp(bool*);
 
     void selectCollisionObject(std::size_t);
     void drawCollisionManipulator();
     void drawViewMainpulator();
 
+    void drawImportModal(bool*);
 
     void showModelOpenDialogue();
     void showPresetOpenDialogue();
