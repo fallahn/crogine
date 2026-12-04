@@ -42,15 +42,48 @@ namespace tf = tinygltf;
 namespace cro
 {
     class Skeleton;
+
+    /*!
+    \brief Class for reading gtlf binary files and importing models from compatible nodes.
+    Usage:
+    First load a gltf file with openFromFile(). If this is successful the entire gltf scene
+    will have been loaded into memory. Note that these can be quite large!
+    Use getNodes() to retreive a list of gltf nodes in the scene. This returns all nodes
+    supported by tinygltf, but note that the importer only supports a subset of nodes,
+    specifically those with meshes, skins and skeletal data.
+    After having inspected the nodes pass the index of the node in the list which you want
+    to convert to parseGLTFNode(). Optionally then pass the index to parseGLTFAnimations()
+    then parseGLTFSkin() respectively. Note that this has to be done in the correct order
+    and only if the previous step returned successful!
+    The data in GltfImport::ImportResult can be uploaded to the MeshData of a Model component,
+    created with attribut flags and primitive type also returned in the result.
+    Any animation data is applied to the given Skeleton component, which should be assigned to
+    the same entity as the Model component containing the vertex data.
+    Finally the ModelBinary writer can be used to write the completed entity to a new model file.
+    */
     class CRO_EXPORT_API GltfImport final
     {
     public:
-        GltfImport() = default;
+        /*!
+        \brief Default constructor
+        */
+        GltfImport();
 
-        //passed to the import function and filled withthe resulting
-        //imported data in ModelBinary format
+
+        /*!
+        \brief Pass an instance of this to parseGLTFNode()
+        If successful this will contain the unoptimised vertex data
+        imported from the model node, along with the primitive type
+        and attribute flags which can be used to fill cro::MeshData
+        and be applied to a Model component.
+        */
         struct ImportResult final
         {
+            std::vector<float> vertexData;
+            std::vector<std::vector<std::uint32_t>> indices;
+            std::uint32_t primitiveType = 0;
+            std::uint16_t attributeFlags = 0;
+
             //TODO this is somewhat naive - though the
             //binary format store this as raw data then
             //converts it to a more optimised format when
@@ -59,34 +92,132 @@ namespace cro
             //here for no reason other than making bloated binaries...
             //ALSO we should be allowing for multiple primitive types
             //for each sub-mesh
-            std::vector<float> vertexData;
-            std::vector<std::vector<std::uint32_t>> indices;
-            std::uint32_t primitiveType = 0;
-            std::uint16_t attributeFlags = 0;
         };
 
-        //this only opens the glTF file and reports if it is
-        //valid. The application then needs to browse the node
-        //tree and decide which ones to import into a model binary
-        bool openFromFile(const std::filesystem::path&);
 
-        //TODO this probably isn't necessary as the file is reset
-        //next time we load something *anyway* btu we can use this
-        //to forcefully free / clean up some memory
+        /*!
+        \brief Opens a glTF file from disk. Note that this does not support
+        paths mounted with cro::IOStream.
+        \param path A std::filesystem::path to a *.glb binary file on disk
+        This only opens the glTF file and reports if it is
+        valid. The application then needs to browse the node
+        tree and decide which ones to import into a model binary
+        \returns true if opening the file was successful, else false and logs
+        any warnings or errors to the console.
+        */        
+        bool openFromFile(const std::filesystem::path& path);
+
+
+        /*!
+        \brief Closes any open glTF file and frees its memory.
+        This is automatically done when openFromFile() is called, but can
+        be used to manually tidy up any large glTF scenes if they are open.
+        */
         void closeFile() { m_GLTFLoader.reset(); }
 
-        void setAnimationSampleRate(float rate) { m_sampleRate = rate; assert(rate > 0); }
+
+        /*!
+        \brief Sets the animation sample rate used when parseGLTFAnimations() is called.
+        \param rate The frequency at which the imported animation should be sampled.
+
+        glTF files use keyframes for animations which should be interpolated on playback,
+        however crogine more crudely uses a fixed rate of keyframes, so the glTF must be
+        resampled on import. The samplerate specifies how many times per second the animation
+        should create keyframes.
+        By default the value is 15, which is usually sufficient. Lower sample rates are possible
+        though imported frames may fall between the sames and get lost. On the other hand
+        increasing the sample rate (up to 60Hz maximum) will ensure all data is imported at the
+        expense of very large animation files.
+        */
+        void setAnimationSampleRate(float rate) { m_sampleRate = std::clamp(rate, 1.f, 60.f); }
+
+
+        /*!
+        \brief Tells the importer to ignore all but the first UV channel.
+        \param skip Set this to true to skip all but the first UV channel.
+        This should be set before calling parseGLTFNode(). Default value is true.
+        */
         void setSkipSecondUV(bool skip) { m_skipSecondUV = skip; }
+
+
+        /*!
+        \brief Tells the importer to convert any data on the model's vertex colour channel
+        from sRGB to linear.
+        \param convert Set this to true to convert when parsing, else set it to false.
+        For example older versions of Blender < 3.2 or so automatically encode vertex colour
+        data as sRGB. If this channel is being use to store linear values for other data then
+        this should be set to true before calling parseGLTFNode();
+        NOTE later versions of Blender export linear values by default, in which case this
+        so be set to false! Default value is true, though may change in the future...
+        */
         void setConvertColourspace(bool convert) { m_convertVertexColourspace = convert; }
 
+
+        /*!
+        \brief Returns the current animation sample rate
+        \see setAnimationSampleRate()
+        */
         float getAnimationSampleRate() const { return m_sampleRate; }
+
+
+        /*!
+        \brief Returns the current setting for skipping subsequent UV channels
+        \see setSkipSecondUV()
+        */
+        bool getSkipSecondUV() const { return m_skipSecondUV; }
+
+
+        /*!
+        \brief Returns the current setting for converting colourspace on import
+        \see setConvertColourspace()
+        */
+        bool getConvertColourspace() const { return m_convertVertexColourspace; }
+
+
+        /*!
+        \brief Returns the list of nodes imported into this class when calling openFromFile()
+        This can be traversed to examine the contents of the gltf scene, and discover the
+        indices of nodes to import.
+        */
         const std::vector<tf::Node>& getNodes() const { return m_GLTFScene.nodes; }
 
-        //TODO these must be performed in this order and only if
-        //the previous tep was successful.
-        //TODO these should all do nothing if the call to openFromFile() returned false
+
+        /*!
+        \brief Attempts to parse a node in the loaded scene at the given index.
+        \param nodeIndex The index into the node list (returned by getNodes()) which to parse
+        \param importAnims If this is true then any animation data found on the node is also
+        imported. This will also need to be parsed with parseGLTFAnimations()
+        \param output An instance of ImportResult which is filled with vertex data that can
+        be uploaded to a MeshData object for rendering with cro::Model
+        \returns true if the node was successfully parsed and the output struct was filled
+        \see ImportResult
+
+
+        Note that to use any animations then this fuction must first be called with importAnims
+        set to true AND return successfully. The the same node index must be passed to parseGLTFAniamtions()
+        */
         bool parseGLTFNode(std::int32_t nodeIndex, bool importAnims, ImportResult& output);
-        void parseGLTFAnimations(std::int32_t nodeIndex);
+
+
+        /*!
+        \brief this can be called with the same index as parseGLTFNode() assuming that
+        the importAnims parameter was set to true and the parseGLTFNode() function
+        returned successfully.
+        \returns true on succes else false if the animation data is empty
+        */
+        bool parseGLTFAnimations();
+
+
+        /*!
+        \brief Uses successfully parsed animation data to create the skeletal information
+        for a cro::Skeleton component.
+        \param nodeIndex The index of the node from which to retreive skin data. Note that
+        this should be the same index used in a successful call to parseGLTFNode().
+        \param destination A reference to a cro::Skeleton component to receive the animation data.
+        Assuming a successful call to parseGLTFAnimation() (and hence previously parseGLTFNode())
+        this function can be called with the same node index, passing in a reference
+        to a cro::Skeleton component which will recieve the skin and animation data from the node.
+        */
         void parseGLTFSkin(std::int32_t nodeIndex, cro::Skeleton& destination);
 
     private:
@@ -120,8 +251,8 @@ namespace cro
         std::vector<Anim> m_animations;
 
 
-        float m_sampleRate = 15.f;
-        bool m_skipSecondUV = true;
-        bool m_convertVertexColourspace = true;
+        float m_sampleRate;
+        bool m_skipSecondUV;
+        bool m_convertVertexColourspace;
     };
 }

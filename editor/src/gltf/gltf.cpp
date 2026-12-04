@@ -128,7 +128,7 @@ void ModelState::showGLTFBrowser()
                         if (importAnim)
                         {
                             //load animations if selected
-                            m_gltfImport.parseGLTFAnimations(idx);
+                            m_gltfImport.parseGLTFAnimations();
                             m_gltfImport.parseGLTFSkin(idx, m_entities[EntityID::ActiveModel].addComponent<cro::Skeleton>());
                             buildSkeleton(); //for display
                         }

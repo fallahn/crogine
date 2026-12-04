@@ -66,6 +66,15 @@ namespace srgb
 
 using namespace cro;
 
+GltfImport::GltfImport()
+    : m_sampleRate              (15.f),
+    m_skipSecondUV              (true),
+    m_convertVertexColourspace  (true)
+{
+
+}
+
+//public
 bool GltfImport::openFromFile(const std::filesystem::path& path)
 {
     m_GLTFLoader = std::make_unique<tf::TinyGLTF>();
@@ -87,11 +96,20 @@ bool GltfImport::openFromFile(const std::filesystem::path& path)
     return result;
 }
 
-void GltfImport::parseGLTFAnimations(std::int32_t idx)
+bool GltfImport::parseGLTFAnimations()
 {
     //pre-processes the animation data for skinning
     m_animations.clear();
     m_animations.resize(m_GLTFScene.animations.size());
+
+    if (m_animations.empty())
+    {
+        LogW << "Failed parsing animation data from glTF node" << std::endl;
+        LogW << "Has a glTF file been loaded?" << std::endl;
+        return false;
+    }
+
+
 
     for (auto i = 0u; i < m_animations.size(); ++i)
     {
@@ -187,6 +205,8 @@ void GltfImport::parseGLTFAnimations(std::int32_t idx)
             channel.samplerIndex = glChannel.sampler;
         }
     }
+
+    return true;
 }
 
 void GltfImport::parseGLTFSkin(std::int32_t nodeIndex, cro::Skeleton& dest)
@@ -429,6 +449,13 @@ void GltfImport::parseGLTFSkin(std::int32_t nodeIndex, cro::Skeleton& dest)
 
 bool GltfImport::parseGLTFNode(std::int32_t nodeIndex, bool loadAnims, GltfImport::ImportResult& output)
 {
+    if (!m_GLTFLoader ||
+        m_GLTFScene.nodes.empty())
+    {
+        LogE << "Unable to parse glTF node - scene is not opened!" << std::endl;
+        return false;
+    }
+
     //traverse the node and acumulate any previous transforms in the tree
 
     //start with mesh. This contains a Primitive for each sub-mesh
