@@ -130,6 +130,7 @@ set(PROJECT_SRC
   ${PROJECT_DIR}/graphics/EnvironmentMap.cpp
   ${PROJECT_DIR}/graphics/Font.cpp
   ${PROJECT_DIR}/graphics/FontResource.cpp
+  ${PROJECT_DIR}/graphics/GltfImport.cpp
   ${PROJECT_DIR}/graphics/GridMeshBuilder.cpp
   ${PROJECT_DIR}/graphics/Image.cpp
   ${PROJECT_DIR}/graphics/ImageArray.cpp

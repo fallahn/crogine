@@ -35,14 +35,14 @@ source distribution.
 #include "MaskEditor.hpp"
 #include "EditorWindow.hpp"
 #include "ArcBallCamera.hpp"
-#include "gltf/GltfImport.hpp"
 
 #include <crogine/core/State.hpp>
 #include <crogine/core/ConfigFile.hpp>
 #include <crogine/ecs/Scene.hpp>
-#include <crogine/graphics/ModelDefinition.hpp>
 #include <crogine/graphics/EnvironmentMap.hpp>
+#include <crogine/graphics/GltfImport.hpp>
 #include <crogine/graphics/Image.hpp>
+#include <crogine/graphics/ModelDefinition.hpp>
 #include <crogine/gui/GuiClient.hpp>
 #include <crogine/gui/detail/imgui.h>
 #include <crogine/gui/detail/imfilebrowser.h>
@@ -236,7 +236,7 @@ private:
     bool m_browseGLTF;
     void showGLTFBrowser();
 
-    GltfImport m_gltfImport;
+    cro::GltfImport m_gltfImport;
     //----------------------------//
 
     void loadPrefs();

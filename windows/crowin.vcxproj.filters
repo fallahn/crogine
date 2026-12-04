@@ -849,6 +849,9 @@
     <ClInclude Include="..\crogine\include\crogine\audio\TextToSpeech.hpp">
       <Filter>Header Files\audio</Filter>
     </ClInclude>
+    <ClInclude Include="..\crogine\include\crogine\graphics\GltfImport.hpp">
+      <Filter>Header Files\graphics</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\crogine\src\ecs\Entity.cpp">
@@ -1483,6 +1486,9 @@
     </ClCompile>
     <ClCompile Include="..\crogine\src\ecs\components\BillboardCollection.cpp">
       <Filter>Source Files\ecs\components</Filter>
+    </ClCompile>
+    <ClCompile Include="..\crogine\src\graphics\GltfImport.cpp">
+      <Filter>Source Files\graphics</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

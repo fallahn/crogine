@@ -129,9 +129,6 @@
     <ClCompile Include="src\ArcballCamera.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\gltf\GltfImport.cpp">
-      <Filter>Source Files\model viewer\gltf</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\ErrorCheck.hpp">
@@ -173,18 +170,6 @@
     <ClInclude Include="src\SharedStateData.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\gltf\json.hpp">
-      <Filter>Header Files\model viewer\gltf</Filter>
-    </ClInclude>
-    <ClInclude Include="src\gltf\stb_image.h">
-      <Filter>Header Files\model viewer\gltf</Filter>
-    </ClInclude>
-    <ClInclude Include="src\gltf\stb_image_write.h">
-      <Filter>Header Files\model viewer\gltf</Filter>
-    </ClInclude>
-    <ClInclude Include="src\gltf\tiny_gltf.h">
-      <Filter>Header Files\model viewer\gltf</Filter>
-    </ClInclude>
     <ClInclude Include="src\ParticleState.hpp">
       <Filter>Header Files\particle editor</Filter>
     </ClInclude>
@@ -220,9 +205,6 @@
     </ClInclude>
     <ClInclude Include="src\ArcBallCamera.hpp">
       <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="src\gltf\GltfImport.hpp">
-      <Filter>Header Files\model viewer\gltf</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

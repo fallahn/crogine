@@ -114,7 +114,7 @@ void ModelState::showGLTFBrowser()
                 if (ImGui::Button(buttonLabel.c_str()))
                 {
                     //import the node
-                    GltfImport::ImportResult result;
+                    cro::GltfImport::ImportResult result;
                     const auto success = m_gltfImport.parseGLTFNode(idx, importAnim, result);
 
                     if (success)
