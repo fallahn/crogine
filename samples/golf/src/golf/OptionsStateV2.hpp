@@ -90,8 +90,9 @@ private:
     void resetRepeatTimer(std::int32_t, cro::Time);
 
     UILayout m_uiLayout;
+#ifdef __linux__
     cro::TTSSpeaker m_tts;
-    
+#endif
     cro::Entity m_infoString;
     cro::Entity m_infoSprite;
     std::array<cro::FloatRect, 2u> m_infoRects = {};

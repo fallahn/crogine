@@ -127,6 +127,7 @@ private:
     void endChat();
 
     void sendTextChat();
-
+#ifndef __APPLE__
     cro::TTSSpeaker m_speaker;
+#endif
 };

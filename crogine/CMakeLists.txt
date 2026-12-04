@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.16)
 
 if(APPLE)
   #required for std::filesystem
-  SET(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum OS X deployment version")
+  #SET(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "Minimum OS X deployment version")
   SET(CMAKE_PREFIX_PATH 
 	"/opt/homebrew"
 	"/opt/homebrew/opt/openal-soft/include"
@@ -13,6 +13,7 @@ if(APPLE)
 	"/usr/local/opt/openal-soft/lib")
 
   SET(CMAKE_FIND_FRAMEWORK LAST)
+  SET(CMAKE_OSX_ARCHITECTURES "arm64")
 endif()
 
 project(crogine)

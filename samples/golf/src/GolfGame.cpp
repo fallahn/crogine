@@ -2927,6 +2927,7 @@ void GolfGame::createHowTo()
                         case pg::Item::Text:
                         {
 #ifndef USE_GNS
+#ifndef __APPLE__
                             if (!Social::isSteamdeck(true))
                             {
                                 const auto label = "Click to read out loud##" + uid;
@@ -2935,6 +2936,7 @@ void GolfGame::createHowTo()
                                     m_t2sReader.speak(item.string, cro::AudioMixer::getVolume(MixerChannel::TextToSpeech));
                                 }
                             }
+#endif
 #endif
                             ImGui::TextWrapped(reinterpret_cast<const char*>(item.string.data()));
                         }

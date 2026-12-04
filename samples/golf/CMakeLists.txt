@@ -2,8 +2,9 @@ cmake_minimum_required(VERSION 3.10)
 
 #Xcode 10 will default to Mojave (must be done BEFORE project())
 if (APPLE)
- SET(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum OS X deployment version")
+ #SET(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum OS X deployment version")
  SET(BUNDLE_NAME "Super Video Golf")
+ SET(CREATE_BUNDLE Off CACHE BOOL "Create an app bundle once built")
 endif()
 
 
@@ -41,7 +42,7 @@ else()
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -Wno-potentially-evaluated-expression")
+  set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -Wno-potentially-evaluated-expression -Wno-character-conversion")
 endif()
 
 if (NOT USE_PARALLEL_EXECUTION OR APPLE)
@@ -137,7 +138,7 @@ endif()
 else()
   SET(SOCIAL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../libsocial/src)
   SET(SOCIAL_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../libsocial/include)
-  find_package(ODIN REQUIRED)
+  #find_package(ODIN REQUIRED)
 endif()
 
 #don't do this it mangles the rpath
@@ -163,8 +164,8 @@ if(USE_STEAM)
   include_directories(${GNS_DIR}/golf_workshop/include)
   include_directories(${GNS_DIR}/libgns/include)
   include_directories(${DISCORD_SDK_INCLUDE_DIR})
-else()
-  include_directories(${ODIN_INCLUDE_DIR})
+#else()
+  #include_directories(${ODIN_INCLUDE_DIR})
 endif()
 
 SET(PROJECT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -196,7 +197,7 @@ add_executable(${PROJECT_NAME}
                 ${GOLF_SRC})
 
 #If on apple, create a nice bundle
-if(APPLE)
+if(APPLE AND CREATE_BUNDLE)
 
   #use, i.e. don't skip the full RPATH for the build tree
   SET(CMAKE_SKIP_BUILD_RPATH FALSE)
@@ -276,13 +277,14 @@ if(USE_STEAM)
     target_link_libraries(${PROJECT_NAME} ${DISCORD_LIB_PATH})
   endif()
 else()
-  target_link_libraries(${PROJECT_NAME} CURL::libcurl ${ODIN_LIBRARIES})
+  target_link_libraries(${PROJECT_NAME} CURL::libcurl)
+  # ${ODIN_LIBRARIES})
 endif()
 
 
 
 
-if(APPLE)
+if(APPLE AND CREATE_BUNDLE)
   #Install the app bundle to the root install folder
   install(TARGETS ${PROJECT_NAME} DESTINATION .)
 
