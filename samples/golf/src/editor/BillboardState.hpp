@@ -68,10 +68,6 @@ private:
     const ProjectSettings& m_projectSettings;
     cro::Scene m_uiScene;
 
-    //ugh this is getting duplicated everywhere
-    //TODO refactor this!!
-    ImVec4 m_messageColour;
-
     void addSystems();
     void loadAssets();
     void createScene();

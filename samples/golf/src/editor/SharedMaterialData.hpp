@@ -88,4 +88,7 @@ struct ProjectSettings final
     //this is an absolute path to the project directory
     //so that it can be mounted / unmounted in the virtual FS
     std::filesystem::path workingDirectory;
+
+    //used for console message output, updated by EditorApp
+    ImVec4 messageColour = { 1.f, 1.f, 1.f, 1.f };
 };

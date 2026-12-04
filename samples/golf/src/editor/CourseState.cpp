@@ -243,27 +243,6 @@ void CourseState::handleMessage(const cro::Message& msg)
         }
     }
         break;
-    case cro::Message::ConsoleMessage:
-    {
-        const auto& data = msg.getData<cro::Message::ConsoleEvent>();
-        if (data.type == cro::Message::ConsoleEvent::LinePrinted)
-        {
-            switch (data.level)
-            {
-            default:
-            case cro::Message::ConsoleEvent::Info:
-                m_messageColour = { 0.f,1.f,0.f,1.f };
-                break;
-            case cro::Message::ConsoleEvent::Warning:
-                m_messageColour = { 1.f,0.5f,0.f,1.f };
-                break;
-            case cro::Message::ConsoleEvent::Error:
-                m_messageColour = { 1.f,0.f,0.f,1.f };
-                break;
-            }
-        }
-    }
-        break;
     }
 
     m_gameScene.forwardMessage(msg);
@@ -286,13 +265,7 @@ bool CourseState::simulate(float dt)
         m_sharedMaterials.windBuffer.setData(windData);
     }
 
-    m_messageColour.w = 1.f;
-    m_messageColour.x = std::min(m_messageColour.x + dt, 1.f);
-    m_messageColour.y = std::min(m_messageColour.y + dt, 1.f);
-    m_messageColour.z = std::min(m_messageColour.z + dt, 1.f);
-
     m_gameScene.simulate(dt);
-
     updateSkyboxCamera(dt);
 
     return true;
@@ -691,7 +664,7 @@ void CourseState::createUI()
                     }
                 }
 
-                drawInfoBar(m_messageColour);
+                drawInfoBar(m_projectSettings.messageColour);
             }
         });
 

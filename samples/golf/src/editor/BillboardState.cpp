@@ -346,43 +346,11 @@ bool BillboardState::handleEvent(const cro::Event& evt)
 
 void BillboardState::handleMessage(const cro::Message& msg)
 {
-    switch (msg.id)
-    {
-    default: break;
-    case cro::Message::ConsoleMessage:
-    {
-        const auto& data = msg.getData<cro::Message::ConsoleEvent>();
-        if (data.type == cro::Message::ConsoleEvent::LinePrinted)
-        {
-            switch (data.level)
-            {
-            default:
-            case cro::Message::ConsoleEvent::Info:
-                m_messageColour = { 0.f,1.f,0.f,1.f };
-                break;
-            case cro::Message::ConsoleEvent::Warning:
-                m_messageColour = { 1.f,0.5f,0.f,1.f };
-                break;
-            case cro::Message::ConsoleEvent::Error:
-                m_messageColour = { 1.f,0.f,0.f,1.f };
-                break;
-            }
-        }
-    }
-    break;
-    }
-
     m_uiScene.forwardMessage(msg);
 }
 
 bool BillboardState::simulate(float dt)
 {
-    //TODO refactor this to stop duplication across so many states
-    m_messageColour.w = 1.f;
-    m_messageColour.x = std::min(m_messageColour.x + dt, 1.f);
-    m_messageColour.y = std::min(m_messageColour.y + dt, 1.f);
-    m_messageColour.z = std::min(m_messageColour.z + dt, 1.f);
-
     m_uiScene.simulate(dt);
     return false;
 }
@@ -504,7 +472,7 @@ void BillboardState::createUI()
     registerWindow([this]()
         {
             drawMenuBar();
-            drawInfoBar(m_messageColour);
+            drawInfoBar(m_projectSettings.messageColour);
             drawSidePanel();
         });
 }

@@ -75,11 +75,42 @@ void EditorApp::handleEvent(const cro::Event& evt)
 
 void EditorApp::handleMessage(const cro::Message& msg)
 {
+    switch (msg.id)
+    {
+    default: break;
+    case cro::Message::ConsoleMessage:
+    {
+        const auto& data = msg.getData<cro::Message::ConsoleEvent>();
+        if (data.type == cro::Message::ConsoleEvent::LinePrinted)
+        {
+            switch (data.level)
+            {
+            default:
+            case cro::Message::ConsoleEvent::Info:
+                m_projectSettings.messageColour = { 0.f,1.f,0.f,1.f };
+                break;
+            case cro::Message::ConsoleEvent::Warning:
+                m_projectSettings.messageColour = { 1.f,0.5f,0.f,1.f };
+                break;
+            case cro::Message::ConsoleEvent::Error:
+                m_projectSettings.messageColour = { 1.f,0.f,0.f,1.f };
+                break;
+            }
+        }
+    }
+    break;
+    }
+
     m_stateStack.handleMessage(msg);
 }
 
 void EditorApp::simulate(float dt)
 {
+    m_projectSettings.messageColour.w = 1.f;
+    m_projectSettings.messageColour.x = std::min(m_projectSettings.messageColour.x + dt, 1.f);
+    m_projectSettings.messageColour.y = std::min(m_projectSettings.messageColour.y + dt, 1.f);
+    m_projectSettings.messageColour.z = std::min(m_projectSettings.messageColour.z + dt, 1.f);
+
     m_stateStack.simulate(dt);
 }
 

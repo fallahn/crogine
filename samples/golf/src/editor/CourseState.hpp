@@ -77,9 +77,6 @@ private:
     TerrainProperties m_terrainProperties;
     cro::Entity m_terrainEntity;
 
-    //hmm seems a shame to have to maintain this outside
-    //of the gui parts :/
-    ImVec4 m_messageColour;
 
     void addSystems();
     void loadAssets();
