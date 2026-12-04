@@ -29,13 +29,13 @@ source distribution.
 
 #pragma once
 
-#include "gltf/tiny_gltf.h"
 #include "ResourceIDs.hpp"
 #include "StateIDs.hpp"
 #include "MaterialDefinition.hpp"
 #include "MaskEditor.hpp"
 #include "EditorWindow.hpp"
 #include "ArcBallCamera.hpp"
+#include "gltf/GltfImport.hpp"
 
 #include <crogine/core/State.hpp>
 #include <crogine/core/ConfigFile.hpp>
@@ -53,8 +53,6 @@ source distribution.
 #include <map>
 #include <memory>
 #include <optional>
-
-namespace tf = tinygltf;
 
 struct CMFHeader final
 {
@@ -236,13 +234,9 @@ private:
 
     //--------gltf/gltf.cpp--------//
     bool m_browseGLTF;
-    std::unique_ptr<tf::TinyGLTF> m_GLTFLoader;
-    tf::Model m_GLTFScene;
     void showGLTFBrowser();
-    void parseGLTFNode(std::int32_t, bool importAnims);
-    void parseGLTFAnimations(std::int32_t);
-    void parseGLTFSkin(std::int32_t, cro::Skeleton&);
-    bool importGLTF(std::int32_t, bool);
+
+    GltfImport m_gltfImport;
     //----------------------------//
 
     void loadPrefs();

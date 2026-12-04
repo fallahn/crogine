@@ -302,6 +302,7 @@
     <ClCompile Include="src\FileHistory.cpp" />
     <ClCompile Include="src\FpsCameraSystem.cpp" />
     <ClCompile Include="src\gltf\gltf.cpp" />
+    <ClCompile Include="src\gltf\GltfImport.cpp" />
     <ClCompile Include="src\LayoutState.cpp" />
     <ClCompile Include="src\LayoutStateUI.cpp" />
     <ClCompile Include="src\LoadingScreen.cpp" />
@@ -331,6 +332,7 @@
     <ClInclude Include="src\ErrorCheck.hpp" />
     <ClInclude Include="src\FileHistory.hpp" />
     <ClInclude Include="src\FpsCameraSystem.hpp" />
+    <ClInclude Include="src\gltf\GltfImport.hpp" />
     <ClInclude Include="src\gltf\json.hpp" />
     <ClInclude Include="src\gltf\stb_image.h" />
     <ClInclude Include="src\gltf\stb_image_write.h" />

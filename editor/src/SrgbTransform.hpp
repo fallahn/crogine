@@ -25,14 +25,14 @@
 
 #include <cstdint>
 
-namespace srgb
-{
-    float srgbToLinear(float x);
-    double srgbToLinear(double x);
-
-    float linearToSrgb(float x);
-    double linearToSrgb(double x);
-
-    std::uint8_t linearToSrgb8bit(float x);
-    std::uint8_t linearToSrgb8bit(double x);
-}
+//namespace srgb
+//{
+//    float srgbToLinear(float x);
+//    double srgbToLinear(double x);
+//
+//    float linearToSrgb(float x);
+//    double linearToSrgb(double x);
+//
+//    std::uint8_t linearToSrgb8bit(float x);
+//    std::uint8_t linearToSrgb8bit(double x);
+//}

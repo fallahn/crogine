@@ -635,9 +635,9 @@ void ModelState::importModel(const std::filesystem::path& path)
             std::string warning;
             std::string error;
 
-            m_GLTFLoader = std::make_unique<tf::TinyGLTF>();
-            m_GLTFScene = {};
-            m_browseGLTF = m_GLTFLoader->LoadBinaryFromFile(&m_GLTFScene, &error, &warning, U8PATH_CAST(path));
+            m_gltfImport.m_GLTFLoader = std::make_unique<tf::TinyGLTF>();
+            m_gltfImport.m_GLTFScene = {};
+            m_browseGLTF = m_gltfImport.m_GLTFLoader->LoadBinaryFromFile(&m_gltfImport.m_GLTFScene, &error, &warning, U8PATH_CAST(path));
 
             if (!warning.empty())
             {
