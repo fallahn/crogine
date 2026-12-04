@@ -2875,7 +2875,7 @@ void OptionsStateV2::createDisplayItems()
                 auto& window = cro::App::getWindow();
                 if (window.isFullscreen())
                 {
-                    window.setFullScreen(false);
+                    window.setFullscreen(false);
 
                     if (window.getExclusiveFullscreen())
                     {
@@ -2885,7 +2885,7 @@ void OptionsStateV2::createDisplayItems()
                         entity.getComponent<cro::Callback>().function =
                             [this](cro::Entity e, float)
                             {
-                                cro::App::getWindow().setFullScreen(true);
+                                cro::App::getWindow().setFullscreen(true);
                                 e.getComponent<cro::Callback>().active = false;
                                 m_scene.destroyEntity(e);
                             };
@@ -2972,7 +2972,7 @@ void OptionsStateV2::createDisplayItems()
     cro::Util::String::wordWrap(item->description, WordWrapSmall);
     item->activated = [&](Menu::Item& i)
         {
-            cro::App::getWindow().setFullScreen(i.selectedIndex == 1);
+            cro::App::getWindow().setFullscreen(i.selectedIndex == 1);
         };
     item->labels = { "No", "Yes" };
     item->selectedIndex = cro::App::getWindow().isFullscreen() ? 1 : 0;
@@ -2991,7 +2991,7 @@ void OptionsStateV2::createDisplayItems()
             {
                 //apply the setting
                 //cro::App::getWindow().setFullScreen(false);
-                cro::App::getWindow().setFullScreen(true);
+                cro::App::getWindow().setFullscreen(true);
             }
         };
     item->labels = { "Borderless Window", "Exclusive Mode" };

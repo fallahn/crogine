@@ -47,7 +47,8 @@ namespace
 }
 
 EditorApp::EditorApp()
-    : m_stateStack({*this, getWindow()})
+    : cro::App  (SDL_WINDOW_RESIZABLE),
+    m_stateStack({*this, getWindow()})
 {
     setApplicationStrings("Trederia", "golf_editor");
 }

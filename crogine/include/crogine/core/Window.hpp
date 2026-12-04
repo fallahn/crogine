@@ -162,14 +162,17 @@ namespace cro
         void setSize(glm::uvec2);
 
         /*!
-        \brief Attempts to toggle full screen mode
+        \brief Attempts to toggle full screen mode.
+        Note that if the window was created withe RESIZABLE flags that this
+        will toggle the window into maximised stae instead
         */
-        void setFullScreen(bool);
+        void setFullscreen(bool);
 
         /*!
-        \brief returns true if window is currently full screen
+        \brief returns true if window is currently full screen (or maximised
+        if the RESIZABLE flags were set on creation)
         */
-        bool isFullscreen() const { return m_fullscreen; }
+        bool isFullscreen() const;
 
         /*!
         \brief Sets the full screen mode
@@ -318,10 +321,10 @@ namespace cro
     private:
 
         SDL_Window* m_window;
+        mutable GPUVendor m_gpuVendor;
         SDL_DisplayID m_displayID; //used to track if the window is moved on to a different display.
         SDL_GLContext m_threadContext; //TODO this should probably be removed
         SDL_GLContext m_mainContext;
-        mutable GPUVendor m_gpuVendor;
 
         std::unique_ptr<LoadingScreen> m_loadingScreen;
 
@@ -331,10 +334,11 @@ namespace cro
         bool m_exclusiveFullScreen;
         bool m_multisamplingEnabled;
 
-        glm::uvec2 m_windowedSize; //restore to this if toggling full screen
 
         const Cursor* m_cursor;
         friend class Cursor;
+
+        glm::uvec2 m_windowedSize; //restore to this if toggling full screen
 
         //not actually const but called from
         //const getter if resolutions are empty

@@ -794,7 +794,7 @@ bool GolfGame::initialise()
 #ifndef __linux__
         if (safeMode && !Social::isSteamdeck())
         {
-            cro::App::getWindow().setFullScreen(false);
+            cro::App::getWindow().setFullscreen(false);
             cro::App::getWindow().setSize({ 800u, 600u });
 
             std::stringstream msg;

@@ -421,7 +421,7 @@ void App::run(bool resetSettings)
         m_window.setIcon(defaultIcon);
         m_window.setWindowedSize(settings.windowedSize);
         m_window.setExclusiveFullscreen(settings.exclusive);
-        m_window.setFullScreen(settings.fullscreen);
+        m_window.setFullscreen(settings.fullscreen);
         m_window.setVsyncEnabled(settings.vsync);
         m_window.setBorderVisible(settings.border);
         m_window.setMultisamplingEnabled(settings.useMultisampling);
@@ -835,7 +835,7 @@ void App::handleEvents()
         {
             auto fs = m_window.isFullscreen();
             fs = !fs;
-            m_window.setFullScreen(fs);
+            m_window.setFullscreen(fs);
 
             //hack to hide console if it's open as the full screen
             //checkbox won't be updated

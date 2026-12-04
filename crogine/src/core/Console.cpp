@@ -475,7 +475,7 @@ void Console::draw()
                         //apply settings
                         if (fullScreen != App::getWindow().isFullscreen())
                         {
-                            App::getWindow().setFullScreen(fullScreen);
+                            App::getWindow().setFullscreen(fullScreen);
                         }
                         else
                         {

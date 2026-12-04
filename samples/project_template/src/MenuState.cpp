@@ -1,6 +1,6 @@
 /*-----------------------------------------------------------------------
 
-Matt Marchant 2020
+Matt Marchant 2020 - 2026
 http://trederia.blogspot.com
 
 crogine application - Zlib license.
@@ -68,7 +68,7 @@ MenuState::MenuState(cro::StateStack& stack, cro::State::Context context)
 //public
 bool MenuState::handleEvent(const cro::Event& evt)
 {
-    if(cro::ui::wantsMouse() || cro::ui::wantsKeyboard())
+    if (ImGui::GetIO().WantCaptureKeyboard || ImGui::GetIO().WantCaptureMouse)
     {
         return true;
     }

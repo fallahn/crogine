@@ -605,9 +605,26 @@ bool FileSystem::showMessageBox(const std::string& title, const std::string& mes
         break;
     }
 
+    //hmm horrible hack to stop the message box getting
+    //stuck behind the window while the message is open
+    //TODO preseumably this should actually pump the
+    //message queue like the other dialogues but the box
+    //isn't async...
+    bool restoreWindow = false;
+    if (App::getWindow().isFullscreen())
+    {
+        SDL_SetWindowFullscreen(App::getWindow(), false);
+        SDL_GL_SwapWindow(App::getWindow());
+        restoreWindow = true;
+    }
+
     std::int32_t resultID = -1;
     if (SDL_ShowMessageBox(&data, &resultID))
     {
+        if (restoreWindow)
+        {
+            SDL_SetWindowFullscreen(App::getWindow(), true);
+        }
         return resultID == 0;
     }
 

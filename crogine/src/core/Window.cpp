@@ -57,15 +57,15 @@ namespace
 
 Window::Window()
     : m_window              (nullptr),
+    m_gpuVendor             (GPUVendor::Unknown),
     m_displayID             (0),
     m_threadContext         (nullptr),
     m_mainContext           (nullptr),
-    m_gpuVendor             (GPUVendor::Unknown),
     m_fullscreen            (false),
     m_exclusiveFullScreen   (false),
     m_multisamplingEnabled  (false),
-    m_windowedSize          (800, 600),
-    m_cursor                (nullptr)
+    m_cursor                (nullptr),
+    m_windowedSize          (800, 600)
 {
 
 }
@@ -336,7 +336,7 @@ void Window::setSize(glm::uvec2 size)
     //apply the new size if we're exclusive fs
     if (m_fullscreen && m_exclusiveFullScreen)
     {
-        setFullScreen(true);
+        setFullscreen(true);
     }
 
 
@@ -348,8 +348,21 @@ void Window::setSize(glm::uvec2 size)
     m_fullscreen = false;
 }
 
-void Window::setFullScreen(bool fullscreen)
+void Window::setFullscreen(bool fullscreen)
 {
+    if (SDL_GetWindowFlags(m_window) & SDL_WINDOW_RESIZABLE)
+    {
+        if (fullscreen)
+        {
+            SDL_MaximizeWindow(m_window);
+        }
+        else
+        {
+            SDL_RestoreWindow(m_window);
+        }
+        return;
+    }
+
     if (fullscreen)
     {
 #ifndef __APPLE__
@@ -415,6 +428,16 @@ void Window::setFullScreen(bool fullscreen)
 
     setViewport(getDefaultViewport());
     setView(FloatRect(getViewport()));
+}
+
+bool Window::isFullscreen() const
+{
+    if (SDL_GetWindowFlags(m_window) & SDL_WINDOW_RESIZABLE)
+    {
+        return (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MAXIMIZED);
+    }
+
+    return m_fullscreen;;
 }
 
 void Window::setExclusiveFullscreen(bool exclusive)
