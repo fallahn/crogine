@@ -738,7 +738,7 @@ void BushState::drawImportModal(bool* visible)
         if (nodes.empty())
         {
             ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.f , 0.f, 1.f });
-            ImGui::Text("No objects were founf in the *.glb file");
+            ImGui::Text("No objects were found in the *.glb file");
             ImGui::PopStyleColor();
         }
         else

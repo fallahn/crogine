@@ -779,20 +779,32 @@ bool GltfImport::parseGLTFNode(std::int32_t nodeIndex, bool loadAnims, GltfImpor
                 {
                     //blender converts colour to sRGB space
                     //and we mostly want linear (at least, I do :) )
-                    auto index = i * size;
+                    const auto index = i * size;
                     if (m_convertVertexColourspace)
                     {
-                        vertices.push_back(srgb::linearToSrgb(data[index]));
-                        vertices.push_back(srgb::linearToSrgb(data[index + 1]));
-                        vertices.push_back(srgb::linearToSrgb(data[index + 2]));
-                        vertices.push_back(srgb::linearToSrgb(data[index + 3]));
+                        //the model binary expects 4 colour channels,
+                        //but the gltf may have fewer
+                        for (auto k = 0u; k < size; ++k)
+                        {
+                            vertices.push_back(srgb::linearToSrgb(data[index + k]));
+                        }
+
+                        for (auto k = 0u; k < 4 - size; ++k)
+                        {
+                            vertices.push_back(1.f);
+                        }
                     }
                     else
                     {
-                        vertices.push_back(data[index]);
-                        vertices.push_back(data[index + 1]);
-                        vertices.push_back(data[index + 2]);
-                        vertices.push_back(data[index + 3]);
+                        for (auto k = 0u; k < size; ++k)
+                        {
+                            vertices.push_back(data[index + k]);
+                        }
+
+                        for (auto k = 0u; k < 4 - size; ++k)
+                        {
+                            vertices.push_back(1.f);
+                        }
                     }
                 }
                 else
