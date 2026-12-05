@@ -278,7 +278,59 @@ namespace cro::Detail::ModelBinary
         }
     };
 
-    CRO_EXPORT_API bool write(cro::Entity, const std::filesystem::path&, bool includeSkeleton = true);
+
+    /*!
+    \brief Extracts all model data from an antity with a Model component and writes it to a model binary
+    \param entity The source entity from which data is read
+    \param path The destination path to the output file
+    \param includeSkeleton If true also write the model's skeletal data to the destination file
+    */
+    CRO_EXPORT_API bool write(cro::Entity entity, const std::filesystem::path&, bool includeSkeleton = true);
+
+
+    //TODO this is pretty general purpose so probably would be useful
+    //moved to a different header
+
+    template <typename T>
+    struct VectorRange final
+    {
+        VectorRange() = default;
+        VectorRange(const std::vector<T>& src)
+            : data(src.data()), size(src.size()) {}
+
+        VectorRange& operator = (const std::vector<T>& src)
+        {
+            data = src.data();
+            size = src.size();
+            return *this;
+        }
+
+        const T* data = nullptr;
+        std::size_t size = 0;
+    };
+
+    struct CRO_EXPORT_API BinaryDataCollection final
+    {
+        std::filesystem::path path;
+        const HeaderV2* header = nullptr;
+        const MeshHeader* meshHeader = nullptr;
+        VectorRange<std::uint32_t> indexSizes;
+        VectorRange<float> vertexData;
+        VectorRange<std::uint32_t> indexData;
+
+        const SkeletonHeaderV2* skeletonHeader = nullptr;
+        VectorRange<Joint> frames;
+        VectorRange<SerialAnimation> animations;
+        VectorRange<SerialNotification> notifications;
+        VectorRange<SerialAttachment> attachments;
+        VectorRange<float> inverseBindPose;
+    };
+
+    /*!
+    \brief Writes the given CPU-side data directly to a model binary file
+    */
+    CRO_EXPORT_API bool write(const BinaryDataCollection& data);
+
 
     /*!
     \brief Reads vertex positions and index arrays from a binary file at the given path

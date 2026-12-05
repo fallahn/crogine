@@ -2938,7 +2938,7 @@ void GolfGame::createHowTo()
                             }
 #endif
 #endif
-                            ImGui::TextWrapped(reinterpret_cast<const char*>(item.string.data()));
+                            ImGui::TextWrapped("%s", reinterpret_cast<const char*>(item.string.data()));
                         }
                             break;
                         case pg::Item::Image:

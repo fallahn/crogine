@@ -32,7 +32,6 @@ source distribution.
 #include "../golf/MoonPhase.hpp"
 #include "../golf/PoissonDisk.hpp"
 #include "../golf/SharedStateData.hpp"
-#include "../golf/TimeOfDay.hpp"
 
 #include <crogine/detail/IOStream.hpp>
 
@@ -340,8 +339,7 @@ void CourseState::loadAssets()
 
     std::string earthDefs = "#define DIRECTION vec3(" + std::to_string(-lightDir.x) + "," + std::to_string(-lightDir.y) + "," + std::to_string(-lightDir.z) + ")\n";
 
-    TimeOfDay tod;
-    const auto latitude = -tod.getLatLon().x - 90.f;
+    const auto latitude = 50.f;
     const glm::vec2 rot = glm::vec2(std::sin(latitude * cro::Util::Const::degToRad), std::cos(latitude * cro::Util::Const::degToRad));
 
     earthDefs += "#define ROTATION mat2(vec2(" + std::to_string(rot.y) + "," + std::to_string(-rot.x) + "), vec2(" + std::to_string(rot.x) + "," + std::to_string(rot.y) + "))\n";
@@ -913,7 +911,7 @@ std::array<std::filesystem::path, 14u> CourseState::getProjectDirectories(const 
         std::filesystem::path("golf/skyboxes"),
         std::filesystem::path("golf/sound") / id,
         std::filesystem::path("golf/sprites"),
-        std::filesystem::path("golf/treesets")
+        std::filesystem::path("golf/treesets") / id
     };
 }
 

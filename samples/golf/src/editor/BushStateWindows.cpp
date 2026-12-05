@@ -30,6 +30,7 @@ source distribution.
 #include "BushState.hpp"
 #include "BushStateConsts.hpp"
 #include "EditorUtils.hpp"
+#include "SharedMaterialData.hpp"
 
 #include <crogine/ecs/components/Camera.hpp>
 #include <crogine/ecs/systems/ModelRenderer.hpp>
@@ -743,12 +744,98 @@ void BushState::drawImportModal(bool* visible)
         }
         else
         {
-            //TODO assert we have UV coords and colour channel for wind on import
-            //TODO asset no more than 2 submeshes
-            for (const auto& node : nodes)
+            ImGui::BeginChild("##import", { 0.f, DisplaySize.y / 2.f }, ImGuiChildFlags_Borders);
+            static std::int32_t selected = 0;
+            //ugh because this is static we need to ensure it's always
+            //up to date for any given node array size...
+            selected = std::min(selected, static_cast<std::int32_t>(nodes.size()));
+
+            for (auto i = 0u; i < nodes.size(); ++i)
             {
-                ImGui::Text("%s", node.name.c_str());
+                const auto& node = nodes[i];
+                //if (node.mesh != -1)
+                {
+                    ImGui::RadioButton(node.name.c_str(), &selected, static_cast<std::int32_t>(i));
+                }
             }
+            ImGui::EndChild();
+
+            ImGui::NewLine();
+            ImGui::Text("Destination:");
+            static std::int32_t destIdx = 0;
+            static const std::array<std::string, 4u> Labels =
+            {
+                "Slot 1",
+                "Slot 2",
+                "Slot 3",
+                "Slot 4",
+            };
+            static bool fileExists = false;
+            if (ImGui::BeginCombo("##output_slot", Labels[destIdx].c_str()))
+            {
+                for (auto i = 0; i < 4; ++i)
+                {
+                    if (ImGui::Selectable(Labels[i].c_str(), i == destIdx))
+                    {
+                        destIdx = i;
+                        fileExists = cro::FileSystem::fileExists(m_projectSettings.workingDirectory / "golf/treesets" / m_projectSettings.id / (std::to_string(i) + ".cmt"));
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            helpMarker("Treesets have up to 4 models - though not necessarily trees (they could be rocks for example). Select which ID this model should be imported to.");
+
+            if (fileExists)
+            {
+                ImGui::SameLine();
+                ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.f, 0.f, 1.f });
+                ImGui::Text("!! File Exists !!");
+                ImGui::PopStyleColor();
+            }
+
+            static bool convertColour = true;
+            if (ImGui::Checkbox("Convert from sRGB", &convertColour))
+            {
+                m_gltfImporter.setConvertColourspace(convertColour);
+            }
+            helpMarker("Models exported from Blender will have colours converted to sRGB space. This option will convert the values back to linear space (which we want). Check your modelling software's export options to see if this needs to be applied");
+
+            ImGui::NewLine();
+            if (ImGui::Button("Import##tree"))
+            {
+                bool doExport = true;
+                if (fileExists)
+                {
+                    doExport = cro::FileSystem::showMessageBox("Confirm", "A model at this index already exists, overwrite?", cro::FileSystem::ButtonType::YesNo);
+                }
+
+
+                if (doExport)
+                {
+                    static constexpr std::uint16_t neededFlags = cro::VertexProperty::UV0 | cro::VertexProperty::Colour;
+
+                    cro::GltfImport::ImportResult output;
+                    const auto result = m_gltfImporter.parseGLTFNode(selected, false, output);
+
+                    if (result)
+                    {
+                        if ((output.attributeFlags & neededFlags) != neededFlags)
+                        {
+                            cro::FileSystem::showMessageBox("Error", "Model is missing UV or vertex colour information.\nIf this model doesn't move in the wind it should\nstill have colour values, set to black (zero)");
+                        }
+                        else if (output.indices.size() > 2)
+                        {
+                            cro::FileSystem::showMessageBox("Error", "Model should have no more than 2 sub-meshes.");
+                        }
+                        else
+                        {
+                            exportModel(destIdx, output);
+                            fileExists = true;
+                        }
+                    }
+                }
+            }
+            ImGui::SameLine();
         }
         
 

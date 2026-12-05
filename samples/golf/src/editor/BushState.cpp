@@ -687,6 +687,11 @@ void BushState::drawUI()
     //drawViewMainpulator();
 }
 
+void BushState::exportModel(std::int32_t targetSlot, const cro::GltfImport::ImportResult& modelData)
+{
+
+}
+
 void BushState::loadModel(const std::filesystem::path& path)
 {
     if (m_models[0].isValid())

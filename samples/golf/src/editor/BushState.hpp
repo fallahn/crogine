@@ -218,6 +218,7 @@ private:
     void registerWindows();
     void drawUI();
 
+    void exportModel(std::int32_t targetSlot, const cro::GltfImport::ImportResult& modelData);
     void loadModel(const std::filesystem::path&);
     void loadPreset(const std::filesystem::path&);
     void savePreset(const std::filesystem::path&);

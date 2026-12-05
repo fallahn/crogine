@@ -143,12 +143,10 @@ namespace cro
         /*!
         \brief Tells the importer to convert any data on the model's vertex colour channel
         from sRGB to linear.
-        \param convert Set this to true to convert when parsing, else set it to false.
-        For example older versions of Blender < 3.2 or so automatically encode vertex colour
+        \param convert Set this to true to convert when parsing, else set it to false. Default true.
+        For example Blender will automatically encode vertex colour
         data as sRGB. If this channel is being use to store linear values for other data then
         this should be set to true before calling parseGLTFNode();
-        NOTE later versions of Blender export linear values by default, in which case this
-        so be set to false! Default value is true, though may change in the future...
         */
         void setConvertColourspace(bool convert) { m_convertVertexColourspace = convert; }
 

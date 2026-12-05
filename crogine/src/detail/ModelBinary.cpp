@@ -312,49 +312,71 @@ bool cro::Detail::ModelBinary::write(cro::Entity entity, const std::filesystem::
     //have been processed
     if (retVal)
     {
-        //open the file
-        IOStream file;
-        file.open(path, "wb");
+        BinaryDataCollection data;
+        data.path = path;
+        data.header = &header;
+        data.meshHeader = &meshHeader;
+        data.indexSizes = outIndexSizes;
+        data.vertexData = outVertexData;
+        data.indexData = outIndexData;
 
-        if (!file)
+        if (header.skeletonOffset)
         {
-            LogE << "Failed opening " << path << " for writing" << std::endl;
+            data.skeletonHeader = &skelHeader;
+            data.frames = entity.getComponent<cro::Skeleton>().getFrames();
+            data.animations = outAnimations;
+            data.notifications = outNotifications;
+            data.attachments = outAttachments;
+            data.inverseBindPose = outInverseBindPose;
         }
-        else
-        {
-            //write the header
-            SDL_WriteIO(file.filePtr(), &header, sizeof(header));
-
-            if (header.meshOffset)
-            {
-                //write mesh data
-                SDL_WriteIO(file.filePtr(), &meshHeader, sizeof(meshHeader));
-                SDL_WriteIO(file.filePtr(), outIndexSizes.data(), sizeof(std::uint32_t) * outIndexSizes.size());
-                SDL_WriteIO(file.filePtr(), outVertexData.data(), sizeof(float) * outVertexData.size());
-                SDL_WriteIO(file.filePtr(), outIndexData.data(), sizeof(std::uint32_t) * outIndexData.size());
-            }
-
-            if (header.skeletonOffset)
-            {
-                const auto& frames = entity.getComponent<cro::Skeleton>().getFrames();
-
-                //write skel data
-                SDL_WriteIO(file.filePtr(), &skelHeader, sizeof(skelHeader));
-                SDL_WriteIO(file.filePtr(), frames.data(), sizeof(Joint) * frames.size());
-                SDL_WriteIO(file.filePtr(), outAnimations.data(), sizeof(SerialAnimation) * outAnimations.size());
-                SDL_WriteIO(file.filePtr(), outNotifications.data(), sizeof(SerialNotification) * outNotifications.size());
-                SDL_WriteIO(file.filePtr(), outAttachments.data(), sizeof(SerialAttachment) * outAttachments.size());
-                SDL_WriteIO(file.filePtr(), outInverseBindPose.data(), sizeof(float) * outInverseBindPose.size());
-            }
-
-            /*if (SDL_CloseIO(file))
-            {
-                LogE << "SDL: Failed writing model binary - " << SDL_GetError() << std::endl;
-            }*/
-        }
+        write(data);
     }
 
     return retVal;
+}
+
+bool cro::Detail::ModelBinary::write(const BinaryDataCollection& data)
+{
+    //open the file
+    IOStream file;
+    file.open(data.path, "wb");
+
+    if (!file)
+    {
+        LogE << "Failed opening " << data.path << " for writing" << std::endl;
+        return false;
+    }
+    else
+    {
+        //write the header
+        SDL_WriteIO(file.filePtr(), data.header, sizeof(HeaderV2));
+
+        if (data.header->meshOffset)
+        {
+            //write mesh data
+            SDL_WriteIO(file.filePtr(), data.meshHeader, sizeof(MeshHeader));
+            SDL_WriteIO(file.filePtr(), data.indexSizes.data, sizeof(std::uint32_t) * data.indexSizes.size);
+            SDL_WriteIO(file.filePtr(), data.vertexData.data, sizeof(float) * data.vertexData.size);
+            SDL_WriteIO(file.filePtr(), data.indexData.data, sizeof(std::uint32_t) * data.indexData.size);
+        }
+
+        if (data.header->skeletonOffset)
+        {
+            //write skel data
+            SDL_WriteIO(file.filePtr(), data.skeletonHeader, sizeof(SkeletonHeaderV2));
+            if (data.frames.size)        SDL_WriteIO(file.filePtr(), data.frames.data, sizeof(Joint) * data.frames.size);
+            if (data.animations.size)    SDL_WriteIO(file.filePtr(), data.animations.data, sizeof(SerialAnimation) * data.animations.size);
+            if (data.notifications.size) SDL_WriteIO(file.filePtr(), data.notifications.data, sizeof(SerialNotification) * data.notifications.size);
+            if (data.attachments.size)   SDL_WriteIO(file.filePtr(), data.attachments.data, sizeof(SerialAttachment) * data.attachments.size);
+            SDL_WriteIO(file.filePtr(), data.inverseBindPose.data, sizeof(float) * data.inverseBindPose.size);
+        }
+
+        /*if (SDL_CloseIO(file))
+        {
+            LogE << "SDL: Failed writing model binary - " << SDL_GetError() << std::endl;
+        }*/
+    }
+    return true;
 }
 
 cro::Mesh::Data cro::Detail::ModelBinary::read(const std::filesystem::path& binPath, std::vector<float>& dstVert, std::vector<std::vector<std::uint32_t>>& dstIdx)
