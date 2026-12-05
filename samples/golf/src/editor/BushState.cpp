@@ -50,6 +50,7 @@ source distribution.
 #include <crogine/util/Constants.hpp>
 
 #include <crogine/detail/OpenGL.hpp>
+#include <crogine/detail/ModelBinary.hpp>
 #include <crogine/detail/glm/gtc/matrix_transform.hpp>
 
 #include <Social.hpp>
@@ -689,7 +690,62 @@ void BushState::drawUI()
 
 void BushState::exportModel(std::int32_t targetSlot, const cro::GltfImport::ImportResult& modelData)
 {
+    cro::Detail::ModelBinary::HeaderV2 header;
+    header.meshOffset = sizeof(header); //hmm this seems like it ought to be a constant value...
+    header.primitiveType = modelData.primitiveType;
 
+    std::vector<std::uint32_t> indexSizes;
+    std::vector<std::uint32_t> indexData;
+    for (const auto& i : modelData.indices)
+    {
+        indexSizes.push_back(static_cast<std::uint32_t>(i.size()));
+        indexData.insert(indexData.end(), i.begin(), i.end());
+    }
+
+
+    cro::Detail::ModelBinary::MeshHeader meshHeader;
+    meshHeader.flags = modelData.attributeFlags;
+    meshHeader.indexArrayCount = static_cast<std::uint16_t>(indexSizes.size());
+    meshHeader.indexArrayOffset = header.meshOffset
+        + static_cast<std::uint32_t>(sizeof(meshHeader)
+            + (indexSizes.size() * sizeof(std::uint32_t))
+            + (modelData.vertexData.size() * sizeof(float)));
+
+    cro::Detail::ModelBinary::BinaryDataCollection data;
+    data.header = &header;
+    data.meshHeader = &meshHeader;
+    data.vertexData = modelData.vertexData;
+    data.indexData = indexData;
+    data.indexSizes = indexSizes;
+
+    const auto targetStr = std::to_string(targetSlot);
+    auto path = m_projectSettings.workingDirectory / "golf/treesets" / m_projectSettings.id / (targetStr + ".cmb");
+    if (cro::Detail::ModelBinary::write(path, data))
+    {
+
+        //TODO how to handle textures?
+
+        cro::ConfigFile cfg("model");
+        cfg.setId(targetStr);
+        cfg.addProperty("mesh").setValue(path.filename());
+        cfg.addProperty("cast_shadows").setValue(true);
+
+        for (auto i = 0u; i < indexSizes.size(); ++i)
+        {
+            auto* obj = cfg.addObject("material");
+            obj->setId("Unlit");
+            obj->addProperty("name").setValue("Untitled");
+            obj->addProperty("colour").setValue(glm::vec4(1.f));
+            obj->addProperty("depth_test").setValue(true);
+            obj->addProperty("vertex_coloured").setValue(false);
+            obj->addProperty("blendmode").setValue("none");
+        }
+
+        path.replace_extension("cmt");
+        cfg.saveToFile(path);
+
+        loadModel(path);
+    }
 }
 
 void BushState::loadModel(const std::filesystem::path& path)
@@ -756,6 +812,8 @@ void BushState::loadModel(const std::filesystem::path& path)
                 m_materials[j].materials[0] = mat;
                 m_materials[j].materials[1] = m_resources.materials.get(m_bushMaterial);
                 m_materials[j].materials[1].doubleSided = true;
+
+                m_materials[j].activeMaterial = std::min(j, 1u);
             }
 
             m_models[i] = entity;
@@ -768,6 +826,11 @@ void BushState::loadModel(const std::filesystem::path& path)
         m_treeset.modelPath = cro::FileSystem::getFileName(path);
 
         m_billboardCamera.getComponent<cro::Transform>().setPosition({ radius, 0.f, 9.f });
+
+        for (auto i = 0u; i < m_materials.size(); ++i)
+        {
+            applyMaterial(i);
+        }
     }
     else
     {
@@ -993,6 +1056,16 @@ void BushState::savePreset(const std::filesystem::path& path)
     if (cfg.saveToFile(path))
     {
         m_lastTreeset = path;
+    }
+}
+
+void BushState::applyMaterial(std::uint32_t idx)
+{
+    for (auto j = 1u; j < m_models.size(); ++j)
+    {
+        m_models[j].getComponent<cro::Model>().setMaterial(idx, m_materials[idx].materials[m_materials[idx].activeMaterial]);
+        m_models[j].getComponent<cro::Model>().getMeshData().indexData[idx].primitiveType =
+            m_materials[idx].activeMaterial ? GL_POINTS : GL_TRIANGLES;
     }
 }
 

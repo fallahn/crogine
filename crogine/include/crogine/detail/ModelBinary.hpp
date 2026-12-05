@@ -311,7 +311,6 @@ namespace cro::Detail::ModelBinary
 
     struct CRO_EXPORT_API BinaryDataCollection final
     {
-        std::filesystem::path path;
         const HeaderV2* header = nullptr;
         const MeshHeader* meshHeader = nullptr;
         VectorRange<std::uint32_t> indexSizes;
@@ -329,7 +328,7 @@ namespace cro::Detail::ModelBinary
     /*!
     \brief Writes the given CPU-side data directly to a model binary file
     */
-    CRO_EXPORT_API bool write(const BinaryDataCollection& data);
+    CRO_EXPORT_API bool write(const std::filesystem::path& path, const BinaryDataCollection& data);
 
 
     /*!

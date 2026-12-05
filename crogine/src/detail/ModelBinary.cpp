@@ -313,7 +313,6 @@ bool cro::Detail::ModelBinary::write(cro::Entity entity, const std::filesystem::
     if (retVal)
     {
         BinaryDataCollection data;
-        data.path = path;
         data.header = &header;
         data.meshHeader = &meshHeader;
         data.indexSizes = outIndexSizes;
@@ -329,21 +328,21 @@ bool cro::Detail::ModelBinary::write(cro::Entity entity, const std::filesystem::
             data.attachments = outAttachments;
             data.inverseBindPose = outInverseBindPose;
         }
-        write(data);
+        write(path, data);
     }
 
     return retVal;
 }
 
-bool cro::Detail::ModelBinary::write(const BinaryDataCollection& data)
+bool cro::Detail::ModelBinary::write(const std::filesystem::path& path, const BinaryDataCollection& data)
 {
     //open the file
     IOStream file;
-    file.open(data.path, "wb");
+    file.open(path, "wb");
 
     if (!file)
     {
-        LogE << "Failed opening " << data.path << " for writing" << std::endl;
+        LogE << "Failed opening " << path << " for writing" << std::endl;
         return false;
     }
     else

@@ -231,29 +231,35 @@ void BushState::drawProperties(bool*)
             }
             ImGui::NewLine();
             ImGui::NewLine();
-            if (ImGui::Button("Load Texture"))
+            if (ImGui::Button("Load Leaf Texture"))
             {
                 showTextureOpenDialogue();
             }
             ImGui::SameLine();
             ImGui::Image(*m_leafTexture, { 32.f, 32.f }, { 0.f, 0.f }, { 1.f, 1.f });
+            helpMarker("Choose a texture to use for the leaves. Should be greyscale, square and no more than 128px (64px or less is ideal)");
 
             ImGui::NewLine();
             ImGui::SeparatorText("Materials");
+            static const std::array<std::string, 2u> Labels = { "Branch", "Leaf" };
             for (i = 0u; i < m_materials.size(); ++i)
             {
-                auto label = "Material##" + std::to_string(i);
-                if (ImGui::InputInt(label.c_str(), &m_materials[i].activeMaterial))
+                const auto label = "Slot " + std::to_string(i+1);
+                if (ImGui::BeginCombo(label.c_str(), Labels[m_materials[i].activeMaterial].c_str()))
                 {
-                    m_materials[i].activeMaterial = std::min(1, std::max(0, m_materials[i].activeMaterial));
-
-                    for (auto j = 1u; j < m_models.size(); ++j)
+                    for (auto j = 0u; j < Labels.size(); ++j)
                     {
-                        m_models[j].getComponent<cro::Model>().setMaterial(i, m_materials[i].materials[m_materials[i].activeMaterial]);
-                        m_models[j].getComponent<cro::Model>().getMeshData().indexData[i].primitiveType =
-                            m_materials[i].activeMaterial ? GL_POINTS : GL_TRIANGLES;
+                        if (ImGui::Selectable(Labels[j].c_str(), j == m_materials[i].activeMaterial))
+                        {
+                            m_materials[i].activeMaterial = j;
+                            applyMaterial(i);
+                        }
                     }
+
+                    ImGui::EndCombo();
                 }
+
+                helpMarker("Choose a material for this sub-mesh");
             }
 
 
@@ -282,13 +288,13 @@ void BushState::drawProperties(bool*)
                 m_models[1].getComponent<cro::Model>().setHidden(showInstanced);
                 m_models[2].getComponent<cro::Model>().setHidden(!showInstanced);
             }
+#ifdef ENABLE_COLLISION
             if (showInstanced)
             {
                 ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.f, 0.f, 1.f });
                 ImGui::TextWrapped("%s", "Collision object preview is not available in instanced view.");
                 ImGui::PopStyleColor();
             }
-#ifdef ENABLE_COLLISION
             drawCollisionPanel();            
 #endif
         }
@@ -831,6 +837,11 @@ void BushState::drawImportModal(bool* visible)
                         {
                             exportModel(destIdx, output);
                             fileExists = true;
+
+                            m_gltfImporter.closeFile();
+
+                            *visible = false;
+                            ImGui::CloseCurrentPopup();
                         }
                     }
                 }

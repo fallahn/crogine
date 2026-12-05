@@ -222,6 +222,8 @@ private:
     void loadModel(const std::filesystem::path&);
     void loadPreset(const std::filesystem::path&);
     void savePreset(const std::filesystem::path&);
+    void applyMaterial(std::uint32_t);
+
     void loadSkyboxFile();
     void saveSkyboxFile();
     void addSkyboxModel();
