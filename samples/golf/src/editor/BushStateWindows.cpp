@@ -83,7 +83,8 @@ void BushState::drawMenuBar()
                     //TODO this should default to project directory and
                     //provide a dropdrown of model 1-4 to open.
                     //if no models exist ask if we want to import a model instead
-                    showModelOpenDialogue();
+                    //showModelOpenDialogue(); //shows general browse dialogue. Save this for later :)
+                    m_windows[m_windowIndices[WindowIndex::OpenModel]].visible = true;
                 }
             }
             helpMarker("Open an existing model previously imported from a .glb file");
@@ -231,13 +232,20 @@ void BushState::drawProperties(bool*)
             }
             ImGui::NewLine();
             ImGui::NewLine();
-            if (ImGui::Button("Load Leaf Texture"))
+            if (ImGui::Button("Load Branch Texture", { PropertiesPanelWidth * 0.75f , 0.f }))
+            {
+
+            }
+            helpMarker("Choose the texture to use with the branch material for this model");
+
+            ImGui::NewLine();
+            if (ImGui::Button("Load Leaf Texture", { PropertiesPanelWidth * 0.75f , 0.f}))
             {
                 showTextureOpenDialogue();
             }
+            helpMarker("Choose a texture to use for the leaves. Should be greyscale, square and no more than 128px (64px or less is ideal)");
             ImGui::SameLine();
             ImGui::Image(*m_leafTexture, { 32.f, 32.f }, { 0.f, 0.f }, { 1.f, 1.f });
-            helpMarker("Choose a texture to use for the leaves. Should be greyscale, square and no more than 128px (64px or less is ideal)");
 
             ImGui::NewLine();
             ImGui::SeparatorText("Materials");
@@ -301,11 +309,12 @@ void BushState::drawProperties(bool*)
         else
         {
             //this should never show if we have a model
-            //loaded so there's no reason to as if we want
+            //loaded so there's no reason to ask if we want
             //to save the current preset first.
             if (ImGui::Button("Load Model"))
             {
-                showModelOpenDialogue();
+                //showModelOpenDialogue();
+                m_windows[m_windowIndices[WindowIndex::OpenModel]].visible = true;
             }
             ImGui::SameLine();
             if (ImGui::Button("Open Preset"))
@@ -490,10 +499,10 @@ void BushState::drawBillboard(bool* visible)
 {
     const glm::vec2 WindowSize = cro::App::getWindow().getSize();
     static constexpr float PanelWidth = 396.f;
-    const float PanelHeight = WindowSize.y - MenuBarHeight;
+    const float PanelHeight = std::min(WindowSize.y - MenuBarHeight - InfoBarHeight, 560.f);
 
     ImGui::SetNextWindowSize({ PanelWidth, PanelHeight });
-    ImGui::SetNextWindowPos({ std::floor(WindowSize.x - PanelWidth), MenuBarHeight});
+    ImGui::SetNextWindowPos({ std::floor(WindowSize.x - PanelWidth), MenuBarHeight + InfoBarHeight});
     if (ImGui::Begin("Create Billboard", visible, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize))
     {
         //check if window was closed
@@ -506,6 +515,14 @@ void BushState::drawBillboard(bool* visible)
         ImGui::Image(m_billboardTexture.getTexture(), { size.x, size.y }, { 0.f, 1.f }, { 1.f, 0.f });
 
         ImGui::SliderFloat("Leaf Scale", &m_billboardScaleMultiplier, 0.1f, 1.f);
+
+        if (ImGui::SliderFloat("Rotation", &m_rotation, 0.f, cro::Util::Const::TAU))
+        {
+            for (auto model : m_models)
+            {
+                model.getComponent<cro::Transform>().setRotation(cro::Transform::Y_AXIS, m_rotation);
+            }
+        }
 
         if (ImGui::Button("Save Image"))
         {
@@ -520,6 +537,7 @@ void BushState::drawBillboard(bool* visible)
             m_saveFileBrowser.Open();
             m_saveDialogueState = SaveDialogueState::Billboard;
         }
+        helpMarker("Click to save this image to disk. Using the image editor of your choice combine images of each tree, grass and flower into an atlas which can be loaded into the billboard editor.");
     }
     ImGui::End();
 }
@@ -629,7 +647,7 @@ void BushState::drawHelp(bool* visible)
 
     ImGui::SetNextWindowSize({ WindowSize.x, WindowSize.y });
     ImGui::SetNextWindowPos({ WindowPos.x, WindowPos.y });
-    if (ImGui::Begin("Help", visible, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize))
+    if (ImGui::Begin("Viewport Controls", visible, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize))
     {
         ImGui::Text("Ctrl+Click: Retarget Camera");
         ImGui::Text("Middle Mouse: Pan");
@@ -728,6 +746,9 @@ void BushState::drawViewMainpulator()
 
 void BushState::drawImportModal(bool* visible)
 {
+    static bool fileExists = false;
+    static std::int32_t destIdx = 0;
+
     if (ImGui::OpenPopup("Import Model"))
     {
         //this is only true on first open
@@ -735,11 +756,14 @@ void BushState::drawImportModal(bool* visible)
         {
             LogE << "Failed  to import " << m_openFilePaths[OpenDialogueState::ImportModel].filename() << std::endl;
         }
+        
+        const auto path = m_projectSettings.workingDirectory / "golf/treesets" / m_projectSettings.id / (std::to_string(destIdx) + ".cmb");
+        fileExists = cro::FileSystem::fileExists(path);
     }
 
     static constexpr auto DisplaySize = glm::vec2(580.f, 360.f);
     setModalSizeAndPos(DisplaySize);
-    if (ImGui::BeginPopupModal("Import Model", visible, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
+    if (ImGui::BeginPopupModal("Import Model", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
     {
         const auto& nodes = m_gltfImporter.getNodes();
         if (nodes.empty())
@@ -768,7 +792,6 @@ void BushState::drawImportModal(bool* visible)
 
             ImGui::NewLine();
             ImGui::Text("Destination:");
-            static std::int32_t destIdx = 0;
             static const std::array<std::string, 4u> Labels =
             {
                 "Slot 1",
@@ -776,7 +799,7 @@ void BushState::drawImportModal(bool* visible)
                 "Slot 3",
                 "Slot 4",
             };
-            static bool fileExists = false;
+
             if (ImGui::BeginCombo("##output_slot", Labels[destIdx].c_str()))
             {
                 for (auto i = 0; i < 4; ++i)
@@ -862,6 +885,69 @@ void BushState::drawImportModal(bool* visible)
     }
 }
 
+void BushState::drawOpenModal(bool* visible)
+{
+    static constexpr std::int32_t LabelCount = 4;
+    static std::int32_t selectedIndex = 0;
+    static std::vector<std::pair<std::string, std::filesystem::path>> pathLabels;
+
+    if (ImGui::OpenPopup("Open Model"))
+    {
+        pathLabels.clear();
+        for (auto i = 0; i < LabelCount; ++i)
+        {
+            const auto path = m_projectSettings.workingDirectory / "golf/treesets" / m_projectSettings.id / (std::to_string(i) + ".cmt");
+            const auto idxStr = std::to_string(i+1);
+            if (cro::FileSystem::fileExists(path))
+            {
+                pathLabels.emplace_back("Slot " + idxStr, path);
+            }
+            else
+            {
+                pathLabels.emplace_back("Slot " + idxStr + " (empty)", std::filesystem::path());
+            }
+        }
+    }
+
+    static constexpr auto DisplaySize = glm::vec2(480.f, 260.f);
+    setModalSizeAndPos(DisplaySize);
+    if (ImGui::BeginPopupModal("Open Model", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
+    {
+        ImGui::TextWrapped("%s", "Choose a model slot to open. If there are no models available then first select the Import Model option, to import a model to a slot. Note that opening a model is not the same as opening a preset - a single model can be assigned to multiple presets, and loading a model does not contain the material settings saved by a preset.");
+        ImGui::NewLine();
+        if(ImGui::BeginCombo("##open_model", pathLabels[selectedIndex].first.c_str()))
+        {
+            for (auto i = 0; i < LabelCount; ++i)
+            {
+                if (ImGui::Selectable(pathLabels[i].first.c_str(), i == selectedIndex))
+                {
+                    selectedIndex = i;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Open Model##tree"))
+        {
+            if (!pathLabels[selectedIndex].second.empty())
+            {
+                loadModel(pathLabels[selectedIndex].second);
+                setWindowTitle(TitleType::ModelOpened, selectedIndex);
+                *visible = false;
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel##model"))
+        {
+            *visible = false;
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::EndPopup();
+    }
+}
+
 void BushState::showModelOpenDialogue()
 {
     //track path of last opened model
@@ -919,6 +1005,7 @@ void BushState::showTextureOpenDialogue()
 
 void BushState::showPresetSaveDialogue(std::int32_t dialogueToOpen)
 {
+    cro::FileSystem::showMessageBox("Whoops!", "Replace this with the preset modal\n(or remove this message if you've already done so)");
     if (!m_saveFilePaths[SaveDialogueState::Treeset].empty())
     {
         m_saveFileBrowser.SetPwd(m_saveFilePaths[SaveDialogueState::Treeset]);
@@ -1122,4 +1209,23 @@ void BushState::saveWindowStates()
     }
 
     cfg.saveToFile(cro::App::getPreferencePath() / ConfigFile);
+}
+
+void BushState::setWindowTitle(std::int32_t type, std::int32_t slot)
+{
+    const std::string SlotStr = std::to_string(slot + 1);
+    const auto TitleString = "Super Video Golf - Treeset Editor (" + m_projectSettings.name + ")";
+    cro::String title;
+
+    if (type == TitleType::ModelOpened)
+    {
+        title = TitleString + " - Model " + SlotStr + " ";
+        title += std::uint32_t(0x1F527);
+    }
+    else if (type == TitleType::PresetOpened)
+    {
+        title = TitleString + " - Preset " + SlotStr + " ";
+        title += std::uint32_t(0x1F332);
+    }
+    cro::App::getWindow().setTitle(title.toUtf8Char());
 }

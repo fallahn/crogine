@@ -442,6 +442,13 @@ void BushState::loadAssets()
     m_branchMaterial = m_resources.materials.add(*shader);
     m_resources.materials.get(m_branchMaterial).setProperty("u_noiseTexture", noiseTex);
 
+    cro::Image img;
+    img.create(2, 2, cro::Colour::Magenta);
+    img.setPixel(0, 0, cro::Colour::Black);
+    img.setPixel(1, 1, cro::Colour::Black);
+    m_fallbackTexture.loadFromImage(img);
+    m_resources.materials.get(m_branchMaterial).setProperty("u_diffuseMap", m_fallbackTexture);
+
     m_windBuffer.addShader(*shader);
     m_resolutionBuffer.addShader(*shader);
     m_scaleBuffer.addShader(*shader);
@@ -664,6 +671,9 @@ void BushState::registerWindows()
     m_windowIndices[WindowIndex::ImportModel] = static_cast<std::int32_t>(m_windows.size());
     m_windows.emplace_back().draw = std::bind(&BushState::drawImportModal, this, std::placeholders::_1);
 
+    m_windowIndices[WindowIndex::OpenModel] = static_cast<std::int32_t>(m_windows.size());
+    m_windows.emplace_back().draw = std::bind(&BushState::drawOpenModal, this, std::placeholders::_1);
+
     loadWindowStates();
 }
 
@@ -722,9 +732,6 @@ void BushState::exportModel(std::int32_t targetSlot, const cro::GltfImport::Impo
     auto path = m_projectSettings.workingDirectory / "golf/treesets" / m_projectSettings.id / (targetStr + ".cmb");
     if (cro::Detail::ModelBinary::write(path, data))
     {
-
-        //TODO how to handle textures?
-
         cro::ConfigFile cfg("model");
         cfg.setId(targetStr);
         cfg.addProperty("mesh").setValue(path.filename());
@@ -737,7 +744,7 @@ void BushState::exportModel(std::int32_t targetSlot, const cro::GltfImport::Impo
             obj->addProperty("name").setValue("Untitled");
             obj->addProperty("colour").setValue(glm::vec4(1.f));
             obj->addProperty("depth_test").setValue(true);
-            obj->addProperty("vertex_coloured").setValue(false);
+            obj->addProperty("vertex_coloured").setValue(true);
             obj->addProperty("blendmode").setValue("none");
         }
 
@@ -745,6 +752,7 @@ void BushState::exportModel(std::int32_t targetSlot, const cro::GltfImport::Impo
         cfg.saveToFile(path);
 
         loadModel(path);
+        setWindowTitle(TitleType::ModelOpened, targetSlot);
     }
 }
 

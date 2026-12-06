@@ -151,6 +151,7 @@ private:
 
     float m_rotation = 0.f;
     cro::Texture* m_leafTexture;
+    cro::Texture m_fallbackTexture;
 
     WindData m_windData;
     float m_windRotation;
@@ -170,7 +171,7 @@ private:
         {
             MenuBar,
             Properties, Billboard,
-            ImportModel,
+            ImportModel, OpenModel,
             Skybox, Thumbnails, //TODO move these to other parts of editor
             Help,
             Count
@@ -288,6 +289,7 @@ private:
     void drawViewMainpulator();
 
     void drawImportModal(bool*);
+    void drawOpenModal(bool*);
 
     void showModelOpenDialogue();
     void showPresetOpenDialogue();
@@ -298,4 +300,13 @@ private:
 
     void loadWindowStates();
     void saveWindowStates();
+
+    struct TitleType final
+    {
+        enum
+        {
+            ModelOpened, PresetOpened
+        };
+    };
+    void setWindowTitle(std::int32_t type, std::int32_t slot);
 };
