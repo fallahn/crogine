@@ -77,7 +77,6 @@ BushState::BushState(cro::StateStack& stack, cro::State::Context context, const 
     m_bushShadowMaterial        (-1),
     m_branchMaterial            (-1),
     m_rotation                  (0.f),
-    m_leafTexture               (nullptr),
     m_windRotation              (0.f),
     m_billboardScaleMultiplier  (0.46f),
     m_skyMid                    (cro::Colour::White),
@@ -407,17 +406,17 @@ void BushState::loadAssets()
     m_scaleBuffer.addShader(*shader);
 
 
-    auto& texture = m_resources.textures.get("assets/golf/treesets/leaf06.png");
-    texture.setSmooth(false);
-    m_leafTexture = &texture;
-    m_treeset.texturePath = "leaf06.png";
+    m_leafTexture.loadFromFile("assets/editor/treesets/default_leaf.png");
+    m_leafTexture.setSmooth(false);
+    m_textureSourcePath = std::filesystem::current_path() / "assets/editor/treesets";
+    m_treeset.texturePath = "default_leaf.png";
 
     auto& noiseTex = m_resources.textures.get("assets/golf/images/wind.png");
     noiseTex.setRepeated(true);
     noiseTex.setSmooth(true);
 
     auto& material = m_resources.materials.get(m_bushMaterial);
-    material.setProperty("u_diffuseMap", texture);
+    material.setProperty("u_diffuseMap", m_leafTexture);
     material.setProperty("u_noiseTexture", noiseTex);
 
     auto& shaderUniform = m_shaderUniforms[BushShaderID::Bush];
@@ -919,7 +918,8 @@ void BushState::loadPreset(const std::filesystem::path& path)
 
         //NOTE this clears collision objects so they need to be loaded afterwards!
         loadModel(workingDir / m_treeset.modelPath);
-        m_leafTexture->loadFromFile(workingDir / m_treeset.texturePath);
+        m_leafTexture.loadFromFile(workingDir / m_treeset.texturePath);
+        m_textureSourcePath.clear(); //so we don't try copying an existing file
 
         if (m_models[1].isValid())
         {
@@ -1038,9 +1038,12 @@ void BushState::loadPreset(const std::filesystem::path& path)
 
 void BushState::savePreset(const std::filesystem::path& path)
 {
+    auto dstTexture = path.filename();
+    dstTexture.replace_extension(".png");
+
     cro::ConfigFile cfg("m_treeset");
     cfg.addProperty("model").setValue(m_treeset.modelPath);
-    cfg.addProperty("texture").setValue(m_treeset.texturePath);
+    cfg.addProperty("texture").setValue(dstTexture);
     cfg.addProperty("colour").setValue(m_treeset.colour);
     cfg.addProperty("colour_rotation").setValue(m_treeset.colourRotation);
     cfg.addProperty("randomness").setValue(m_treeset.randomAmount);
@@ -1074,6 +1077,20 @@ void BushState::savePreset(const std::filesystem::path& path)
     if (cfg.saveToFile(path))
     {
         m_lastTreeset = path;
+
+        //copy the leaf texture to the output
+        if (!m_textureSourcePath.empty())
+        {
+            std::error_code ec;
+            const auto src = m_textureSourcePath / m_treeset.texturePath;
+            const auto dst = path.parent_path() / dstTexture;
+            std::filesystem::copy_file(src, dst, std::filesystem::copy_options::overwrite_existing, ec);
+
+            if (ec)
+            {
+                LogE << "Failed to copy texture to project directory: " << ec.message() << std::endl;
+            }
+        }
     }
 }
 

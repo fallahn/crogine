@@ -119,7 +119,6 @@ private:
 
         std::filesystem::path modelPath;
         std::filesystem::path texturePath;
-
     }m_treeset;
 
     struct BushShaderID final
@@ -150,7 +149,8 @@ private:
     std::int32_t m_branchMaterial;
 
     float m_rotation = 0.f;
-    cro::Texture* m_leafTexture;
+    std::filesystem::path m_textureSourcePath; //in case we need to copy the texture to the dest directory
+    cro::Texture m_leafTexture;
     cro::Texture m_fallbackTexture;
 
     WindData m_windData;

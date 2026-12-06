@@ -257,7 +257,7 @@ void BushState::drawProperties(bool*)
             }
             helpMarker("Choose a texture to use for the leaves. Should be greyscale, square and no more than 128px (64px or less is ideal)");
             ImGui::SameLine();
-            ImGui::Image(*m_leafTexture, { 32.f, 32.f }, { 0.f, 0.f }, { 1.f, 1.f });
+            ImGui::Image(m_leafTexture, { 32.f, 32.f }, { 0.f, 0.f }, { 1.f, 1.f });
 
             ImGui::NewLine();
             ImGui::SeparatorText("Materials");
@@ -1203,8 +1203,9 @@ void BushState::handleFileDialogues()
                 m_palette.loadFromFile(path);
                 break;
             case OpenDialogueState::Texture:
-                m_leafTexture->loadFromFile(path);
-                m_treeset.texturePath = cro::FileSystem::getFileName(path);
+                m_leafTexture.loadFromFile(path);
+                m_textureSourcePath = path.parent_path();
+                m_treeset.texturePath = path.filename();
                 break;
             }
             m_openFilePaths[m_openDialogueState] = m_openFileBrowser.GetPwd();
