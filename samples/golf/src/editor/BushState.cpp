@@ -135,7 +135,11 @@ bool BushState::handleEvent(const cro::Event& evt)
 
     if (evt.type == SDL_EVENT_QUIT)
     {
-        //handle this to the base state to
+        //TODO we need a blocking yes/no dialogue which saves
+        //the preset to whichever slot was laast opened if the user
+        //requests it. Doesn't work if a model was opened though...
+
+        //hand this to the base state to
         //confirm saving first
         return true;
     }
@@ -673,6 +677,12 @@ void BushState::registerWindows()
 
     m_windowIndices[WindowIndex::OpenModel] = static_cast<std::int32_t>(m_windows.size());
     m_windows.emplace_back().draw = std::bind(&BushState::drawOpenModal, this, std::placeholders::_1);
+
+    m_windowIndices[WindowIndex::SavePreset] = static_cast<std::int32_t>(m_windows.size());
+    m_windows.emplace_back().draw = std::bind(&BushState::drawSaveModal, this, std::placeholders::_1);
+
+    m_windowIndices[WindowIndex::OpenPreset] = static_cast<std::int32_t>(m_windows.size());
+    m_windows.emplace_back().draw = std::bind(&BushState::drawPresetModal, this, std::placeholders::_1);
 
     loadWindowStates();
 }

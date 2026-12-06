@@ -172,6 +172,7 @@ private:
             MenuBar,
             Properties, Billboard,
             ImportModel, OpenModel,
+            SavePreset, OpenPreset,
             Skybox, Thumbnails, //TODO move these to other parts of editor
             Help,
             Count
@@ -290,7 +291,12 @@ private:
 
     void drawImportModal(bool*);
     void drawOpenModal(bool*);
+    void drawSaveModal(bool*);
+    void drawPresetModal(bool*);
+    std::filesystem::path createFilePath(std::int32_t index, const std::string& extension) const;
+    void createPathList(std::vector<std::pair<std::string, std::filesystem::path>>& dst, const std::string& extension) const;
 
+    void showImportModelDialogue();
     void showModelOpenDialogue();
     void showPresetOpenDialogue();
     void showPaletteOpenDialogue();

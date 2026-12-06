@@ -42,7 +42,8 @@ source distribution.
 
 namespace
 {
-    constexpr float MenuBarHeight = 18.f; //TODO this is probably useful in a consts file
+    //TODO is this the same as the value in EditorConsts?
+    constexpr float MenuBarHeight = 18.f;
     const std::filesystem::path ConfigFile = "bush_window_states.cfg";
 
     //TODO move to consts file
@@ -50,6 +51,8 @@ namespace
     static constexpr float MaxRadius = 3.f;
     static constexpr float MaxHeight = 3.5f;
     static constexpr float MaxPos = 6.f;
+
+    static constexpr std::int32_t LabelCount = 4;
 }
 
 void BushState::drawMenuBar()
@@ -60,12 +63,16 @@ void BushState::drawMenuBar()
         {
             if (ImGui::MenuItem("Import Model"))
             {
-                const auto path = cro::FileSystem::openFileDialogue(m_openFilePaths[OpenDialogueState::ImportModel], "glb");
-                if (!path.empty())
+                if (m_models[1].isValid()
+                    && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
                 {
-                    //note that this path is read by the import dialogue!!
-                    m_openFilePaths[OpenDialogueState::ImportModel] = path;
-                    m_windows[m_windowIndices[WindowIndex::ImportModel]].visible = true;
+                    m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
+                    //we need to flag that we want the open model dialog shown afterwards
+                    m_pendingDialogueState = OpenDialogueState::ImportModel;
+                }
+                else
+                {
+                    showImportModelDialogue();
                 }
             }
             helpMarker("Import a .glb file to use as a tree model");
@@ -76,13 +83,13 @@ void BushState::drawMenuBar()
                     && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
                 {
                     //shows save option first
-                    showPresetSaveDialogue(OpenDialogueState::Model);
+                    //showPresetSaveDialogue(OpenDialogueState::Model);
+                    m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
+                    //we need to flag that we want the open model dialog shown afterwards
+                    m_pendingDialogueState = OpenDialogueState::Model;
                 }
                 else
                 {
-                    //TODO this should default to project directory and
-                    //provide a dropdrown of model 1-4 to open.
-                    //if no models exist ask if we want to import a model instead
                     //showModelOpenDialogue(); //shows general browse dialogue. Save this for later :)
                     m_windows[m_windowIndices[WindowIndex::OpenModel]].visible = true;
                 }
@@ -95,21 +102,24 @@ void BushState::drawMenuBar()
                     && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
                 {
                     //shows save option first
-                    showPresetSaveDialogue(OpenDialogueState::Treeset);
+                    //showPresetSaveDialogue(OpenDialogueState::Treeset);
+                    m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
+                    m_pendingDialogueState = OpenDialogueState::Treeset;
                 }
                 else
                 {
                     //TODO this needs to ask which number 1-4 (and confirm overwrite if existing)
                     //then save to the project directory
-                    showPresetOpenDialogue();
+                    //showPresetOpenDialogue();
+                    m_windows[m_windowIndices[WindowIndex::OpenPreset]].visible = true;
                 }
             }
             helpMarker("Open a previously created preset");
 
             if (ImGui::MenuItem("Save Preset"))
             {
-                //TODO this needs to ask which ID to save to
-                showPresetSaveDialogue();
+                //showPresetSaveDialogue();
+                m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
             }
             helpMarker("Save the currently open preset");
 
@@ -122,7 +132,9 @@ void BushState::drawMenuBar()
                 }
                 else
                 {
-                    showPresetSaveDialogue(OpenDialogueState::Quit);
+                    //showPresetSaveDialogue(OpenDialogueState::Quit);
+                    m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
+                    m_pendingDialogueState = OpenDialogueState::Quit;
                 }
             }
             helpMarker("Return to the course editor window");
@@ -319,7 +331,8 @@ void BushState::drawProperties(bool*)
             ImGui::SameLine();
             if (ImGui::Button("Open Preset"))
             {
-                showPresetOpenDialogue();
+                //showPresetOpenDialogue();
+                m_windows[m_windowIndices[WindowIndex::OpenPreset]].visible = true;
             }
         }
         ImGui::EndChild();
@@ -871,7 +884,7 @@ void BushState::drawImportModal(bool* visible)
             }
             ImGui::SameLine();
         }
-        
+
 
         if (ImGui::Button("Close##import"))
         {
@@ -887,26 +900,12 @@ void BushState::drawImportModal(bool* visible)
 
 void BushState::drawOpenModal(bool* visible)
 {
-    static constexpr std::int32_t LabelCount = 4;
     static std::int32_t selectedIndex = 0;
     static std::vector<std::pair<std::string, std::filesystem::path>> pathLabels;
 
     if (ImGui::OpenPopup("Open Model"))
     {
-        pathLabels.clear();
-        for (auto i = 0; i < LabelCount; ++i)
-        {
-            const auto path = m_projectSettings.workingDirectory / "golf/treesets" / m_projectSettings.id / (std::to_string(i) + ".cmt");
-            const auto idxStr = std::to_string(i+1);
-            if (cro::FileSystem::fileExists(path))
-            {
-                pathLabels.emplace_back("Slot " + idxStr, path);
-            }
-            else
-            {
-                pathLabels.emplace_back("Slot " + idxStr + " (empty)", std::filesystem::path());
-            }
-        }
+        createPathList(pathLabels, ".cmt");
     }
 
     static constexpr auto DisplaySize = glm::vec2(480.f, 260.f);
@@ -915,7 +914,7 @@ void BushState::drawOpenModal(bool* visible)
     {
         ImGui::TextWrapped("%s", "Choose a model slot to open. If there are no models available then first select the Import Model option, to import a model to a slot. Note that opening a model is not the same as opening a preset - a single model can be assigned to multiple presets, and loading a model does not contain the material settings saved by a preset.");
         ImGui::NewLine();
-        if(ImGui::BeginCombo("##open_model", pathLabels[selectedIndex].first.c_str()))
+        if (ImGui::BeginCombo("##open_model", pathLabels[selectedIndex].first.c_str()))
         {
             for (auto i = 0; i < LabelCount; ++i)
             {
@@ -945,6 +944,164 @@ void BushState::drawOpenModal(bool* visible)
         }
 
         ImGui::EndPopup();
+    }
+}
+
+void BushState::drawSaveModal(bool* visible)
+{
+    static std::int32_t selectedIndex = 0;
+    static std::vector<std::pair<std::string, std::filesystem::path>> pathLabels;
+
+    if (ImGui::OpenPopup("Save Preset"))
+    {
+        createPathList(pathLabels, ".tst");
+    }
+
+
+    const auto closeWindow = [this, &visible]()
+        {
+            //when closing check the dialogue flags and open the new dialogue (or quit) when done
+            switch (m_pendingDialogueState)
+            {
+            default: break;
+            case OpenDialogueState::Model:
+                m_windows[m_windowIndices[WindowIndex::OpenModel]].visible = true;
+                break;
+            case OpenDialogueState::ImportModel:
+                showImportModelDialogue();
+                break;
+            case OpenDialogueState::Treeset:
+                m_windows[m_windowIndices[WindowIndex::OpenPreset]].visible = true;
+                break;
+            case OpenDialogueState::Quit:
+                requestStackPop();
+                break;
+            }
+            m_pendingDialogueState = OpenDialogueState::None;
+
+            *visible = false;
+            ImGui::CloseCurrentPopup();
+        };
+
+
+    static constexpr auto DisplaySize = glm::vec2(480.f, 260.f);
+    setModalSizeAndPos(DisplaySize);
+    if (ImGui::BeginPopupModal("Save Preset", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
+    {
+        ImGui::TextWrapped("Save the current settings to a preset at the selected slot. Presets include the leaf texture, colour and size, but the branch texture is saved with the model, not the preset. Note that if this slot is not empty the current preset will be overwritten in that slot!");
+        ImGui::NewLine();
+        if (ImGui::BeginCombo("##open_model", pathLabels[selectedIndex].first.c_str()))
+        {
+            for (auto i = 0; i < LabelCount; ++i)
+            {
+                if (ImGui::Selectable(pathLabels[i].first.c_str(), i == selectedIndex))
+                {
+                    selectedIndex = i;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Save Preset##tree"))
+        {
+            if (pathLabels[selectedIndex].second.empty())
+            {
+                pathLabels[selectedIndex].second = createFilePath(selectedIndex, ".tst");
+            }
+
+            savePreset(pathLabels[selectedIndex].second);
+            setWindowTitle(TitleType::PresetOpened, selectedIndex);
+            closeWindow();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel##model"))
+        {
+            closeWindow();
+        }
+
+        ImGui::EndPopup();
+    }
+}
+
+void BushState::drawPresetModal(bool* visible)
+{
+    static std::int32_t selectedIndex = 0;
+    static std::vector<std::pair<std::string, std::filesystem::path>> pathLabels;
+
+    if (ImGui::OpenPopup("Open Preset"))
+    {
+        createPathList(pathLabels, ".tst");
+    }
+
+    static constexpr auto DisplaySize = glm::vec2(480.f, 260.f);
+    setModalSizeAndPos(DisplaySize);
+    if (ImGui::BeginPopupModal("Open Preset", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
+    {
+        ImGui::TextWrapped("Opens a previously saved preset which can then be configured and saved in an existing slot or a new one.");
+        ImGui::NewLine();
+        if (ImGui::BeginCombo("##open_model", pathLabels[selectedIndex].first.c_str()))
+        {
+            for (auto i = 0; i < LabelCount; ++i)
+            {
+                if (ImGui::Selectable(pathLabels[i].first.c_str(), i == selectedIndex))
+                {
+                    selectedIndex = i;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Open Preset##tree"))
+        {
+            if (!pathLabels[selectedIndex].second.empty())
+            {
+                loadPreset(pathLabels[selectedIndex].second);
+                setWindowTitle(TitleType::PresetOpened, selectedIndex);
+                *visible = false;
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel##model"))
+        {
+            *visible = false;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+}
+
+std::filesystem::path BushState::createFilePath(std::int32_t index, const std::string& extension) const
+{
+    return m_projectSettings.workingDirectory / "golf/treesets" / m_projectSettings.id / (std::to_string(index) + extension);
+}
+
+void BushState::createPathList(std::vector<std::pair<std::string, std::filesystem::path>>& pathLabels, const std::string& extension) const
+{
+    pathLabels.clear();
+    for (auto i = 0; i < LabelCount; ++i)
+    {
+        const auto path = createFilePath(i, extension);
+        const auto idxStr = std::to_string(i + 1);
+        if (cro::FileSystem::fileExists(path))
+        {
+            pathLabels.emplace_back("Slot " + idxStr, path);
+        }
+        else
+        {
+            pathLabels.emplace_back("Slot " + idxStr + " (empty)", std::filesystem::path());
+        }
+    }
+}
+
+void BushState::showImportModelDialogue()
+{
+    const auto path = cro::FileSystem::openFileDialogue(m_openFilePaths[OpenDialogueState::ImportModel], "glb");
+    if (!path.empty())
+    {
+        //note that this path is read by the import dialogue!!
+        m_openFilePaths[OpenDialogueState::ImportModel] = path;
+        m_windows[m_windowIndices[WindowIndex::ImportModel]].visible = true;
     }
 }
 
