@@ -85,16 +85,22 @@ namespace
     {
         std::vector<std::pair<std::string, std::string>> retVal;
 
-        std::string current;
-        std::stringstream ss(filter);
-        while (std::getline(ss, current, ','))
-        {
-            retVal.emplace_back(current + " Files", current);
-        }
+        //std::string current;
+        //std::stringstream ss(filter);
+        //while (std::getline(ss, current, ','))
+        //{
+        //    retVal.emplace_back(current + " Files", current);
+        //}
 
-        if (retVal.empty())
+        //if (retVal.empty())
+        if (filter.empty())
         {
             retVal.emplace_back("All Files", "*");
+        }
+        else
+        {
+            auto& list = retVal.emplace_back(filter, filter);
+            std::replace(list.second.begin(), list.second.end(), ',', ';');
         }
 
         return retVal;

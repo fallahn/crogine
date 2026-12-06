@@ -1040,8 +1040,8 @@ void BushState::loadPreset(const std::filesystem::path& path)
 
 void BushState::savePreset(const std::filesystem::path& path)
 {
-    auto dstTexture = path.filename();
-    dstTexture.replace_extension(".png");
+    auto dstTexture = std::filesystem::path("leaf_" + path.filename().string());
+    dstTexture.replace_extension(m_treeset.texturePath.extension());
 
     cro::ConfigFile cfg("m_treeset");
     cfg.addProperty("model").setValue(m_treeset.modelPath);
@@ -1104,6 +1104,76 @@ void BushState::applyMaterial(std::uint32_t idx)
         m_models[j].getComponent<cro::Model>().setMaterial(idx, m_materials[idx].materials[m_materials[idx].activeMaterial]);
         m_models[j].getComponent<cro::Model>().getMeshData().indexData[idx].primitiveType =
             m_materials[idx].activeMaterial ? GL_POINTS : GL_TRIANGLES;
+    }
+}
+
+void BushState::importBranchTexture(const std::filesystem::path& path)
+{
+    //simplest way of checking the texture is valid
+    cro::Texture temp;
+    if (temp.loadFromFile(path))
+    {
+        auto& tex = m_resources.textures.get(path);
+        for (auto& mat : m_materials)
+        {
+            mat.materials[MaterialSlot::Branch].setProperty("u_diffuseMap", tex);
+        }
+        m_resources.materials.get(m_branchMaterial).setProperty("u_diffuseMap", tex);
+
+        applyMaterial(MaterialSlot::Branch);
+
+        auto outFile = std::filesystem::path("branch_" + std::to_string(m_editorSettings.activeSlot));
+        outFile.replace_extension(path.extension());
+
+        std::error_code ec;
+        std::filesystem::copy_file(path, m_projectSettings.workingDirectory / "golf/treesets" / m_projectSettings.id / outFile, std::filesystem::copy_options::overwrite_existing, ec);
+        if (ec)
+        {
+            LogE << "Failed copying branch texture: " << ec.message() << std::endl;
+        }
+
+        m_openFilePaths[OpenDialogueState::Texture] = path;
+
+        const auto modelPath = createFilePath(m_editorSettings.activeSlot, ".cmt");
+        cro::ConfigFile cfg;
+        if (cfg.loadFromFile(modelPath))
+        {
+            //it's technically possible to have non-material objects
+            //in the config so we need to count around them...
+            std::int32_t materialIndex = 0;
+            auto& objects = cfg.getObjects();
+            for (auto i = 0u; i < objects.size(); ++i)
+            {
+                if (objects[i].getName() == "material")
+                {
+                    if (m_materials[materialIndex].activeMaterial == MaterialSlot::Branch)
+                    {
+                        if (auto* prop = objects[i].findProperty("diffuse");
+                            prop != nullptr)
+                        {
+                            prop->setValue(outFile);
+                        }
+                        else
+                        {
+                            objects[i].addProperty("diffuse").setValue(outFile);
+                        }
+
+                        if (auto* prop = objects[i].findProperty("vertex_coloured");
+                            prop != nullptr)
+                        {
+                            prop->setValue(false);
+                        }
+                    }
+
+                    materialIndex++;
+                }
+            }
+            cfg.saveToFile(modelPath);
+        }
+        else
+        {
+            LogE << "Failed updating material properties for model" << std::endl;
+        }
     }
 }
 

@@ -115,7 +115,11 @@ private:
 
     struct MaterialSlot final
     {
-        std::array<cro::Material::Data, 2u> materials = {};
+        enum
+        {
+            Branch, Leaf, Count
+        };
+        std::array<cro::Material::Data, Count> materials = {};
         std::int32_t activeMaterial = 0;
     };
     std::vector<MaterialSlot> m_materials;
@@ -237,7 +241,9 @@ private:
     void loadPreset(const std::filesystem::path&);
     void savePreset(const std::filesystem::path&);
     void applyMaterial(std::uint32_t);
+    void importBranchTexture(const std::filesystem::path&);
 
+    //TODO move these to skybox editor
     void loadSkyboxFile();
     void saveSkyboxFile();
     void addSkyboxModel();

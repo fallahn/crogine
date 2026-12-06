@@ -180,6 +180,16 @@ void BushState::drawProperties(bool*)
         ImGui::BeginChild("##properties");
         if (m_models[0].isValid())
         {
+            if (m_editorSettings.mode == EditorSettings::Model)
+            {
+                ImGui::Text("Model View, Slot %d", m_editorSettings.activeSlot + 1);
+            }
+            else
+            {
+                ImGui::Text("Preset View, Slot %d", m_editorSettings.activeSlot + 1);
+            }
+            ImGui::NewLine();
+
             ImGui::Text("Properties");
             if (ImGui::SliderFloat("Leaf Size", &m_treeset.leafSize, 0.01f, 1.f))
             {
@@ -249,9 +259,13 @@ void BushState::drawProperties(bool*)
                 ImGui::NewLine();
                 if (ImGui::Button("Load Branch Texture", { PropertiesPanelWidth * 0.75f , 0.f }))
                 {
-
+                    const auto path = cro::FileSystem::openFileDialogue(m_openFilePaths[OpenDialogueState::Texture], "png,ktx2,jpg,bmp");
+                    if (!path.empty())
+                    {
+                        importBranchTexture(path);
+                    }
                 }
-                helpMarker("Choose the texture to use with the branch material for this model");
+                helpMarker("Choose the texture to use with the branch material for this model. As this is per-model then this option is only available when loading or importing a model, not a preset");
             }
             ImGui::NewLine();
             if (ImGui::Button("Load Leaf Texture", { PropertiesPanelWidth * 0.75f , 0.f}))
@@ -1059,7 +1073,7 @@ void BushState::drawPresetModal(bool* visible)
             {
                 loadPreset(pathLabels[selectedIndex].second);
                 setWindowTitle(TitleType::PresetOpened, selectedIndex);
-                m_editorSettings.activeSlot - selectedIndex;
+                m_editorSettings.activeSlot = selectedIndex;
                 *visible = false;
                 ImGui::CloseCurrentPopup();
             }
@@ -1156,7 +1170,7 @@ void BushState::showTextureOpenDialogue()
         m_openFileBrowser.SetPwd(m_openFilePaths[OpenDialogueState::Texture]);
     }
 
-    m_openFileBrowser.SetTypeFilters({ ".png", ".jpg" });
+    m_openFileBrowser.SetTypeFilters({ ".png", ".ktx2", ".jpg" });
     m_openFileBrowser.SetTitle("Load Texture");
 
     m_openFileBrowser.Open();
