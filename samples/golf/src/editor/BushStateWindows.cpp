@@ -243,13 +243,16 @@ void BushState::drawProperties(bool*)
                 }
             }
             ImGui::NewLine();
-            ImGui::NewLine();
-            if (ImGui::Button("Load Branch Texture", { PropertiesPanelWidth * 0.75f , 0.f }))
+
+            if (m_editorSettings.mode == EditorSettings::Model)
             {
+                ImGui::NewLine();
+                if (ImGui::Button("Load Branch Texture", { PropertiesPanelWidth * 0.75f , 0.f }))
+                {
 
+                }
+                helpMarker("Choose the texture to use with the branch material for this model");
             }
-            helpMarker("Choose the texture to use with the branch material for this model");
-
             ImGui::NewLine();
             if (ImGui::Button("Load Leaf Texture", { PropertiesPanelWidth * 0.75f , 0.f}))
             {
@@ -761,17 +764,19 @@ void BushState::drawImportModal(bool* visible)
 {
     static bool fileExists = false;
     static std::int32_t destIdx = 0;
+    static std::vector<std::pair<std::string, std::filesystem::path>> labels;
 
     if (ImGui::OpenPopup("Import Model"))
     {
+        createPathList(labels, ".cmb");
+
         //this is only true on first open
         if (!m_gltfImporter.openFromFile(m_openFilePaths[OpenDialogueState::ImportModel]))
         {
             LogE << "Failed  to import " << m_openFilePaths[OpenDialogueState::ImportModel].filename() << std::endl;
         }
         
-        const auto path = m_projectSettings.workingDirectory / "golf/treesets" / m_projectSettings.id / (std::to_string(destIdx) + ".cmb");
-        fileExists = cro::FileSystem::fileExists(path);
+        //fileExists = cro::FileSystem::fileExists(labels[destIdx].second);
     }
 
     static constexpr auto DisplaySize = glm::vec2(580.f, 360.f);
@@ -805,35 +810,28 @@ void BushState::drawImportModal(bool* visible)
 
             ImGui::NewLine();
             ImGui::Text("Destination:");
-            static const std::array<std::string, 4u> Labels =
-            {
-                "Slot 1",
-                "Slot 2",
-                "Slot 3",
-                "Slot 4",
-            };
 
-            if (ImGui::BeginCombo("##output_slot", Labels[destIdx].c_str()))
+            if (ImGui::BeginCombo("##output_slot", labels[destIdx].first.c_str()))
             {
                 for (auto i = 0; i < 4; ++i)
                 {
-                    if (ImGui::Selectable(Labels[i].c_str(), i == destIdx))
+                    if (ImGui::Selectable(labels[i].first.c_str(), i == destIdx))
                     {
                         destIdx = i;
-                        fileExists = cro::FileSystem::fileExists(m_projectSettings.workingDirectory / "golf/treesets" / m_projectSettings.id / (std::to_string(i) + ".cmt"));
+                        //fileExists = cro::FileSystem::fileExists(/*createFilePath(i, ".cmt")*/labels[i].second);
                     }
                 }
                 ImGui::EndCombo();
             }
             helpMarker("Treesets have up to 4 models - though not necessarily trees (they could be rocks for example). Select which ID this model should be imported to.");
 
-            if (fileExists)
+            /*if (fileExists)
             {
                 ImGui::SameLine();
                 ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.f, 0.f, 1.f });
                 ImGui::Text("!! File Exists !!");
                 ImGui::PopStyleColor();
-            }
+            }*/
 
             static bool convertColour = true;
             if (ImGui::Checkbox("Convert from sRGB", &convertColour))
@@ -873,6 +871,7 @@ void BushState::drawImportModal(bool* visible)
                         {
                             exportModel(destIdx, output);
                             fileExists = true;
+                            m_editorSettings.activeSlot = destIdx;
 
                             m_gltfImporter.closeFile();
 
@@ -932,6 +931,7 @@ void BushState::drawOpenModal(bool* visible)
             {
                 loadModel(pathLabels[selectedIndex].second);
                 setWindowTitle(TitleType::ModelOpened, selectedIndex);
+                m_editorSettings.activeSlot = selectedIndex;
                 *visible = false;
                 ImGui::CloseCurrentPopup();
             }
@@ -955,6 +955,7 @@ void BushState::drawSaveModal(bool* visible)
     if (ImGui::OpenPopup("Save Preset"))
     {
         createPathList(pathLabels, ".tst");
+        selectedIndex = m_editorSettings.activeSlot;
     }
 
 
@@ -1011,6 +1012,7 @@ void BushState::drawSaveModal(bool* visible)
 
             savePreset(pathLabels[selectedIndex].second);
             setWindowTitle(TitleType::PresetOpened, selectedIndex);
+            m_editorSettings.activeSlot = selectedIndex;
             closeWindow();
         }
         ImGui::SameLine();
@@ -1057,6 +1059,7 @@ void BushState::drawPresetModal(bool* visible)
             {
                 loadPreset(pathLabels[selectedIndex].second);
                 setWindowTitle(TitleType::PresetOpened, selectedIndex);
+                m_editorSettings.activeSlot - selectedIndex;
                 *visible = false;
                 ImGui::CloseCurrentPopup();
             }
@@ -1203,9 +1206,35 @@ void BushState::handleFileDialogues()
                 m_palette.loadFromFile(path);
                 break;
             case OpenDialogueState::Texture:
-                m_leafTexture.loadFromFile(path);
-                m_textureSourcePath = path.parent_path();
-                m_treeset.texturePath = path.filename();
+            {
+                cro::Texture temp;
+                if (!temp.loadFromFile(path))
+                {
+                    cro::FileSystem::showMessageBox("Error", "Failed to open texture");
+                    break;
+                }
+                else
+                {
+                    static constexpr std::uint32_t MaxTextureSize = 128u;
+                    if (temp.getSize().x > MaxTextureSize || temp.getSize().y > MaxTextureSize)
+                    {
+                        cro::FileSystem::showMessageBox("Error", "Maximum texture size is 128px");
+                        break;
+                    }
+                    else if (temp.getSize().x != temp.getSize().y)
+                    {
+                        cro::FileSystem::showMessageBox("Error", "Texture must be square");
+                        break;
+                    }
+                    else
+                    {
+                        //m_leafTexture.swap(temp); //on the face of it this seems simple but actually messes up all the material bindings
+                        m_leafTexture.loadFromFile(path);
+                        m_textureSourcePath = path.parent_path();
+                        m_treeset.texturePath = path.filename();
+                    }
+                }
+            }
                 break;
             }
             m_openFilePaths[m_openDialogueState] = m_openFileBrowser.GetPwd();

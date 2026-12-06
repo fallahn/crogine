@@ -848,6 +848,7 @@ void BushState::loadModel(const std::filesystem::path& path)
         {
             applyMaterial(i);
         }
+        m_editorSettings.mode = EditorSettings::Model;
     }
     else
     {
@@ -1033,6 +1034,7 @@ void BushState::loadPreset(const std::filesystem::path& path)
         glUniform1f(m_shaderUniforms[BushShaderID::Bush].colourRotation, m_treeset.colourRotation);
 
         m_lastTreeset = path.filename();
+        m_editorSettings.mode = EditorSettings::Preset;
     }
 }
 
@@ -1077,6 +1079,7 @@ void BushState::savePreset(const std::filesystem::path& path)
     if (cfg.saveToFile(path))
     {
         m_lastTreeset = path;
+        m_editorSettings.mode = EditorSettings::Preset;
 
         //copy the leaf texture to the output
         if (!m_textureSourcePath.empty())

@@ -82,6 +82,18 @@ private:
 
     std::filesystem::path m_lastTreeset;
 
+    //track which slot we're working on
+    //and if we're in model or preset mode
+    struct EditorSettings final
+    {
+        std::int32_t activeSlot = 0;
+        enum
+        {
+            Model, Preset, None
+        }mode = None;
+    }m_editorSettings;
+
+
     //----model preview-----
 
     struct ArcBall final
