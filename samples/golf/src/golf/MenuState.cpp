@@ -3879,8 +3879,9 @@ void MenuState::launchTournament(std::int32_t tournamentID)
         //m_sharedData.tournaments[tournamentID].id = tournamentID;
         resetTournament(m_sharedData.tournaments[tournamentID]);
         //load the path if we have a custom tourny
+        const std::string dataPath = (m_sharedData.tournamentPath + U8PATH_CAST(TournamentDataFile));
         const char* path = tournamentID == TournamentIndex::Custom ?
-            (m_sharedData.tournamentPath + U8PATH_CAST(TournamentDataFile)).c_str() : nullptr;
+            dataPath.c_str() : nullptr;
         writeTournamentData(m_sharedData.tournaments[tournamentID], path);
     }
 
