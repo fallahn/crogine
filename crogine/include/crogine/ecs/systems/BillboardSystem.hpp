@@ -64,6 +64,6 @@ namespace cro
 
 
         //does nothing other than meet the expectations if the Renderable abstract
-        void flushEntity(Entity) {}
+        void flushEntity(Entity) override {}
     };
 }

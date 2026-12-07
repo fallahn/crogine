@@ -260,7 +260,7 @@ ChipInState::~ChipInState()
 //public
 bool ChipInState::handleEvent(const cro::Event& evt)
 {
-    if (cro::ui::wantsMouse() || cro::ui::wantsKeyboard())
+    if (ImGui::GetIO().WantCaptureKeyboard || ImGui::GetIO().WantCaptureMouse)
     {
         if (evt.type == SDL_EVENT_MOUSE_MOTION)
         {

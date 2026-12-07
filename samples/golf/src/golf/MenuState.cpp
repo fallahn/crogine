@@ -1244,7 +1244,7 @@ bool MenuState::handleEvent(const cro::Event& evt)
         && evt.type != SDL_EVENT_GAMEPAD_BUTTON_UP)
     {
         if (/*cro::Console::isVisible() &&*/
-            (cro::ui::wantsMouse() || cro::ui::wantsKeyboard()))
+            (ImGui::GetIO().WantCaptureKeyboard || ImGui::GetIO().WantCaptureMouse))
         {
             if (evt.type == SDL_EVENT_KEY_UP)
             {

@@ -330,7 +330,7 @@ DrivingState::~DrivingState()
 //public
 bool DrivingState::handleEvent(const cro::Event& evt)
 {
-    if (ImGui::GetIO().WantCaptureMouse || cro::ui::wantsKeyboard())
+    if (ImGui::GetIO().WantCaptureKeyboard || ImGui::GetIO().WantCaptureMouse)
     {
         if (evt.type == SDL_EVENT_MOUSE_MOTION)
         {

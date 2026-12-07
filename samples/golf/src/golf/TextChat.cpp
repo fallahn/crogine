@@ -411,7 +411,7 @@ TextChat::TextChat(cro::Scene& s, SharedStateData& sd)
                     for (const auto& [str, colour] : m_displayBuffer)
                     {
                         ImGui::PushStyleColor(ImGuiCol_Text, colour);
-                        ImGui::TextWrapped("%s", str.toUtf8().c_str());
+                        ImGui::TextWrapped("%s", str.toUtf8Char().c_str());
                         ImGui::PopStyleColor();
                     }
 

@@ -2897,7 +2897,7 @@ void GolfGame::createHowTo()
                             break;
                         case pg::Item::Title:
                             ImGui::PushStyleColor(ImGuiCol_Text, CD32::Colours[CD32::Yellow]);
-                            ImGui::Text(reinterpret_cast<const char*>(item.string.data()));
+                            ImGui::Text("%s", reinterpret_cast<const char*>(item.string.data()));
                             ImGui::PopStyleColor();
 
                             if (helpNav.wantsScroll
@@ -2921,7 +2921,7 @@ void GolfGame::createHowTo()
                         case pg::Item::Header:
                             ImGui::NewLine();
                             ImGui::PushStyleColor(ImGuiCol_Text, CD32::Colours[CD32::BlueLight]);
-                            ImGui::Text(reinterpret_cast<const char*>(item.string.data()));
+                            ImGui::Text("%s", reinterpret_cast<const char*>(item.string.data()));
                             ImGui::PopStyleColor();
                             break;
                         case pg::Item::Text:
