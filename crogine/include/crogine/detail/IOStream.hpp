@@ -117,7 +117,7 @@ namespace cro
 
         /*!
         \brief Unmounts a file path or archive previously mounted with addPath()
-        \param path The path to the actualy archive or location on disk which was previously
+        \param path The path to the actual archive or location on disk which was previously
         used with addPath() NOT the destination path
         \returns true if successfully unmounted, else false if the path was invalid. See console
         for any error details.

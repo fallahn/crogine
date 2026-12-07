@@ -747,11 +747,11 @@ bool GolfGame::initialise()
                     const auto& name = prop.getName();
                     if (name == "file")
                     {
-                        file = prop.getValue<std::u8string>();
+                        file = prop.getValue<std::filesystem::path>();
                     }
                     else if (name == "mount_point")
                     {
-                        path = prop.getValue<std::u8string>();
+                        path = prop.getValue<std::filesystem::path>();
                     }
                 }
 

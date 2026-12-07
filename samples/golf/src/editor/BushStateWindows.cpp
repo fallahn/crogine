@@ -733,7 +733,7 @@ void BushState::drawViewMainpulator()
 
 void BushState::drawImportModal(bool* visible)
 {
-    static bool fileExists = false;
+    //static bool fileExists = false;
     static std::int32_t destIdx = 0;
     static std::vector<std::pair<std::string, std::filesystem::path>> labels;
 
@@ -767,7 +767,7 @@ void BushState::drawImportModal(bool* visible)
             static std::int32_t selected = 0;
             //ugh because this is static we need to ensure it's always
             //up to date for any given node array size...
-            selected = std::min(selected, static_cast<std::int32_t>(nodes.size()));
+            selected = std::min(selected, static_cast<std::int32_t>(nodes.size()) - 1);
 
             for (auto i = 0u; i < nodes.size(); ++i)
             {
@@ -815,7 +815,7 @@ void BushState::drawImportModal(bool* visible)
             if (ImGui::Button("Import##tree"))
             {
                 bool doExport = true;
-                if (fileExists)
+                if (/*fileExists*/cro::FileSystem::fileExists(createFilePath(destIdx, ".cmb")))
                 {
                     doExport = cro::FileSystem::showMessageBox("Confirm", "A model at this index already exists, overwrite?", cro::FileSystem::ButtonType::YesNo);
                 }
@@ -841,7 +841,7 @@ void BushState::drawImportModal(bool* visible)
                         else
                         {
                             exportModel(destIdx, output);
-                            fileExists = true;
+                            //fileExists = true;
                             m_editorSettings.activeSlot = destIdx;
 
                             m_gltfImporter.closeFile();

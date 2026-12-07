@@ -585,18 +585,174 @@ void CourseState::drawProjectProperties()
 
 void CourseState::drawShrubEditor()
 {
-    ImGui::OpenPopup("Foliage Editor");
+    static std::vector<std::filesystem::path> treePaths;
+    static bool billboardsFound = false;
+    static std::array TreeIndices = { 0,0,0,0 };
+    
+    const auto getOutputPath =
+        [this]()
+        {
+            return m_projectSettings.workingDirectory / "golf/shrubs" / (m_projectSettings.name + ".shb");
+        };
+
+    
+    //assert which files exist when opening the window
+    if (ImGui::OpenPopup("Shrub Editor"))
+    {
+        treePaths.clear();
+        auto files = cro::FileSystem::listFiles(m_projectSettings.workingDirectory / "golf/treesets" / m_projectSettings.id);
+        files.erase(std::remove_if(files.begin(), files.end(), 
+            [](const std::filesystem::path& p)
+            {
+                return p.extension() != ".tst";
+            }), files.end());
+
+        if (!files.empty())
+        {
+            treePaths.swap(files);
+        }
+
+        billboardsFound = cro::FileSystem::fileExists(m_projectSettings.workingDirectory / "golf/sprites" / (m_projectSettings.id + ".spt"));
+        
+        //load any existing settings
+        cro::ConfigFile cfg;
+        if (cfg.loadFromFile(getOutputPath()))
+        {
+            for (const auto& prop : cfg.getProperties())
+            {
+                std::int32_t i = 0;
+                if (const auto& name = prop.getName();
+                    name == "treeset" && i < 4) //TODO constify tree count (or look it up if we have)
+                {
+                    if (const auto file = prop.getValue<std::filesystem::path>();
+                        file.filename() == "0.tst")
+                    {
+                        TreeIndices[i] = 0;
+                        i++;
+                    }
+                    else if (file.filename() == "1.tst")
+                    { 
+                        TreeIndices[i] = 1;
+                        i++;
+                    }
+                    else if (file.filename() == "2.tst")
+                    {
+                        TreeIndices[i] = 2;
+                        i++;
+                    }
+                    else if (file.filename() == "3.tst")
+                    {
+                        TreeIndices[i] = 3;
+                        i++;
+                    }
+                }
+                else if (name == "grass")
+                {
+                    m_shrubData.grassColour = prop.getValue<cro::Colour>();
+                }
+                else if (name == "grass_tint")
+                {
+                    m_shrubData.grassTint = prop.getValue<cro::Colour>();
+                }
+            }
+        }
+    }
 
     static constexpr auto DisplaySize = glm::vec2(580.f, 360.f);
     setModalSizeAndPos(DisplaySize);
-    if (ImGui::BeginPopupModal("Foliage Editor", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
+    if (ImGui::BeginPopupModal("Shrub Editor", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
     {
+        ImGui::Text("Billboards");
+        ImGui::BeginChild("##Billboards", { -1.f, 40.f }, ImGuiChildFlags_Borders);
+        if (!billboardsFound)
+        {
+            ImGui::Text("No billboards found. Use the billboard editor to create them first.");
+        }
+        else
+        {
+            ImGui::Text("Found billboard files in project directory.");
+        }
+        ImGui::EndChild(); //billboards
+
+        ImGui::NewLine();
+        ImGui::Text("Treesets");
+        ImGui::BeginChild("##Treesets", { -1.f, 140.f }, ImGuiChildFlags_Borders);
+        if (treePaths.empty())
+        {
+            ImGui::Text("No treesets found. create at least one treeset first in the treeset editor.");
+        }
+        else
+        {
+            static const std::array<std::string, 4u> Labels = { "Set 1", "Set 2", "Set 3", "Set 4" };
+            const auto drawTreeSelection =
+                [this](std::int32_t treeIndex)
+                {
+                    const std::string title = "Slot " + std::to_string(treeIndex + 1);
+                    ImGui::Text("%s", title.c_str());
+                    ImGui::SameLine();
+
+                    std::int32_t& selectedIndex = TreeIndices[treeIndex];
+                    selectedIndex = std::clamp(selectedIndex, 0, static_cast<std::int32_t>(treePaths.size()) - 1);
+
+                    const std::string label = "##tree" + std::to_string(treeIndex);
+                    if (ImGui::BeginCombo(label.c_str(), Labels[selectedIndex].c_str()))
+                    {
+                        for (auto i = 0; i < static_cast<std::int32_t>(treePaths.size()); ++i)
+                        {
+                            if (ImGui::Selectable(Labels[i].c_str(), selectedIndex == i))
+                            {
+                                selectedIndex = i;
+                            }
+                        }
+
+                        ImGui::EndCombo();
+                    }
+                    helpMarker("Choose a treeset created in the treeset editor. Generally the slot numbers should match the tree index numbers created for each tree in the billboard editor.");
+                };
+
+            drawTreeSelection(0);
+            drawTreeSelection(1);
+            drawTreeSelection(2);
+            drawTreeSelection(3);
+        }
+        ImGui::EndChild();
+
+        //grass colour and grass tint
+        ImGui::SetNextItemWidth(DisplaySize.x / 2.f);
+        ImGui::ColorEdit3("Grass Colour", &m_shrubData.grassColour.x);
+        helpMarker("Pick the base colour of the grass on the height-mapped terrain");
+        ImGui::SetNextItemWidth(DisplaySize.x / 2.f);
+        ImGui::ColorEdit3("Grass Tint", &m_shrubData.grassTint.x);
+        helpMarker("Pick the tint colour of the noise texturing the height-mapped terrain");
 
         ImGui::BeginChild("##button_left", { DisplaySize.x / 1.25f, 0.f });
         
         ImGui::EndChild();//button_left
         ImGui::SameLine();
+        if (billboardsFound && !treePaths.empty())
+        {
+            if (ImGui::Button("Save##shrub"))
+            {
+                cro::ConfigFile cfg("shrub");
+                auto c = m_shrubData.grassColour;
+                cfg.addProperty("grass").setValue(glm::vec4(c.x, c.y, c.z, 1.f));
+                c = m_shrubData.grassTint;
+                cfg.addProperty("grass_tint").setValue(glm::vec4(c.x, c.y, c.z, 1.f));
+                cfg.addProperty("model").setValue("assets/golf/models/" + m_projectSettings.id + "/shrubbery.cmt");
+                cfg.addProperty("sprite").setValue("assets/golf/sprites/" + m_projectSettings.id + ".spt");
 
+                for (auto i = 0u; i < TreeIndices.size(); ++i)
+                {
+                    cfg.addProperty("treeset").setValue(std::filesystem::path("assets/golf/treesets") / m_projectSettings.id / treePaths[TreeIndices[i]]);
+                }
+
+                if (cfg.saveToFile(getOutputPath()))
+                {
+                    refreshShrubFiles();
+                }
+            }
+            ImGui::SameLine();
+        }
         if (ImGui::Button("Close##shrub"))
         {
             m_windowStates[WindowID::ShrubEditor].first = false;

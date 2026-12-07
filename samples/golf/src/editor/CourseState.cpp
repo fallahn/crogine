@@ -737,6 +737,11 @@ void CourseState::loadProject(const std::filesystem::path& path)
 
         m_projectSettings.workingDirectory = path;
         
+        if (!cro::IOResource::addPath(m_projectSettings.workingDirectory, std::filesystem::path("assets")))
+        {
+            LogW << "Failed to mount " << m_projectSettings.workingDirectory << std::endl;
+        }
+
         if (!validateProjectDirectories(m_projectSettings.id))
         {
             cro::FileSystem::showMessageBox("Error", "One or more project directories are missing");
@@ -826,7 +831,6 @@ void CourseState::loadProject(const std::filesystem::path& path)
 
             setWindowTitle();
 
-            cro::IOResource::addPath(m_projectSettings.workingDirectory, std::filesystem::path("assets"));
             addToHistory(m_projectSettings.workingDirectory);
             refreshAudioFiles();
             refreshSkyboxFiles();
@@ -894,7 +898,7 @@ void CourseState::saveProject(const std::filesystem::path& dirPath)
     }
 }
 
-std::array<std::filesystem::path, 14u> CourseState::getProjectDirectories(const std::string& id) const
+std::array<std::filesystem::path, 15u> CourseState::getProjectDirectories(const std::string& id) const
 {
     return
     {
@@ -908,6 +912,7 @@ std::array<std::filesystem::path, 14u> CourseState::getProjectDirectories(const 
         std::filesystem::path("golf/models"),
         std::filesystem::path("golf/models/") / id,
         std::filesystem::path("golf/models/skybox"),
+        std::filesystem::path("golf/shrubs"),
         std::filesystem::path("golf/skyboxes"),
         std::filesystem::path("golf/sound") / id,
         std::filesystem::path("golf/sprites"),

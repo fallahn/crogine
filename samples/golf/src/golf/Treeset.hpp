@@ -1,6 +1,6 @@
 /*-----------------------------------------------------------------------
 
-Matt Marchant 2022
+Matt Marchant 2022 - 2026
 http://trederia.blogspot.com
 
 Super Video Golf - zlib licence.
@@ -118,14 +118,14 @@ struct Treeset final
 
         if (!cro::FileSystem::fileExists(cro::FileSystem::getResourcePath() / modelPath))
         {
-            LogE << fileName << ": no file exists at model path" << std::endl;
+            LogE << fileName << ": missing model binary, file not found" << std::endl;
             return false;
         }
 
         if (!leafIndices.empty() &&
             !cro::FileSystem::fileExists(cro::FileSystem::getResourcePath() / texturePath))
         {
-            LogE << fileName << ": no file exists at texture path" << std::endl;
+            LogE << fileName << ": missing texture, file not found." << std::endl;
             return false;
         }
 

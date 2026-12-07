@@ -99,7 +99,7 @@ private:
 
     void loadProject(const std::filesystem::path&);
     void saveProject(const std::filesystem::path&);
-    std::array<std::filesystem::path, 14u> getProjectDirectories(const std::string& id) const;
+    std::array<std::filesystem::path, 15u> getProjectDirectories(const std::string& id) const;
     bool validateProjectDirectories(const std::string& id) const;
     void setWindowTitle();
 
@@ -159,6 +159,14 @@ private:
     void loadSkyboxPreview(); //CourseStateScene.cpp
     void applySkyboxPreview(); //applies the loaded settings based on night time value
 
+    struct ShrubData final
+    {
+        //HMM we're kind of fixed with our own billboards
+        //as we can't easily identify game provided ones, or their model files
+        //std::array<std::filesystem::path, 4u> treesets = {};
+        ImVec4 grassColour = DefaultGrassColour;
+        ImVec4 grassTint = DefaultGrassTint;
+    }m_shrubData; //used for imgui display
     std::size_t m_shrubIndex;
     std::vector<std::filesystem::path> m_shrubFiles;
     void refreshShrubFiles();
