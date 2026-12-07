@@ -523,7 +523,7 @@ void CourseState::loadShrubPreview()
     {
         std::string billboardModel;
         std::string billboardSprite;
-        std::vector<std::string> treesetPaths;
+        std::vector<std::filesystem::path> treesetPaths;
         constexpr std::size_t MaxTreesets = 4;
 
         auto grassColour = DefaultGrassColour;
@@ -545,7 +545,7 @@ void CourseState::loadShrubPreview()
             {
                 if (treesetPaths.size() < MaxTreesets)
                 {
-                    treesetPaths.push_back(p.getValue<std::string>());
+                    treesetPaths.push_back(p.getValue<std::filesystem::path>());
                 }
             }
             else if (name == "grass")

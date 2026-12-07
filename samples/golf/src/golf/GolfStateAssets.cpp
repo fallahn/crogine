@@ -408,7 +408,7 @@ void GolfState::loadMap()
                     {
                         Treeset ts;
                         if (theme.treesets.size() < ThemeSettings::MaxTreeSets
-                            && ts.loadFromFile(sp.getValue<std::string>()))
+                            && ts.loadFromFile(sp.getValue<std::filesystem::path>()))
                         {
                             theme.treesets.push_back(ts);
                         }

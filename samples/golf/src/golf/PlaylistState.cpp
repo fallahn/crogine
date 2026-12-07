@@ -3555,7 +3555,7 @@ void PlaylistState::loadShrubbery(const std::filesystem::path& path)
     {
         std::string billboardModel;
         std::string billboardSprite;
-        std::vector<std::string> treesetPaths;
+        std::vector<std::filesystem::path> treesetPaths;
         constexpr std::size_t MaxTreesets = 4;
 
         const auto& props = shrubFile.getProperties();
@@ -3574,7 +3574,7 @@ void PlaylistState::loadShrubbery(const std::filesystem::path& path)
             {
                 if (treesetPaths.size() < MaxTreesets)
                 {
-                    treesetPaths.push_back(p.getValue<std::string>());
+                    treesetPaths.push_back(p.getValue<std::filesystem::path>());
                 }
             }
         }

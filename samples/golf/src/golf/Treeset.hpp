@@ -33,13 +33,14 @@ source distribution.
 #include <crogine/core/FileSystem.hpp>
 #include <crogine/detail/glm/vec3.hpp>
 
+#include <filesystem>
 #include <string>
 #include <vector>
 
 struct Treeset final
 {
-    std::string modelPath;
-    std::string texturePath;
+    std::filesystem::path modelPath;
+    std::filesystem::path texturePath;
     glm::vec3 colour = glm::vec3(1.f);
     float randomness = 0.2f;
     float leafSize = 0.2f;
@@ -52,7 +53,7 @@ struct Treeset final
     //indices of sub meshes with leaf material
     std::vector<std::uint32_t> leafIndices;
 
-    bool loadFromFile(const std::string& path)
+    bool loadFromFile(const std::filesystem::path& path)
     {
         modelPath.clear();
         texturePath.clear();
@@ -67,8 +68,8 @@ struct Treeset final
             return false;
         }
 
-        std::string workingPath = U8PATH_CAST(cro::FileSystem::getFilePath(path));
-        workingPath += "/";
+        const auto workingPath = cro::FileSystem::getFilePath(path);
+        //workingPath += "/";
 
         const auto& props = cfg.getProperties();
         for (const auto& p : props)
@@ -76,11 +77,11 @@ struct Treeset final
             const auto& name = p.getName();
             if (name == "model")
             {
-                modelPath = workingPath + p.getValue<std::string>();
+                modelPath = workingPath / p.getValue<std::filesystem::path>();
             }
             else if (name == "texture")
             {
-                texturePath = workingPath + p.getValue<std::string>();
+                texturePath = workingPath / p.getValue<std::filesystem::path>();
             }
             else if (name == "colour")
             {
@@ -114,7 +115,7 @@ struct Treeset final
 
 
         //error checking
-        auto fileName = cro::FileSystem::getFileName(path);
+        const auto fileName = cro::FileSystem::getFileName(path);
 
         if (!cro::FileSystem::fileExists(cro::FileSystem::getResourcePath() / modelPath))
         {
