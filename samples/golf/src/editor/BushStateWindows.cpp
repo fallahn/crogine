@@ -61,81 +61,34 @@ void BushState::drawMenuBar()
     {
         if (ImGui::BeginMenu("File"))
         {
-            if (ImGui::MenuItem("Import Model"))
+            if (ImGui::MenuItem("Import glTF", "Ctrl+I "))
             {
-                if (m_models[1].isValid()
-                    && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
-                {
-                    m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
-                    //we need to flag that we want the open model dialog shown afterwards
-                    m_pendingDialogueState = OpenDialogueState::ImportModel;
-                }
-                else
-                {
-                    showImportModelDialogue();
-                }
+                menuImportModel();
             }
             helpMarker("Import a .glb file to use as a tree model");
 
-            if (ImGui::MenuItem("Load Model"))
+            if (ImGui::MenuItem("Open Model", "Ctrl+M "))
             {
-                if (m_models[1].isValid()
-                    && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
-                {
-                    //shows save option first
-                    //showPresetSaveDialogue(OpenDialogueState::Model);
-                    m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
-                    //we need to flag that we want the open model dialog shown afterwards
-                    m_pendingDialogueState = OpenDialogueState::Model;
-                }
-                else
-                {
-                    //showModelOpenDialogue(); //shows general browse dialogue. Save this for later :)
-                    m_windows[m_windowIndices[WindowIndex::OpenModel]].visible = true;
-                }
+                menuOpenModel();
             }
             helpMarker("Open an existing model previously imported from a .glb file");
 
-            if (ImGui::MenuItem("Open Preset"))
+            if (ImGui::MenuItem("Open Preset", "Ctrl+O "))
             {
-                if (m_models[1].isValid()
-                    && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
-                {
-                    //shows save option first
-                    //showPresetSaveDialogue(OpenDialogueState::Treeset);
-                    m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
-                    m_pendingDialogueState = OpenDialogueState::Treeset;
-                }
-                else
-                {
-                    //TODO this needs to ask which number 1-4 (and confirm overwrite if existing)
-                    //then save to the project directory
-                    //showPresetOpenDialogue();
-                    m_windows[m_windowIndices[WindowIndex::OpenPreset]].visible = true;
-                }
+                menuOpenPreset();
             }
             helpMarker("Open a previously created preset");
 
-            if (ImGui::MenuItem("Save Preset"))
+            if (ImGui::MenuItem("Save Preset", "Ctrl+S "))
             {
-                //showPresetSaveDialogue();
-                m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
+                menuSavePreset();
             }
             helpMarker("Save the currently open preset");
 
             ImGui::Separator();
-            if (ImGui::MenuItem("Close Editor"))
+            if (ImGui::MenuItem("Close Editor", "Ctrl+W "))
             {
-                if (!cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
-                {
-                    requestStackPop();
-                }
-                else
-                {
-                    //showPresetSaveDialogue(OpenDialogueState::Quit);
-                    m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
-                    m_pendingDialogueState = OpenDialogueState::Quit;
-                }
+                menuQuit();
             }
             helpMarker("Return to the course editor window");
 
@@ -145,7 +98,7 @@ void BushState::drawMenuBar()
 
         if (ImGui::BeginMenu("Tools"))
         {
-            if (ImGui::MenuItem("Export Billboard", nullptr, &m_windows[m_windowIndices[WindowIndex::Billboard]].visible))
+            if (ImGui::MenuItem("Export Billboard", "Ctrl+B ", &m_windows[m_windowIndices[WindowIndex::Billboard]].visible))
             {
                 saveWindowStates();
             }
@@ -259,7 +212,7 @@ void BushState::drawProperties(bool*)
                 ImGui::NewLine();
                 if (ImGui::Button("Load Branch Texture", { PropertiesPanelWidth * 0.75f , 0.f }))
                 {
-                    const auto path = cro::FileSystem::openFileDialogue(m_openFilePaths[OpenDialogueState::Texture], "png,ktx2,jpg,bmp");
+                    const auto path = cro::FileSystem::openFileDialogue(m_openFilePaths[OpenDialogueState::Texture], "png;ktx2;jpg;bmp");
                     if (!path.empty())
                     {
                         importBranchTexture(path);
@@ -340,13 +293,17 @@ void BushState::drawProperties(bool*)
             //this should never show if we have a model
             //loaded so there's no reason to ask if we want
             //to save the current preset first.
-            if (ImGui::Button("Load Model"))
+            if (ImGui::Button("Import glTF", {-1.f, 0.f}))
+            {
+                showImportModelDialogue();
+            }
+            if (ImGui::Button("Open Model", { -1.f, 0.f }))
             {
                 //showModelOpenDialogue();
                 m_windows[m_windowIndices[WindowIndex::OpenModel]].visible = true;
             }
-            ImGui::SameLine();
-            if (ImGui::Button("Open Preset"))
+            //ImGui::SameLine();
+            if (ImGui::Button("Open Preset", { -1.f, 0.f }))
             {
                 //showPresetOpenDialogue();
                 m_windows[m_windowIndices[WindowIndex::OpenPreset]].visible = true;
@@ -1130,7 +1087,7 @@ void BushState::showModelOpenDialogue()
         m_openFileBrowser.SetPwd(m_openFilePaths[OpenDialogueState::Model]);
     }
     m_openFileBrowser.SetTypeFilters({ ".cmt" });
-    m_openFileBrowser.SetTitle("Load Model");
+    m_openFileBrowser.SetTitle("Open Model");
 
     m_openFileBrowser.Open();
     m_openDialogueState = OpenDialogueState::Model;
@@ -1319,6 +1276,83 @@ void BushState::handleFileDialogues()
             }
             m_pendingDialogueState = OpenDialogueState::None;
         }
+    }
+}
+
+void BushState::menuImportModel()
+{
+    if (m_models[1].isValid()
+        && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
+    {
+        m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
+        //we need to flag that we want the open model dialog shown afterwards
+        m_pendingDialogueState = OpenDialogueState::ImportModel;
+    }
+    else
+    {
+        showImportModelDialogue();
+    }
+}
+
+void BushState::menuOpenModel()
+{
+    if (m_models[1].isValid()
+        && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
+    {
+        //shows save option first
+        //showPresetSaveDialogue(OpenDialogueState::Model);
+        m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
+        //we need to flag that we want the open model dialog shown afterwards
+        m_pendingDialogueState = OpenDialogueState::Model;
+    }
+    else
+    {
+        //showModelOpenDialogue(); //shows general browse dialogue. Save this for later :)
+        m_windows[m_windowIndices[WindowIndex::OpenModel]].visible = true;
+    }
+}
+
+void BushState::menuOpenPreset()
+{
+    if (m_models[1].isValid()
+        && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
+    {
+        //shows save option first
+        //showPresetSaveDialogue(OpenDialogueState::Treeset);
+        m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
+        m_pendingDialogueState = OpenDialogueState::Treeset;
+    }
+    else
+    {
+        //showPresetOpenDialogue();
+        m_windows[m_windowIndices[WindowIndex::OpenPreset]].visible = true;
+    }
+}
+
+void BushState::menuSavePreset()
+{
+    //showPresetSaveDialogue();
+    m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
+}
+
+void BushState::menuBillboardWindow()
+{
+    m_windows[m_windowIndices[WindowIndex::Billboard]].visible = 
+        !m_windows[m_windowIndices[WindowIndex::Billboard]].visible;
+    saveWindowStates();
+}
+
+void BushState::menuQuit()
+{
+    if (!cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
+    {
+        requestStackPop();
+    }
+    else
+    {
+        //showPresetSaveDialogue(OpenDialogueState::Quit);
+        m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
+        m_pendingDialogueState = OpenDialogueState::Quit;
     }
 }
 

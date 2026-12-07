@@ -85,23 +85,23 @@ namespace
     {
         std::vector<std::pair<std::string, std::string>> retVal;
 
-        //std::string current;
-        //std::stringstream ss(filter);
-        //while (std::getline(ss, current, ','))
-        //{
-        //    retVal.emplace_back(current + " Files", current);
-        //}
+        std::string current;
+        std::stringstream ss(filter);
+        while (std::getline(ss, current, ','))
+        {
+            retVal.emplace_back(current + " Files", current);
+        }
 
-        //if (retVal.empty())
-        if (filter.empty())
+        if (retVal.empty())
+        //if (filter.empty())
         {
             retVal.emplace_back("All Files", "*");
         }
-        else
-        {
-            auto& list = retVal.emplace_back(filter, filter);
-            std::replace(list.second.begin(), list.second.end(), ',', ';');
-        }
+        //else
+        //{
+        //    auto& list = retVal.emplace_back(filter, filter);
+        //    std::replace(list.second.begin(), list.second.end(), ',', ';');
+        //}
 
         return retVal;
     }
@@ -136,7 +136,7 @@ namespace
 
 using namespace cro;
 
-std::vector<std::filesystem::path> FileSystem::listFiles(const std::filesystem::path& path)
+std::vector<std::filesystem::path> FileSystem::listFiles(const std::filesystem::path& path, const std::source_location location)
 {
     std::vector<std::filesystem::path> results = IOResource::listFiles(path);
 
@@ -147,7 +147,7 @@ std::vector<std::filesystem::path> FileSystem::listFiles(const std::filesystem::
 
         if (ec)
         {
-            LogW << "List files: " << path << " " << ec.message() << std::endl;
+            LogW << "List files: " << path << " " << ec.message() << " at " << location.file_name() << ", line " << location.line() << std::endl;
             return results;
         }
 

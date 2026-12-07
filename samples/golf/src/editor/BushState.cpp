@@ -116,7 +116,37 @@ BushState::BushState(cro::StateStack& stack, cro::State::Context context, const 
 //public
 bool BushState::handleEvent(const cro::Event& evt)
 {
-    if (cro::ui::wantsMouse() || cro::ui::wantsKeyboard())
+    if (evt.type == SDL_EVENT_KEY_DOWN)
+    {
+        //keyboard shortcuts
+        if (evt.key.mod & SDL_KMOD_CTRL)
+        {
+            switch (evt.key.key)
+            {
+            default: break;
+            case SDLK_I:
+                menuImportModel();
+                break;
+            case SDLK_M:
+                menuOpenModel();
+                break;
+            case SDLK_O:
+                menuOpenPreset();
+                break;
+            case SDLK_S:
+                menuSavePreset();
+                break;
+            case SDLK_W:
+                menuQuit();
+                break;
+            case SDLK_B:
+                menuBillboardWindow();
+                break;
+            }
+        }
+    }
+
+    if (ImGui::GetIO().WantCaptureKeyboard || ImGui::GetIO().WantCaptureMouse)
     {
         //This would be great for recording an undo operation
         //but it doesn't work :(
@@ -145,45 +175,21 @@ bool BushState::handleEvent(const cro::Event& evt)
 
     if (evt.type == SDL_EVENT_KEY_UP)
     {
-        //switch (evt.key.key)
-        //{
-        //default: break;
-        //case SDLK_BACKSPACE:
-        //case SDLK_ESCAPE:
-        //{
-        //    auto entity = m_gameScene.createEntity();
-        //    entity.addComponent<cro::Callback>().active = true;
-        //    entity.getComponent<cro::Callback>().setUserData<float>(0.f);
-        //    entity.getComponent<cro::Callback>().function =
-        //        [&](cro::Entity e, float dt)
-        //    {
-        //        auto& currTime = e.getComponent<cro::Callback>().getUserData<float>();
-        //        currTime = std::min(1.f, currTime + (dt * 2.f));
-
-        //        cro::AudioMixer::setPrefadeVolume(currTime, MixerChannel::Vehicles);
-
-        //        if (currTime == 1)
-        //        {
-        //            requestStackPop();
-        //            e.getComponent<cro::Callback>().active = false;
-        //        }
-        //    };
-        //}
-        //    break;
-        //}
-
-        switch (evt.key.scancode)
+        if (evt.key.mod == 0)
         {
-        default: break;
-        case SDL_SCANCODE_G:
-            m_gizmoMode = ImGuizmo::OPERATION::TRANSLATE;
-            break;
-        case SDL_SCANCODE_S:
-            m_gizmoMode = ImGuizmo::OPERATION::SCALE;
-            break;
-        case SDL_SCANCODE_R:
-            m_gizmoMode = ImGuizmo::OPERATION::ROTATE;
-            break;
+            switch (evt.key.key)
+            {
+            default: break;
+            case SDLK_G:
+                m_gizmoMode = ImGuizmo::OPERATION::TRANSLATE;
+                break;
+            case SDLK_S:
+                m_gizmoMode = ImGuizmo::OPERATION::SCALE;
+                break;
+            case SDLK_R:
+                m_gizmoMode = ImGuizmo::OPERATION::ROTATE;
+                break;
+            }
         }
     }
     else if (evt.type == SDL_EVENT_MOUSE_WHEEL)
@@ -824,6 +830,10 @@ void BushState::loadModel(const std::filesystem::path& path)
                     cro::TextureID tid(md.getMaterial(j)->properties.at("u_diffuseMap").second.textureID);
                     mat.setProperty("u_diffuseMap", tid);
                 }
+                else
+                {
+                    mat.setProperty("u_diffuseMap", m_fallbackTexture);
+                }
                 entity.getComponent<cro::Model>().setMaterial(j, mat);
 
                 m_materials[j].materials[0] = mat;
@@ -849,6 +859,11 @@ void BushState::loadModel(const std::filesystem::path& path)
             applyMaterial(i);
         }
         m_editorSettings.mode = EditorSettings::Model;
+
+
+        //reset leaf colour
+        glUseProgram(m_shaderUniforms[BushShaderID::Bush].shaderID);
+        glUniform3f(m_shaderUniforms[BushShaderID::Bush].colour, 1.f, 1.f, 1.f);
     }
     else
     {

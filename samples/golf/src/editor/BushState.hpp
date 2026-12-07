@@ -322,6 +322,14 @@ private:
     void showPresetSaveDialogue(std::int32_t dialogueToOpen = OpenDialogueState::None);
     void handleFileDialogues();
 
+    //menu functions also callable by keyboard shortcuts
+    void menuImportModel();
+    void menuOpenModel();
+    void menuOpenPreset();
+    void menuSavePreset();
+    void menuBillboardWindow();
+    void menuQuit();
+
     void loadWindowStates();
     void saveWindowStates();
 

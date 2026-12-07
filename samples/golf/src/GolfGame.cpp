@@ -942,7 +942,7 @@ bool GolfGame::initialise()
             ImGui::SameLine();
             if (ImGui::Button("Open"))
             {
-                const auto path = cro::FileSystem::openFileDialogue("", "txt,frag,glsl");
+                const auto path = cro::FileSystem::openFileDialogue(SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS), "txt;frag;glsl");
                 //std::replace(path.begin(), path.end(), '\\', '/');
                 if (!path.empty())
                 {

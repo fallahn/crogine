@@ -112,7 +112,7 @@ void BillboardState::drawPanelDetails()
     ImGui::NewLine();
     if (ImGui::Button("Select Texture", { -1.f, 0.f }))
     {
-        const auto path = cro::FileSystem::openFileDialogue(m_editorSettings.lastFilePath / "untitled.png", "png,jpg,bmp");
+        const auto path = cro::FileSystem::openFileDialogue(m_editorSettings.lastFilePath / "untitled.png", "png;jpg;bmp");
         if (!path.empty())
         {
             //TODO some sort of validation such as channel count

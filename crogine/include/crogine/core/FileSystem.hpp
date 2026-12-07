@@ -35,6 +35,7 @@ source distribution.
 
 #include <filesystem>
 #include <future>
+#include <source_location>
 #include <string>
 #include <vector>
 
@@ -62,7 +63,7 @@ namespace cro
         First searches mounted directories for the given path then,
         if it is not found, searches the local filesystem
         */
-        static std::vector<std::filesystem::path> listFiles(const std::filesystem::path& path);
+        static std::vector<std::filesystem::path> listFiles(const std::filesystem::path& path, const std::source_location = std::source_location::current());
         
         /*!
         \brief Attempts to return a string containing the file extension
@@ -152,7 +153,8 @@ namespace cro
         Note that this function blocks the thread on which it was called
         until it returns. For asyncronous file dialogues use openFileDialogueAsync()
         \param defaultDir Default path *and file* to open (optional)
-        \param filter File extension filter in the format "png,jpg,bmp"
+        \param filter File extension filter. Use , to separate entries and ; to combine. EG "png;jpg;bmp,ktx;ktx2"
+        to create two selection filters: png;jpg;bmp and ktx;ktx2. Use * as a wildcard - "txt;rtf,*"
         \param selectMultiple If true then allows selecting multiple files
         \returns the path selected by the user which is empty if cancelled or concatenated with | if multiple files were selected
         */
