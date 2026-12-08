@@ -934,9 +934,15 @@ void BushState::loadPreset(const std::filesystem::path& path)
 
         //NOTE this clears collision objects so they need to be loaded afterwards!
         loadModel(workingDir / m_treeset.modelPath);
-        m_leafTexture.loadFromFile(workingDir / m_treeset.texturePath);
-        m_textureSourcePath.clear(); //so we don't try copying an existing file
-
+        if (m_leafTexture.loadFromFile(workingDir / m_treeset.texturePath))
+        {
+            m_textureSourcePath.clear(); //so we don't try copying an existing file
+        }
+        else
+        {
+            //use the fallback
+            m_textureSourcePath = std::filesystem::current_path() / "assets/editor/treesets";
+        }
         if (m_models[1].isValid())
         {
             std::vector<CollisionObject> collisionObjects;
@@ -1097,11 +1103,30 @@ void BushState::savePreset(const std::filesystem::path& path)
         m_editorSettings.mode = EditorSettings::Preset;
 
         //copy the leaf texture to the output
+        std::filesystem::path src;
+        const auto dst = path.parent_path() / dstTexture;
+
         if (!m_textureSourcePath.empty())
         {
+            src = m_textureSourcePath / m_treeset.texturePath;
+            if (!cro::FileSystem::fileExists(src))
+            {
+                //use the default
+                src = std::filesystem::current_path() / "assets/editor/treesets/default_leaf.png";
+            }
+        }
+        else
+        {
+            //copy default (though this might be empty if it was previously copied)
+            if (!cro::FileSystem::fileExists(dst))
+            {
+                src = std::filesystem::current_path() / "assets/editor/treesets/default_leaf.png";
+            }
+        }
+
+        if (!src.empty())
+        {
             std::error_code ec;
-            const auto src = m_textureSourcePath / m_treeset.texturePath;
-            const auto dst = path.parent_path() / dstTexture;
             std::filesystem::copy_file(src, dst, std::filesystem::copy_options::overwrite_existing, ec);
 
             if (ec)
