@@ -251,6 +251,9 @@ void CourseState::handleMessage(const cro::Message& msg)
                 refreshShrubFiles();
                 loadShrubPreview();
                 break;
+            case StateID::EditorSkybox:
+
+                break;
             }
         }
     }

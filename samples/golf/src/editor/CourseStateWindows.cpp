@@ -618,11 +618,11 @@ void CourseState::drawShrubEditor()
         cro::ConfigFile cfg;
         if (cfg.loadFromFile(getOutputPath()))
         {
+            std::int32_t i = 0;
             for (const auto& prop : cfg.getProperties())
             {
-                std::int32_t i = 0;
                 if (const auto& name = prop.getName();
-                    name == "treeset" && i < 4) //TODO constify tree count (or look it up if we have)
+                    name == "treeset" && i < 4) //TODO constify tree count (or look it up if we have already)
                 {
                     if (const auto file = prop.getValue<std::filesystem::path>();
                         file.filename() == "0.tst")
@@ -750,7 +750,9 @@ void CourseState::drawShrubEditor()
                 {
                     refreshShrubFiles();
                     loadShrubPreview();
-                    setTerrainColour(m_shrubData.grassColour, m_shrubData.grassTint);
+                    
+                    //no need to manually call this, it's done in loadShrubPreview();
+                    //setTerrainColour(m_shrubData.grassColour, m_shrubData.grassTint);
                 }
             }
             ImGui::SameLine();

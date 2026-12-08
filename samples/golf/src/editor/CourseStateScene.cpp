@@ -581,7 +581,7 @@ void CourseState::loadShrubPreview()
                     billboardTemplates[BillboardID::Tree04] = spriteToBillboard(spriteSheet.getSprite("tree04"));
 
                     cro::ModelDefinition md(m_resources);
-                    if (md.loadFromFile(modelPath))
+                    if (md.loadFromFile(modelPath, false, false, true))
                     {
                         auto entity = m_gameScene.createEntity();
                         entity.addComponent<cro::Transform>();
@@ -698,7 +698,7 @@ void CourseState::loadShrubPreview()
             if (i < treesets.size())
             {
                 //load treeset
-                if (md.loadFromFile(treesets[i].modelPath, true/*, false, true*/))
+                if (md.loadFromFile(treesets[i].modelPath, true, false, true))
                 {
                     shrubbery.treesetEnts[i] = m_gameScene.createEntity();
                     shrubbery.treesetEnts[i].addComponent<cro::Transform>();

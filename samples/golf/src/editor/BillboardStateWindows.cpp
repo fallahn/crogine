@@ -51,6 +51,14 @@ void BillboardState::drawMenuBar()
             }
             ImGui::EndMenu();
         }
+        if (ImGui::BeginMenu("Help"))
+        {
+            if (ImGui::MenuItem("Documentation"))
+            {
+
+            }
+            ImGui::EndMenu();
+        }
         ImGui::EndMainMenuBar();
     }
 }
@@ -136,7 +144,7 @@ void BillboardState::drawPanelDetails()
             }
         }
     }
-    toolTip("Select a texture atlas containing all of the images used to render each of the billboard items in the list below");
+    toolTip("Select a texture atlas containing all of the images used to render each of the billboard items in the list below. The treeset editor contains a billboard image exporter which can be used to create images for this atlas.");
 
     ImGui::NewLine();
     ImGui::Text("Billboards");
@@ -149,6 +157,7 @@ void BillboardState::drawPanelDetails()
             {
                 selectBillboard(i);
             }
+            toolTip("tree01-tree04 are placed as treeset 1-4 when the tree quality is set to low, so should be made to look similar. Use the billboard exporter in the treeset editor to create images from treesets.");
         }
 
         ImGui::EndListBox();

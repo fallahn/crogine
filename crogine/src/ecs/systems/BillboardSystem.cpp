@@ -432,7 +432,6 @@ void BillboardSystem::render(Entity camera, const RenderTarget&)
         if (!model.isHidden())
         {
             const auto& meshData = model.getMeshData();
-
             const auto& bbc = entity.getComponent<BillboardCollection>();
 
             //TODO find out why this happens and fix it instead of hacking around it

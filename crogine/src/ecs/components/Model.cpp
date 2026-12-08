@@ -169,6 +169,14 @@ Model::Model(Model&& other) noexcept
 
     std::swap(m_instanceBuffers, other.m_instanceBuffers);
 
+    //NOTE this are not owned
+    //and are updated at render time
+    //so we don't move these
+    m_indexSizeArray = nullptr;
+    m_indexOffsetArray = nullptr;
+    m_indexDrawCount = 0;
+        
+
     //check the draw mode property to see which func we need
     switch (m_drawMode)
     {
@@ -182,20 +190,14 @@ Model::Model(Model&& other) noexcept
     case DrawMode::Multi:
         draw = DrawMulti(*this);
 
-        //NOTE this are not owned
-        //and are updated at render time
-        //so we don't move these
-        /*
-        m_indexSizeArray;
-        m_indexOffsetArray;
-        m_indexDrawCount;
-        */
+
         other.m_indexSizeArray = nullptr;
         other.m_indexOffsetArray = nullptr;
         other.m_indexDrawCount = 0;
         break;
     }
 
+    assert(m_indexSizeArray == nullptr);
     other.draw = {};
 }
 
@@ -256,6 +258,14 @@ Model& Model::operator=(Model&& other) noexcept
         m_instanceBuffers = other.m_instanceBuffers;
         other.m_instanceBuffers = {};
 
+        //NOTE this are not owned
+        //and are updated at render time
+        //so we don't move these            
+        m_indexSizeArray = nullptr;
+        m_indexOffsetArray = nullptr;
+        m_indexDrawCount = 0;
+
+
         switch (m_drawMode)
         {
         default:
@@ -268,15 +278,6 @@ Model& Model::operator=(Model&& other) noexcept
         case DrawMode::Multi:
             draw = DrawMulti(*this);
 
-
-            //NOTE this are not owned
-            //and are updated at render time
-            //so we don't move these
-            /*
-            m_indexSizeArray;
-            m_indexOffsetArray;
-            m_indexDrawCount;
-            */
             other.m_indexSizeArray = nullptr;
             other.m_indexOffsetArray = nullptr;
             other.m_indexDrawCount = 0;
@@ -284,7 +285,7 @@ Model& Model::operator=(Model&& other) noexcept
         }
         other.draw = {};
     }
-
+    assert(m_indexSizeArray == nullptr);
     return* this;
 }
 #endif
