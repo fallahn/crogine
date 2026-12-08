@@ -173,7 +173,10 @@ void CourseState::drawMenuBar()
 
         if (ImGui::BeginMenu("Help"))
         {
-            ImGui::MenuItem("Documentation", "Ctrl+H ");
+            if (ImGui::MenuItem("Documentation", "Ctrl+H "))
+            {
+                m_helpWindow.show(HelpWindow::TabIndex::CourseEditor);
+            }
             helpMarker("View documentation for this window");
 
             if (ImGui::MenuItem("About"))

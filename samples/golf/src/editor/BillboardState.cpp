@@ -96,6 +96,9 @@ bool BillboardState::handleEvent(const cro::Event& evt)
             case SDLK_W:
                 confirmAndSave();
                 break;
+            case SDLK_H:
+                m_helpWindow.show(HelpWindow::TabIndex::BillboardEditor);
+                break;
             }
         }
         else if (evt.key.mod & SDL_KMOD_SHIFT)
@@ -474,6 +477,7 @@ void BillboardState::createUI()
             drawMenuBar();
             drawInfoBar(m_projectSettings.messageColour);
             drawSidePanel();
+            m_helpWindow();
         });
 }
 

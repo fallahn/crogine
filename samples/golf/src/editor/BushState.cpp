@@ -142,6 +142,9 @@ bool BushState::handleEvent(const cro::Event& evt)
             case SDLK_B:
                 menuBillboardWindow();
                 break;
+            case SDLK_H:
+                m_helpWindow.show(HelpWindow::TabIndex::TreesetEditor);
+                break;
             }
         }
     }

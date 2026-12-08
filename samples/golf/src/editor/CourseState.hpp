@@ -30,6 +30,7 @@ source distribution.
 #pragma once
 
 #include "SharedMaterialData.hpp"
+#include "HelpWindow.hpp"
 #include "../StateIDs.hpp"
 #include "../golf/CollisionMesh.hpp"
 #include "../golf/TerrainBuilder.hpp"
@@ -77,6 +78,7 @@ private:
     TerrainProperties m_terrainProperties;
     cro::Entity m_terrainEntity;
 
+    HelpWindow m_helpWindow;
 
     void addSystems();
     void loadAssets();

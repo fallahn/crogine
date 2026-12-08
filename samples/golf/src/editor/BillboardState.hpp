@@ -30,6 +30,7 @@ source distribution.
 #pragma once
 
 #include "../StateIDs.hpp"
+#include "HelpWindow.hpp"
 
 #include <crogine/core/State.hpp>
 #include <crogine/ecs/Scene.hpp>
@@ -67,6 +68,7 @@ public:
 private:
     const ProjectSettings& m_projectSettings;
     cro::Scene m_uiScene;
+    HelpWindow m_helpWindow;
 
     void addSystems();
     void loadAssets();

@@ -53,10 +53,12 @@ void BillboardState::drawMenuBar()
         }
         if (ImGui::BeginMenu("Help"))
         {
-            if (ImGui::MenuItem("Documentation"))
+            if (ImGui::MenuItem("Documentation", "Ctrl+H "))
             {
-
+                m_helpWindow.show(HelpWindow::TabIndex::BillboardEditor);
             }
+            helpMarker("View documentation for this window");
+
             ImGui::EndMenu();
         }
         ImGui::EndMainMenuBar();

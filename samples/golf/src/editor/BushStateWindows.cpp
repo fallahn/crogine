@@ -109,7 +109,11 @@ void BushState::drawMenuBar()
         if (ImGui::BeginMenu("Help"))
         {
             ImGui::MenuItem("Controls", nullptr, &m_windows[m_windowIndices[WindowIndex::Help]].visible);
-            ImGui::MenuItem("Documentation");
+            if (ImGui::MenuItem("Documentation", "Ctrl+H "))
+            {
+                m_helpWindow.show(HelpWindow::TabIndex::TreesetEditor);
+            }
+            helpMarker("View documentation for this window");
 
             ImGui::EndMenu();
         }
@@ -119,6 +123,7 @@ void BushState::drawMenuBar()
 
     //do this here as we assume menu bar is always updated
     handleFileDialogues();
+    m_helpWindow();
 }
 
 void BushState::drawProperties(bool*)

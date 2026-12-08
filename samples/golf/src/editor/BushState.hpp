@@ -31,6 +31,7 @@ source distribution.
 
 #include "../StateIDs.hpp"
 #include "../golf/GameConsts.hpp"
+#include "HelpWindow.hpp"
 
 #include <crogine/core/ConsoleClient.hpp>
 #include <crogine/core/State.hpp>
@@ -74,6 +75,7 @@ private:
     cro::SimpleQuad m_backgroundQuad; //this renders a shaded background in case this state is rendered on top of another
     cro::Scene m_gameScene;
     cro::Scene m_skyScene;
+    HelpWindow m_helpWindow;
 
     cro::ResourceCollection m_resources; //TODO we could share matierials via m_sharedData but we don't know if they're the same...
     cro::UniformBuffer<WindData> m_windBuffer;

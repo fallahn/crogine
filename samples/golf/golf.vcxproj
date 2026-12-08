@@ -696,6 +696,7 @@
     <ClCompile Include="src\editor\CourseStateWindows.cpp" />
     <ClCompile Include="src\editor\EditorApp.cpp" />
     <ClCompile Include="src\editor\GrassProcessing.cpp" />
+    <ClCompile Include="src\editor\HelpWindow.cpp" />
     <ClCompile Include="src\editor\HoleState.cpp" />
     <ClCompile Include="src\editor\SkyboxState.cpp" />
     <ClCompile Include="src\editor\SkyboxStateWindows.cpp" />
@@ -914,6 +915,7 @@
     <ClInclude Include="src\editor\EditorConsts.hpp" />
     <ClInclude Include="src\editor\EditorUtils.hpp" />
     <ClInclude Include="src\editor\GrassProcessing.hpp" />
+    <ClInclude Include="src\editor\HelpWindow.hpp" />
     <ClInclude Include="src\editor\HoleState.hpp" />
     <ClInclude Include="src\editor\SharedMaterialData.hpp" />
     <ClInclude Include="src\editor\SkyboxState.hpp" />

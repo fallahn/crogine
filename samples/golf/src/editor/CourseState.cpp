@@ -132,7 +132,7 @@ bool CourseState::handleEvent(const cro::Event& evt)
             {
             default: break;
             case SDLK_H:
-                LogI << FILE_LINE << ": implement me" << std::endl;
+                m_helpWindow.show(HelpWindow::TabIndex::CourseEditor);
                 break;
             case SDLK_N:
                 //new project
@@ -679,6 +679,7 @@ void CourseState::createUI()
                 }
 
                 drawInfoBar(m_projectSettings.messageColour);
+                m_helpWindow();
             }
         });
 
