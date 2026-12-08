@@ -118,7 +118,7 @@ namespace sv
         std::int32_t noAssist = 0;
 
         std::mutex mutex;
-        std::string customTournament;
+        std::filesystem::path customTournament;
     };
 
     namespace StateID

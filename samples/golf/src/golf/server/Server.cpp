@@ -154,7 +154,7 @@ void Server::setLeagueID(std::int32_t id)
     m_sharedData.leagueID = id;
 }
 
-void Server::setCustomTournament(const std::string& path)
+void Server::setCustomTournament(const std::filesystem::path& path)
 {
     std::scoped_lock lock(m_sharedData.mutex);
     m_sharedData.customTournament = path;

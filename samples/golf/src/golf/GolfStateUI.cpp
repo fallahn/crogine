@@ -6952,8 +6952,8 @@ void GolfState::updateLeagueHole()
                     //I wish there was a better way to determine the path globally...
                     if (m_sharedData.activeTournament == TournamentIndex::Custom)
                     {
-                        const auto path = m_sharedData.tournamentPath + U8PATH_CAST(TournamentDataFile);
-                        writeTournamentData(m_sharedData.tournaments[m_sharedData.activeTournament], path.c_str());
+                        const auto path = m_sharedData.tournamentPath / TournamentDataFile;
+                        writeTournamentData(m_sharedData.tournaments[m_sharedData.activeTournament], U8PATH_CAST(path));
                     }
                     else
                     {

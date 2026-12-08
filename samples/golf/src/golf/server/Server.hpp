@@ -71,7 +71,7 @@ public:
     void setLeagueID(std::int32_t id);
 
     //sets the path for custom tournaments
-    void setCustomTournament(const std::string&);
+    void setCustomTournament(const std::filesystem::path&);
 
     //note this is not atomic!
     void setPreferredIP(const std::string& ip) { m_preferredIP = ip; }

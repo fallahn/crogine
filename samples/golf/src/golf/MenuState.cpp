@@ -3879,9 +3879,9 @@ void MenuState::launchTournament(std::int32_t tournamentID)
         //m_sharedData.tournaments[tournamentID].id = tournamentID;
         resetTournament(m_sharedData.tournaments[tournamentID]);
         //load the path if we have a custom tourny
-        const std::string dataPath = (m_sharedData.tournamentPath + U8PATH_CAST(TournamentDataFile));
+        const auto dataPath = m_sharedData.tournamentPath / TournamentDataFile;
         const char* path = tournamentID == TournamentIndex::Custom ?
-            dataPath.c_str() : nullptr;
+            U8PATH_CAST(dataPath) : nullptr;
         writeTournamentData(m_sharedData.tournaments[tournamentID], path);
     }
 
@@ -5397,7 +5397,7 @@ bool quickConnect(SharedStateData& sharedData)
 
         sharedData.serverInstance.setHostID(sharedData.clientConnection.netClient.getPeer().getID());
         sharedData.serverInstance.setLeagueID(sharedData.leagueRoundID);
-        sharedData.serverInstance.setCustomTournament(sharedData.tournamentPath + U8PATH_CAST(TournamentDataFile));
+        sharedData.serverInstance.setCustomTournament(sharedData.tournamentPath / TournamentDataFile);
     }
     return true;
 }

@@ -1167,7 +1167,7 @@ void TournamentState::buildScene()
                 if (m_customPaths.size() < MaxCustomTournaments
                     && activated(evt))
                 {
-                    m_sharedData.tournamentPath = {};
+                    m_sharedData.tournamentPath.clear();
                     requestStackPush(StateID::EditTournament);
                 }
             });
@@ -1200,11 +1200,11 @@ void TournamentState::buildScene()
                 {
                     if (!m_customPaths.empty())
                     {
-                        m_sharedData.tournamentPath = U8PATH_CAST(m_customPaths[m_customIndex]);
+                        m_sharedData.tournamentPath = m_customPaths[m_customIndex];
                     }
                     else
                     {
-                        m_sharedData.tournamentPath = {};
+                        m_sharedData.tournamentPath.clear();
                     }
                     requestStackPush(StateID::EditTournament);
                 }
@@ -2850,7 +2850,7 @@ void TournamentState::loadCustomTournament()
     
     m_sharedData.customTournament = {};
     m_sharedData.customTournament.load(m_customPaths[m_customIndex], m_sharedData.courseData);
-    m_sharedData.tournamentPath = U8PATH_CAST(m_customPaths[m_customIndex]);
+    m_sharedData.tournamentPath = m_customPaths[m_customIndex];
 
     maxTournaments = 3;
     TournamentNames[TournamentIndex::Custom] = m_sharedData.customTournament.getTitle();

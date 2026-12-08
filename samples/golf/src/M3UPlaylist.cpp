@@ -61,7 +61,7 @@ M3UPlaylist::M3UPlaylist(const std::filesystem::path& searchDir, std::uint32_t m
         for (auto i = 0u; i < fileCount; ++i)
         {
             const auto& file = files[i];
-            auto ext = cro::FileSystem::getFileExtension(file);
+            const auto ext = cro::FileSystem::getFileExtension(file);
             if (std::find(FileExtensions.cbegin(), FileExtensions.cend(), U8PATH_CAST(ext)) != FileExtensions.cend())
             {
                 loadPlaylist(searchDir / file);

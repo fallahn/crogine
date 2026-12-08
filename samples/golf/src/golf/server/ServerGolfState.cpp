@@ -2183,7 +2183,7 @@ void GolfState::buildWorld()
             if (tournamentID == TournamentIndex::Custom)
             {
                 std::scoped_lock lock(m_sharedData.mutex);
-                readTournamentData(t, m_sharedData.customTournament.c_str());
+                readTournamentData(t, U8PATH_CAST(m_sharedData.customTournament));
             }
             else
             {

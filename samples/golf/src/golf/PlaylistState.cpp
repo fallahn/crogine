@@ -2151,6 +2151,8 @@ void PlaylistState::createHoleMenu(cro::Entity rootNode, const MenuData& menuDat
         {
             const std::string u8p = U8PATH_CAST(file);
             const auto thumb = u8p.substr(0, u8p.find_last_of('.')) + ".png";
+            //auto thumb = file;
+            //thumb.replace_extension(".png");
             const auto thumbPath = cro::FileSystem::getResourcePath() / ThumbPath / dir / thumb;
             if (cro::FileSystem::fileExists(thumbPath))
             {

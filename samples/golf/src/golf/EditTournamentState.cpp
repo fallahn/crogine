@@ -600,18 +600,18 @@ void EditTournamentState::buildScene()
                         //the seed creates unique values when using the same name
                         const auto str = m_tournamentInfo.getTitle().toUtf8();
                         const auto h = SpookyHash::Hash32(str.data(), str.size(), std::time(nullptr));
-                        m_sharedData.tournamentPath = U8PATH_CAST(Content::getUserContentPath(Content::UserContent::Tournament)) + std::to_string(h) + "/";
+                        m_sharedData.tournamentPath = Content::getUserContentPath(Content::UserContent::Tournament) / std::to_string(h);
                         if (!cro::FileSystem::directoryExists(m_sharedData.tournamentPath))
                         {
                             cro::FileSystem::createDirectory(m_sharedData.tournamentPath);
                         }
 
-                        const auto filePath = m_sharedData.tournamentPath + U8PATH_CAST(TournamentDataFile);
+                        const auto filePath = m_sharedData.tournamentPath / TournamentDataFile;
 
                         Tournament newTournament;
                         newTournament.id = TournamentIndex::Custom;
                         resetTournament(newTournament);
-                        writeTournamentData(newTournament, filePath.c_str());
+                        writeTournamentData(newTournament, U8PATH_CAST(filePath));
 
                     }
 
