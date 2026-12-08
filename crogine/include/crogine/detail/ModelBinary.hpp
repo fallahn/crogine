@@ -42,6 +42,7 @@ source distribution.
 
 #include <cstring>
 #include <filesystem>
+#include <span>
 #include <string>
 
 namespace cro::Detail::ModelBinary
@@ -288,41 +289,23 @@ namespace cro::Detail::ModelBinary
     CRO_EXPORT_API bool write(cro::Entity entity, const std::filesystem::path&, bool includeSkeleton = true);
 
 
-    //TODO this is pretty general purpose so probably would be useful
-    //moved to a different header
-
-    template <typename T>
-    struct VectorRange final
-    {
-        VectorRange() = default;
-        VectorRange(const std::vector<T>& src)
-            : data(src.data()), size(src.size()) {}
-
-        VectorRange& operator = (const std::vector<T>& src)
-        {
-            data = src.data();
-            size = src.size();
-            return *this;
-        }
-
-        const T* data = nullptr;
-        std::size_t size = 0;
-    };
-
+    /*!
+    \brief Struct of data to be passed to ModelBinary::write()
+    */
     struct CRO_EXPORT_API BinaryDataCollection final
     {
         const HeaderV2* header = nullptr;
         const MeshHeader* meshHeader = nullptr;
-        VectorRange<std::uint32_t> indexSizes;
-        VectorRange<float> vertexData;
-        VectorRange<std::uint32_t> indexData;
+        std::span<const std::uint32_t> indexSizes;
+        std::span<const float> vertexData;
+        std::span<const std::uint32_t> indexData;
 
         const SkeletonHeaderV2* skeletonHeader = nullptr;
-        VectorRange<Joint> frames;
-        VectorRange<SerialAnimation> animations;
-        VectorRange<SerialNotification> notifications;
-        VectorRange<SerialAttachment> attachments;
-        VectorRange<float> inverseBindPose;
+        std::span<const Joint> frames;
+        std::span<const SerialAnimation> animations;
+        std::span<const SerialNotification> notifications;
+        std::span<const SerialAttachment> attachments;
+        std::span<const float> inverseBindPose;
     };
 
     /*!

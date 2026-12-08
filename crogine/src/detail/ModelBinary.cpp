@@ -354,20 +354,20 @@ bool cro::Detail::ModelBinary::write(const std::filesystem::path& path, const Bi
         {
             //write mesh data
             SDL_WriteIO(file.filePtr(), data.meshHeader, sizeof(MeshHeader));
-            SDL_WriteIO(file.filePtr(), data.indexSizes.data, sizeof(std::uint32_t) * data.indexSizes.size);
-            SDL_WriteIO(file.filePtr(), data.vertexData.data, sizeof(float) * data.vertexData.size);
-            SDL_WriteIO(file.filePtr(), data.indexData.data, sizeof(std::uint32_t) * data.indexData.size);
+            SDL_WriteIO(file.filePtr(), data.indexSizes.data(), sizeof(std::uint32_t) * data.indexSizes.size());
+            SDL_WriteIO(file.filePtr(), data.vertexData.data(), sizeof(float) * data.vertexData.size());
+            SDL_WriteIO(file.filePtr(), data.indexData.data(), sizeof(std::uint32_t) * data.indexData.size());
         }
 
         if (data.header->skeletonOffset)
         {
             //write skel data
             SDL_WriteIO(file.filePtr(), data.skeletonHeader, sizeof(SkeletonHeaderV2));
-            if (data.frames.size)        SDL_WriteIO(file.filePtr(), data.frames.data, sizeof(Joint) * data.frames.size);
-            if (data.animations.size)    SDL_WriteIO(file.filePtr(), data.animations.data, sizeof(SerialAnimation) * data.animations.size);
-            if (data.notifications.size) SDL_WriteIO(file.filePtr(), data.notifications.data, sizeof(SerialNotification) * data.notifications.size);
-            if (data.attachments.size)   SDL_WriteIO(file.filePtr(), data.attachments.data, sizeof(SerialAttachment) * data.attachments.size);
-            SDL_WriteIO(file.filePtr(), data.inverseBindPose.data, sizeof(float) * data.inverseBindPose.size);
+            if (data.frames.size())        SDL_WriteIO(file.filePtr(), data.frames.data(), sizeof(Joint) * data.frames.size());
+            if (data.animations.size())    SDL_WriteIO(file.filePtr(), data.animations.data(), sizeof(SerialAnimation) * data.animations.size());
+            if (data.notifications.size()) SDL_WriteIO(file.filePtr(), data.notifications.data(), sizeof(SerialNotification) * data.notifications.size());
+            if (data.attachments.size())   SDL_WriteIO(file.filePtr(), data.attachments.data(), sizeof(SerialAttachment) * data.attachments.size());
+            SDL_WriteIO(file.filePtr(), data.inverseBindPose.data(), sizeof(float) * data.inverseBindPose.size());
         }
 
         /*if (SDL_CloseIO(file))
