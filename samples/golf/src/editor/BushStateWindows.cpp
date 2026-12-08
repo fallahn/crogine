@@ -789,7 +789,7 @@ void BushState::drawImportModal(bool* visible)
 
             if (ImGui::BeginCombo("##output_slot", labels[destIdx].first.c_str()))
             {
-                for (auto i = 0; i < 4; ++i)
+                for (auto i = 0u; i < MaxTreesets; ++i)
                 {
                     if (ImGui::Selectable(labels[i].first.c_str(), i == destIdx))
                     {

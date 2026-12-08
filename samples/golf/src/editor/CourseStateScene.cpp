@@ -524,7 +524,6 @@ void CourseState::loadShrubPreview()
         std::string billboardModel;
         std::string billboardSprite;
         std::vector<std::filesystem::path> treesetPaths;
-        constexpr std::size_t MaxTreesets = 4;
 
         auto grassColour = DefaultGrassColour;
         auto grassTint = DefaultGrassTint;
@@ -764,6 +763,7 @@ void CourseState::loadShrubPreview()
                 auto tx = glm::translate(glm::mat4(1.f), m_treeDistribution[i]);
 
                 float scale = static_cast<float>(cro::Util::Random::value(16, 20)) / 10.f;
+                scale *= treesets[idx].scale;
                 tx = glm::scale(tx, glm::vec3(scale));
 
                 transforms[idx].push_back(tx);

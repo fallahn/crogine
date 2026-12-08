@@ -621,11 +621,11 @@ void CourseState::drawShrubEditor()
         cro::ConfigFile cfg;
         if (cfg.loadFromFile(getOutputPath()))
         {
-            std::int32_t i = 0;
+            std::uint32_t i = 0;
             for (const auto& prop : cfg.getProperties())
             {
                 if (const auto& name = prop.getName();
-                    name == "treeset" && i < 4) //TODO constify tree count (or look it up if we have already)
+                    name == "treeset" && i < MaxTreesets)
                 {
                     if (const auto file = prop.getValue<std::filesystem::path>();
                         file.filename() == "0.tst")
