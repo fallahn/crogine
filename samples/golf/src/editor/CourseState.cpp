@@ -239,6 +239,19 @@ void CourseState::handleMessage(const cro::Message& msg)
         if (data.action == cro::Message::StateEvent::Popped)
         {
             setWindowTitle();
+
+            switch (data.id)
+            {
+            default: break;
+            case StateID::EditorBillboard:
+            case StateID::EditorBush:
+                //reload any changes
+                //TODO we only need to do this if we
+                //have our custom shrubbery active
+                refreshShrubFiles();
+                loadShrubPreview();
+                break;
+            }
         }
     }
         break;

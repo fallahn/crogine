@@ -40,7 +40,7 @@ SpriteSheet::SpriteSheet()
 }
 
 //public
-bool SpriteSheet::loadFromFile(const std::filesystem::path& path, TextureResource& textures, const std::filesystem::path& workingDirectory)
+bool SpriteSheet::loadFromFile(const std::filesystem::path& path, TextureResource& textures, const std::filesystem::path& workingDirectory, bool forceReload)
 {
     ConfigFile sheetFile;
     if (!sheetFile.loadFromFile(path))
@@ -63,6 +63,11 @@ bool SpriteSheet::loadFromFile(const std::filesystem::path& path, TextureResourc
     {
         m_texturePath = p->getValue<std::filesystem::path>();
         texture = &textures.get(workingDirectory / m_texturePath);
+
+        if (forceReload)
+        {
+            texture->loadFromFile(workingDirectory / m_texturePath);
+        }
     }
     else
     {

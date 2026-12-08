@@ -53,9 +53,12 @@ namespace cro
         \brief Attempts to load a ConfigFile from the given path.
         A reference to a valid texture resource is required to load
         the sprite sheet texture.
+        \param rx A reference to a TextureResource to manage the texture used by the SpriteSheet
+        \param workingDirectoy Path to the current working directory, or a specific directory from which to load the texture
+        \param forceReload Forces the TextureResource to relaod the image data from disk into the existing cache
         \returns true if successful, else false
         */
-        bool loadFromFile(const std::filesystem::path& path, TextureResource& rx, const std::filesystem::path& workingDirectory = "");
+        bool loadFromFile(const std::filesystem::path& path, TextureResource& rx, const std::filesystem::path& workingDirectory = "", bool forceReload = false);
 
         /*!
         \brief Writes the contents of the SpriteSheet to a sprite sheet configuration file

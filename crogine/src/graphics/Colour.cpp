@@ -1,6 +1,6 @@
 /*-----------------------------------------------------------------------
 
-Matt Marchant 2017 - 2025
+Matt Marchant 2017 - 2026
 http://trederia.blogspot.com
 
 crogine - Zlib license.
@@ -27,6 +27,7 @@ source distribution.
 
 -----------------------------------------------------------------------*/
 
+#include <crogine/gui/detail/imgui.h>
 #include <crogine/graphics/Colour.hpp>
 
 #include <algorithm>
@@ -69,6 +70,15 @@ cro::Colour::Colour(glm::vec4 vector)
     setAlpha(vector.a);
 }
 
+cro::Colour::Colour(ImVec4 vector)
+    : r(0.f), g(0.f), b(0.f), a(0.f)
+{
+    setRed(vector.x);
+    setGreen(vector.y);
+    setBlue(vector.z);
+    setAlpha(vector.w);
+}
+
 cro::Colour& cro::Colour::operator = (glm::vec3 rhs)
 {
     setRed(rhs.r);
@@ -84,6 +94,15 @@ cro::Colour& cro::Colour::operator = (glm::vec4 rhs)
     setGreen(rhs.g);
     setBlue(rhs.b);
     setAlpha(rhs.a);
+    return *this;
+}
+
+cro::Colour& cro::Colour::operator = (ImVec4 rhs)
+{
+    setRed(rhs.x);
+    setGreen(rhs.y);
+    setBlue(rhs.z);
+    setAlpha(rhs.w);
     return *this;
 }
 

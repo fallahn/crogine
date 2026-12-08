@@ -1,6 +1,6 @@
 /*-----------------------------------------------------------------------
 
-Matt Marchant 2017 - 2025
+Matt Marchant 2017 - 2026
 http://trederia.blogspot.com
 
 crogine - Zlib license.
@@ -35,6 +35,7 @@ source distribution.
 
 #include <crogine/detail/glm/vec4.hpp>
 
+struct ImVec4;
 namespace cro
 {
     /*!
@@ -52,6 +53,7 @@ namespace cro
         constexpr Colour()
             : r(0.f), g(0.f), b(0.f), a(1.f) {}
 
+
         /*!
         \brief Construct the colour from 3 or 4 8-bit values
         */
@@ -60,6 +62,7 @@ namespace cro
             g(static_cast<float>(green) / 255.f),
             b(static_cast<float>(blue) / 255.f),
             a(static_cast<float>(alpha) / 255.f) {}
+
 
         /*!
         \brief Constructs the colour from a 32bit bitmask of 4 8-bit values
@@ -71,6 +74,7 @@ namespace cro
             b(static_cast<float>((mask >> 8) & 0xFF) / 255.f),
             a(static_cast<float>(mask & 0xFF) / 255.f) {}
         
+
         /*!
         \brief Constructs the colour from 3 or 4 normalised values
         */
@@ -83,15 +87,23 @@ namespace cro
 
 
         /*!
-        \brief Constructs the colour from a vector 3
+        \brief Constructs the colour from a glm::vec3
         The alpha value defaults to 1
         */
         explicit Colour(glm::vec3 vector);
 
+
         /*!
-        \brief Constructs the colour from a vector 4
+        \brief Constructs the colour from a glm::vec4
         */
         Colour(glm::vec4 vector);
+
+
+        /*!
+        \brief Constructs the colour from a ImVec4
+        */
+        Colour(ImVec4 imVec);
+
 
         /*
         \brief Creates a colour by assigning a RGBA packed 32bit integer
@@ -105,16 +117,25 @@ namespace cro
             return *this;
         }
 
+
         /*!
         \brief Assignment operator for glm::vec3
         Assumes the alpha channel is 1
         */
         Colour& operator = (glm::vec3);
 
+
         /*!
         \brief Assignment operator for glm::vec4
         */
         Colour& operator = (glm::vec4);
+        
+        
+        /*!
+        \brief Assignment operator for ImVec4
+        */
+        Colour& operator = (ImVec4);
+
 
         /*!
         \brief sets the red channel value
@@ -123,6 +144,7 @@ namespace cro
 
         void setRed(float red);
 
+
         /*!
         \brief sets the green channel value
         */
@@ -130,12 +152,14 @@ namespace cro
 
         void setGreen(float green);
 
+
         /*!
         \brief sets the blue channel value
         */
         void setBlue(std::uint8_t blue);
 
         void setBlue(float blue);
+
 
         /*!
         \brief sets the alpha channel value
@@ -153,6 +177,7 @@ namespace cro
             return static_cast<std::uint8_t>(255.f * r);
         }
 
+
         /*!
         \brief Returns the green channel value as a byte
         */
@@ -160,6 +185,7 @@ namespace cro
         {
             return static_cast<std::uint8_t>(255.f * g);
         }
+
 
         /*!
         \brief Returns the blue channel value as a byte
@@ -169,6 +195,7 @@ namespace cro
             return static_cast<std::uint8_t>(255.f * b);
         }
 
+
         /*!
         \brief Returns the alpha channel value as a byte
         */
@@ -176,6 +203,7 @@ namespace cro
         {
             return static_cast<std::uint8_t>(255.f * a);
         }
+
 
         /*!
         \brief Returns the red channel as a normalised value
@@ -194,10 +222,12 @@ namespace cro
         */
         constexpr float getAlpha() const { return a; }
 
+
         /*!
         \brief Returns the colour as a RGBA packed 32bit integer
         */
         std::uint32_t getPacked() const;
+
 
         /*!
         \brief Returns the colour as a RGBA vec4 float

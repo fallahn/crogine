@@ -749,6 +749,8 @@ void CourseState::drawShrubEditor()
                 if (cfg.saveToFile(getOutputPath()))
                 {
                     refreshShrubFiles();
+                    loadShrubPreview();
+                    setTerrainColour(m_shrubData.grassColour, m_shrubData.grassTint);
                 }
             }
             ImGui::SameLine();

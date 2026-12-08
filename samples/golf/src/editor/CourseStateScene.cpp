@@ -698,7 +698,7 @@ void CourseState::loadShrubPreview()
             if (i < treesets.size())
             {
                 //load treeset
-                if (md.loadFromFile(treesets[i].modelPath), true)
+                if (md.loadFromFile(treesets[i].modelPath, true/*, false, true*/))
                 {
                     shrubbery.treesetEnts[i] = m_gameScene.createEntity();
                     shrubbery.treesetEnts[i].addComponent<cro::Transform>();
@@ -724,6 +724,7 @@ void CourseState::loadShrubPreview()
                         material.setProperty("u_leafSize", treesets[i].leafSize);
                         material.setProperty("u_randAmount", treesets[i].randomness);
                         material.setProperty("u_colour", treesets[i].colour);
+                        material.setProperty("u_rotation", treesets[i].colourRotation);
                         shrubbery.treesetEnts[i].getComponent<cro::Model>().setMaterial(idx, material);
 
                         material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::LeafShadow]);
@@ -752,7 +753,7 @@ void CourseState::loadShrubPreview()
         }
 
         cro::SpriteSheet spriteSheet;
-        spriteSheet.loadFromFile(billboardSprite, m_resources.textures);
+        spriteSheet.loadFromFile(billboardSprite, m_resources.textures, "", true);
 
         for (auto i = 0u; i < m_treeDistribution.size(); ++i)
         {
