@@ -75,6 +75,8 @@ set(PROJECT_SRC
   ${PROJECT_DIR}/detail/enet/peer.c
   ${PROJECT_DIR}/detail/enet/protocol.c
 
+  ${PROJECT_DIR}/detail/miniz/miniz.c
+
   ${PROJECT_DIR}/ecs/Component.cpp
   ${PROJECT_DIR}/ecs/Director.cpp
   ${PROJECT_DIR}/ecs/Entity.cpp

@@ -1060,8 +1060,8 @@ void CourseState::drawExportWindow()
         ImGui::ProgressBar(m_archiveDataProgress);
         ImGui::PopStyleColor();
 
-        if (m_archiveDataProgress == 1.f
-            && m_exportResult.valid())
+        if (m_exportResult.valid()
+            && m_exportResult.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready)
         {
             //I mean - there ought to be a better
             //way of seeing if the thread finished
