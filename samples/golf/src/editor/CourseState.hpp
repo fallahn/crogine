@@ -101,6 +101,7 @@ private:
 
     void loadProject(const std::filesystem::path&);
     void saveProject(const std::filesystem::path&);
+    void exportProject();
     std::array<std::filesystem::path, 15u> getProjectDirectories(const std::string& id) const;
     bool validateProjectDirectories(const std::string& id) const;
     void setWindowTitle();

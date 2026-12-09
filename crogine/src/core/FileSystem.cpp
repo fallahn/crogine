@@ -35,6 +35,8 @@ source distribution.
 #include <crogine/core/Log.hpp>
 #include <crogine/detail/IOStream.hpp>
 
+#include "../detail/miniz/miniz.h"
+
 #include <sys/types.h>
 #include <sys/stat.h>
 
@@ -657,10 +659,81 @@ void FileSystem::showNotification(const std::string& title, const std::string& m
         break;
     }
 
-    //tinyfd_notifyPopup(title.c_str(), message.c_str(), icon.c_str());
+#ifdef SDL_DIALOGUES
 #if SDL_VERSIONNUM_MINOR >= 6
     SDL_ShowNotification(title.c_str(), message.c_str());
+#else
+    tinyfd_notifyPopup(title.c_str(), message.c_str(), icon.c_str());
 #endif
+#else
+    tinyfd_notifyPopup(title.c_str(), message.c_str(), icon.c_str());
+#endif
+}
+
+bool FileSystem::addFilesToArchive(const std::vector<std::pair<std::filesystem::path, std::filesystem::path>>& fileList, 
+                                    const std::filesystem::path& archive, bool appendToArchive, const std::function<void(float)>& callback)
+{
+    if (!appendToArchive
+        && fileExists(archive))
+    {
+        std::error_code ec;
+        std::filesystem::remove(archive, ec);
+
+        if (ec)
+        {
+            LogE << "Failed to remove exisitng archive: " << ec.message() << std::endl;
+            return false;
+        }
+    }
+
+    IOStream inputFile;
+    std::uint32_t addedCount = 0;
+    for (const auto& [fileSrc, fileDst] : fileList)
+    {
+        if (fileDst.has_root_name())
+        {
+            LogW << "Abosolute file path " << fileDst << " skipped (we can't infer the directory structure)" << std::endl;
+            continue;
+        }
+
+        if (!fileExists(fileSrc))
+        {
+            LogW << "Input file " << fileSrc << " doesn't exist - skipping..." << std::endl;
+            continue;
+        }
+
+        std::vector<std::uint8_t> buffer;
+        if (!inputFile.open(fileSrc, "rb"))
+        {
+            LogW << "Failed opening " << fileSrc << " - skipping..." << std::endl;
+            continue;
+        }
+
+        
+        buffer.resize(SDL_GetIOSize(inputFile.filePtr()));
+        if (SDL_ReadIO(inputFile.filePtr(), buffer.data(), buffer.size()) != buffer.size())
+        {
+            LogW << "Failed to read " << fileSrc << " into memory - skipping...";
+            continue;
+        }
+
+        mz_zip_error err = MZ_ZIP_NO_ERROR;
+        const auto status = mz_zip_add_mem_to_archive_file_in_place_v2(U8PATH_CAST(archive), U8PATH_CAST(fileDst), buffer.data(), buffer.size(), nullptr, 0, MZ_BEST_COMPRESSION, &err);
+        if (status == MZ_FALSE)
+        {
+            const auto error = mz_zip_get_error_string(err);
+            LogE << fileSrc.filename() << ": failed to add to archive " << archive << " - " << error << std::endl;
+        }
+        else
+        {
+#ifdef CRO_DEBUG_
+            LogI << "Added " << fileSrc.filename() << " to " << archive.filename() << std::endl;
+#endif
+            addedCount++;
+        }
+    }
+
+    return addedCount = fileList.size();
 }
 
 //private

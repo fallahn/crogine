@@ -45,6 +45,8 @@ void CourseState::drawMenuBar()
 {
     if (ImGui::BeginMainMenuBar())
     {
+        const auto enabled = !m_projectSettings.id.empty();
+
         if (ImGui::BeginMenu("File"))
         {
             if (ImGui::MenuItem("New Project", "Ctrl+N "))
@@ -64,6 +66,12 @@ void CourseState::drawMenuBar()
                 saveProject(m_projectSettings.workingDirectory);
             }
             helpMarker("Save the currently open golf course project");
+
+            if (ImGui::MenuItem("Export Project", "Ctrl+E ", nullptr, enabled))
+            {
+                exportProject();
+            }
+            helpMarker("Export the project directory to a game file. Existing exported projects are automatically overwritten!");
 
             //if not empty history display recent projects
             if (!m_history.empty())
@@ -89,7 +97,7 @@ void CourseState::drawMenuBar()
             ImGui::EndMenu();
         }
 
-        const auto enabled = !m_projectSettings.id.empty();
+
         if (ImGui::BeginMenu("Tools"))
         {
             if (ImGui::MenuItem("Add Hole", "Shift+H ", false, enabled && m_courseData.holePaths.back().empty()))
@@ -193,7 +201,10 @@ void CourseState::drawMenuBar()
 
 void CourseState::drawNewProject()
 {
-    ImGui::OpenPopup("New Project##new_project");
+    if (ImGui::OpenPopup("New Project##new_project"))
+    {
+        m_newProjectBuffer = {};
+    }
 
     setModalSizeAndPos();
     if (ImGui::BeginPopupModal("New Project##new_project", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
@@ -223,6 +234,21 @@ void CourseState::drawNewProject()
             }
         }
 
+        //project author
+        ImGui::Text("Author:");
+        ImGui::SameLine();
+        if (ImGui::InputText("##author", &m_newProjectBuffer.author))
+        {
+            conversionBuffer = m_newProjectBuffer.author;
+            if (conversionBuffer.size() > MaxProjectNameChars / 4)
+            {
+                conversionBuffer = conversionBuffer.substr(0, MaxProjectNameChars / 4);
+                m_newProjectBuffer.author = conversionBuffer.toUtf8Char();
+            }
+        }
+
+
+
         if (ImGui::Button("Create##new_project"))
         {
             if (m_newProjectBuffer.workingDirectory.empty())
@@ -233,13 +259,22 @@ void CourseState::drawNewProject()
             {
                 cro::FileSystem::showMessageBox("Error", "Project name not set");
             }
+            else if (m_newProjectBuffer.author.empty())
+            {
+                cro::FileSystem::showMessageBox("Error", "Project author not set");
+            }
             else
             {
                 //check folder is empty
                 const auto files = cro::FileSystem::listFiles(m_newProjectBuffer.workingDirectory);
                 const auto dirs = cro::FileSystem::listDirectories(m_newProjectBuffer.workingDirectory);
 
-                const auto projectDir = std::to_string(std::hash<std::string>{}(m_newProjectBuffer.name));
+                //adding the hash to the timestamp should *mostly* create a unique
+                //value, even when projects have the same name.
+                const auto hid = std::hash<std::string>{}(m_newProjectBuffer.name);
+                const auto ts = std::time(nullptr);
+
+                const auto projectDir = std::to_string(hid + ts);
                 m_newProjectBuffer.id = projectDir;
 
                 if (files.empty() && dirs.empty())

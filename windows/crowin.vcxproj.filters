@@ -139,6 +139,12 @@
     <Filter Include="Source Files\detail\physfs">
       <UniqueIdentifier>{20a53fde-373b-4475-95ea-7818c19f3022}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\detail\miniz">
+      <UniqueIdentifier>{e7c6814d-0b52-43e9-bfb5-b78c618601f4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\detail\miniz">
+      <UniqueIdentifier>{242bd795-00ff-40b0-84b2-df0f497a1862}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\crogine\include\crogine\Config.hpp">
@@ -852,6 +858,9 @@
     <ClInclude Include="..\crogine\include\crogine\graphics\GltfImport.hpp">
       <Filter>Header Files\graphics</Filter>
     </ClInclude>
+    <ClInclude Include="..\crogine\src\detail\miniz\miniz.h">
+      <Filter>Header Files\detail\miniz</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\crogine\src\ecs\Entity.cpp">
@@ -1489,6 +1498,9 @@
     </ClCompile>
     <ClCompile Include="..\crogine\src\graphics\GltfImport.cpp">
       <Filter>Source Files\graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\crogine\src\detail\miniz\miniz.c">
+      <Filter>Source Files\detail\miniz</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

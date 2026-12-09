@@ -149,6 +149,9 @@ bool CourseState::handleEvent(const cro::Event& evt)
                     saveProject(m_projectSettings.workingDirectory);
                 }
                 break;
+            case SDLK_E:
+                exportProject();
+                break;
             case SDLK_Q:
                 confirmQuit();
                 break;
@@ -901,17 +904,60 @@ void CourseState::saveProject(const std::filesystem::path& dirPath)
         }
         courseCfg.saveToFile(dirPath / "golf/courses" / m_projectSettings.id / "course.data");
 
-        //save the project settings
-        cro::ConfigFile cfg;
+        //save the project settings (not included in export)
+        cro::ConfigFile cfg("project_Settings");
         cfg.addProperty("name").setValue(m_projectSettings.name);
         cfg.addProperty("id").setValue(m_projectSettings.id);
-
+        cfg.addProperty("author").setValue(m_projectSettings.author);
         cfg.saveToFile(dirPath / "settings.svgproj");
+
+        //author metadata (included in export)
+        cro::ConfigFile cfg2("meta");
+        cfg2.addProperty("author").setValue(m_projectSettings.author);
+        cfg2.addProperty("modified").setValue(std::uint32_t(std::time(nullptr)));
+        cfg2.saveToFile(dirPath / (m_projectSettings.id + ".dat"));
 
         m_editorSettings.lastSaveDirectory = dirPath;
         saveSettings();
 
         LogI << "Project Saved..." << std::endl;
+    }
+}
+
+void CourseState::exportProject()
+{
+    //hmmm as the editor is technically a different app we get the incorrect path here...
+    auto outDir = Content::getUserContentPath(Content::UserContent::Course);
+    auto preferenceDir = cro::App::getPreferencePath();
+
+    outDir = cro::FileSystem::getRelativePath(outDir, preferenceDir);
+    preferenceDir = preferenceDir.parent_path().parent_path(); //this seems unintuitive - check this is correct on linux!!
+    outDir = preferenceDir / "golf" / outDir;
+
+    if (cro::FileSystem::showMessageBox("Confirm", "Export project to " + outDir.string() + "?", cro::FileSystem::YesNo))
+    {
+        saveProject(m_projectSettings.workingDirectory); //makes sure to update the author file
+
+        const std::filesystem::path outFile = outDir / (m_projectSettings.id + ".dat");
+        std::vector<std::pair<std::filesystem::path, std::filesystem::path>> inputFiles;
+
+        const auto projectDirs = getProjectDirectories(m_projectSettings.id);
+        for (const auto& dir : projectDirs)
+        {
+            const auto files = cro::FileSystem::listFiles(m_projectSettings.workingDirectory / dir);
+            for (const auto& file : files)
+            {
+                //TODO run some validation on this file based on the current directory.
+                inputFiles.emplace_back(m_projectSettings.workingDirectory / dir / file, dir / file);
+            }
+        }
+        //add the author file here with the uid as the name of the file.
+        inputFiles.emplace_back(m_projectSettings.workingDirectory / outFile.filename(), outFile.filename());
+
+        if (!cro::FileSystem::addFilesToArchive(inputFiles, outFile, false))
+        {
+            cro::FileSystem::showMessageBox("Error", "Failed to export project.\nSee console for details.");
+        }
     }
 }
 

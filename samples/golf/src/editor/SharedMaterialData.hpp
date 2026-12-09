@@ -84,6 +84,7 @@ struct ProjectSettings final
 {
     std::string name;
     std::string id;
+    std::string author;
 
     //this is an absolute path to the project directory
     //so that it can be mounted / unmounted in the virtual FS
