@@ -138,6 +138,74 @@ namespace
 
 using namespace cro;
 
+static inline bool doArchive(const std::vector<std::pair<std::filesystem::path, std::filesystem::path>>& fileList,
+                            const std::filesystem::path& archive, const std::function<void(float)>& callback = {})
+{
+    float progress = 0.f;
+
+    IOStream inputFile;
+    std::uint32_t addedCount = 0;
+    for (const auto& [fileSrc, fileDst] : fileList)
+    {
+        if (fileDst.has_root_name())
+        {
+            LogW << "Absolute file path " << fileDst << " skipped (we can't infer the directory structure)" << std::endl;
+            continue;
+        }
+
+        if (!FileSystem::fileExists(fileSrc))
+        {
+            LogW << "Input file " << fileSrc << " doesn't exist - skipping..." << std::endl;
+            continue;
+        }
+
+        std::vector<std::uint8_t> buffer;
+        if (!inputFile.open(fileSrc, "rb"))
+        {
+            LogW << "Failed opening " << fileSrc << " - skipping..." << std::endl;
+            continue;
+        }
+
+
+        buffer.resize(SDL_GetIOSize(inputFile.filePtr()));
+        if (SDL_ReadIO(inputFile.filePtr(), buffer.data(), buffer.size()) != buffer.size())
+        {
+            LogW << "Failed to read " << fileSrc << " into memory - skipping...";
+            continue;
+        }
+
+        mz_zip_error err = MZ_ZIP_NO_ERROR;
+        const auto status = mz_zip_add_mem_to_archive_file_in_place_v2(U8PATH_CAST(archive), U8PATH_CAST(fileDst), buffer.data(), buffer.size(), nullptr, 0, MZ_BEST_COMPRESSION, &err);
+        if (status == MZ_FALSE)
+        {
+            const auto error = mz_zip_get_error_string(err);
+            LogE << fileSrc.filename() << ": failed to add to archive " << archive << " - " << error << std::endl;
+        }
+        else
+        {
+#ifdef CRO_DEBUG_
+            LogI << "Added " << fileSrc.filename() << " to " << archive.filename() << std::endl;
+#endif
+            addedCount++;
+
+            progress = static_cast<float>(addedCount) / fileList.size();
+            if (callback)
+            {
+                callback(progress);
+            }
+        }
+    }
+    progress = 1.f;
+
+    if (callback)
+    {
+        callback(progress);
+    }
+
+    return addedCount == fileList.size();
+}
+
+
 std::vector<std::filesystem::path> FileSystem::listFiles(const std::filesystem::path& path, const std::source_location location)
 {
     std::vector<std::filesystem::path> results = IOResource::listFiles(path);
@@ -670,8 +738,7 @@ void FileSystem::showNotification(const std::string& title, const std::string& m
 #endif
 }
 
-bool FileSystem::addFilesToArchive(const std::vector<std::pair<std::filesystem::path, std::filesystem::path>>& fileList, 
-                                    const std::filesystem::path& archive, bool appendToArchive, const std::function<void(float)>& callback)
+bool FileSystem::addFilesToArchive(const std::vector<std::pair<std::filesystem::path, std::filesystem::path>>& fileList, const std::filesystem::path& archive, bool appendToArchive)
 {
     if (!appendToArchive
         && fileExists(archive))
@@ -686,54 +753,29 @@ bool FileSystem::addFilesToArchive(const std::vector<std::pair<std::filesystem::
         }
     }
 
-    IOStream inputFile;
-    std::uint32_t addedCount = 0;
-    for (const auto& [fileSrc, fileDst] : fileList)
+    return doArchive(fileList, archive);
+}
+
+std::future<bool> FileSystem::addFilesToArchiveAsync(const std::vector<std::pair<std::filesystem::path, std::filesystem::path>>& fileList, 
+                                                    const std::filesystem::path& archive, bool appendToArchive, const std::function<void(float)>& callback)
+{
+    if (!appendToArchive
+        && fileExists(archive))
     {
-        if (fileDst.has_root_name())
-        {
-            LogW << "Abosolute file path " << fileDst << " skipped (we can't infer the directory structure)" << std::endl;
-            continue;
-        }
+        std::error_code ec;
+        std::filesystem::remove(archive, ec);
 
-        if (!fileExists(fileSrc))
+        if (ec)
         {
-            LogW << "Input file " << fileSrc << " doesn't exist - skipping..." << std::endl;
-            continue;
-        }
-
-        std::vector<std::uint8_t> buffer;
-        if (!inputFile.open(fileSrc, "rb"))
-        {
-            LogW << "Failed opening " << fileSrc << " - skipping..." << std::endl;
-            continue;
-        }
-
-        
-        buffer.resize(SDL_GetIOSize(inputFile.filePtr()));
-        if (SDL_ReadIO(inputFile.filePtr(), buffer.data(), buffer.size()) != buffer.size())
-        {
-            LogW << "Failed to read " << fileSrc << " into memory - skipping...";
-            continue;
-        }
-
-        mz_zip_error err = MZ_ZIP_NO_ERROR;
-        const auto status = mz_zip_add_mem_to_archive_file_in_place_v2(U8PATH_CAST(archive), U8PATH_CAST(fileDst), buffer.data(), buffer.size(), nullptr, 0, MZ_BEST_COMPRESSION, &err);
-        if (status == MZ_FALSE)
-        {
-            const auto error = mz_zip_get_error_string(err);
-            LogE << fileSrc.filename() << ": failed to add to archive " << archive << " - " << error << std::endl;
-        }
-        else
-        {
-#ifdef CRO_DEBUG_
-            LogI << "Added " << fileSrc.filename() << " to " << archive.filename() << std::endl;
-#endif
-            addedCount++;
+            LogE << "Failed to remove exisitng archive: " << ec.message() << std::endl;
+            
+            static const auto Fallback = []() {return false; };            
+            return std::async(Fallback);
         }
     }
 
-    return addedCount = fileList.size();
+    return std::async(std::launch::async, doArchive, fileList, archive, callback);
+    //return result;
 }
 
 //private

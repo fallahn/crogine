@@ -34,6 +34,7 @@ source distribution.
 #include <crogine/Config.hpp>
 
 #include <filesystem>
+#include <functional>
 #include <future>
 #include <source_location>
 #include <string>
@@ -236,23 +237,27 @@ namespace cro
         */
         static void showNotification(const std::string& title, const std::string& message, IconType = IconType::Info);
 
-
         /*
         \brief Adds the given list to files to the given zip archive.
         \param fileList A vector of file paths to files on disk which should be added to the archive, and relative paths
         which should be created within the archive - EG c:\temp\myFile.txt, text_files\myFile.txt
         \param archive A std::filesystem::path to the output file
         \param appendToArchive If true then files are appended to an existing archive if possible, else the archive is created
-        \param callback An optional callback which is updated as files are added to the archive to indicate progress
         \returns true on success, else false if there is an error. Errors are printed to the console.
-
-        This is an async process which returns immediately. A callback  can be provided in the form of std::function<void(float)>
-        where the float parameter passed in is the current progress in the range 0-1. This can be used for UI feedback such as
-        a progress bar for example.
         */
-        static bool addFilesToArchive(const std::vector<std::pair<std::filesystem::path, std::filesystem::path>>& fileList, const std::filesystem::path& archive, bool appendToArchive, const std::function<void(float)>& callback = {});
+        static bool addFilesToArchive(const std::vector<std::pair<std::filesystem::path, std::filesystem::path>>& fileList, const std::filesystem::path& archive, bool appendToArchive);
+        
+        /*!
+        \brief Asynchronous version of the above, which returns a std::future<bool> that becomes valid once the export is complete.
+        Parameters are the same with an extra parameter to provide a progress callback, in the form of std::function<void(float)>
+        where the float parameter passed in is the current progress in the range 0-1. This can be used for UI feedback such as a progress bar for example.
+        */
+        [[nodiscard]]
+        static std::future<bool> addFilesToArchiveAsync(const std::vector<std::pair<std::filesystem::path, std::filesystem::path>>& fileList, const std::filesystem::path& archive, bool appendToArchive, const std::function<void(float)>& callback);
 
     private:
         static std::filesystem::path m_resourceDirectory;
+
+        //static bool doArchive(const std::vector<std::pair<std::filesystem::path, std::filesystem::path>>&, const std::filesystem::path&, const std::function<void(float)> & = {});
     };
 }

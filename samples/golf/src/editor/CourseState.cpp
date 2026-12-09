@@ -86,7 +86,10 @@ CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, Sh
     m_projectSettings       (ps),
     m_skyboxIndex           (0),
     m_shrubIndex            (0),
-    m_audioIndex            (0)
+    m_audioIndex            (0),
+    m_archiveDataProgress   (0.f),
+    m_exportSuccess         (false),
+    m_exportComplete        (false)
 {
     context.mainWindow.loadResources([this]() {
         setWindowTitle();
@@ -691,6 +694,7 @@ void CourseState::createUI()
     m_windowStates[WindowID::AudioEditor].second = std::bind(&CourseState::drawAudioEditor, this);
     m_windowStates[WindowID::ShrubEditor].second = std::bind(&CourseState::drawShrubEditor, this);
     m_windowStates[WindowID::About].second = std::bind(&CourseState::drawAboutBox, this);
+    m_windowStates[WindowID::Export].second = std::bind(&CourseState::drawExportWindow, this);
 }
 
 void CourseState::addToHistory(const std::filesystem::path& item)
@@ -954,10 +958,22 @@ void CourseState::exportProject()
         //add the author file here with the uid as the name of the file.
         inputFiles.emplace_back(m_projectSettings.workingDirectory / outFile.filename(), outFile.filename());
 
-        if (!cro::FileSystem::addFilesToArchive(inputFiles, outFile, false))
+        /*if (!cro::FileSystem::addFilesToArchive(inputFiles, outFile, false))
         {
             cro::FileSystem::showMessageBox("Error", "Failed to export project.\nSee console for details.");
-        }
+        }*/
+
+
+        m_archiveDataProgress = 0.f;
+        m_exportComplete = false;
+        m_exportSuccess = false;
+        m_windowStates[WindowID::Export].first = true;
+
+        const auto cb = [this](float progress)
+            {
+                m_archiveDataProgress = progress;
+            };
+        m_exportResult = cro::FileSystem::addFilesToArchiveAsync(inputFiles, outFile, false, cb);
     }
 }
 

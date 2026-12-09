@@ -1046,6 +1046,52 @@ void CourseState::drawAboutBox()
     }
 }
 
+void CourseState::drawExportWindow()
+{
+    if (ImGui::OpenPopup("Export Project"))
+    {
+
+    }
+
+    setModalSizeAndPos({ 220.f, 100.f });
+    if (ImGui::BeginPopupModal("Export Project"))
+    {
+        ImGui::PushStyleColor(ImGuiCol_Text, { 0.f, 0.f, 0.f, 1.f });
+        ImGui::ProgressBar(m_archiveDataProgress);
+        ImGui::PopStyleColor();
+
+        if (m_archiveDataProgress == 1.f
+            && m_exportResult.valid())
+        {
+            //I mean - there ought to be a better
+            //way of seeing if the thread finished
+            //without calling a blocking func?
+            m_exportSuccess = m_exportResult.get();
+            m_exportComplete = true;
+        }
+
+        if (m_exportComplete)
+        {
+            if (m_exportSuccess)
+            {
+                ImGui::Text("Export Successful");
+            }
+            else
+            {
+                ImGui::Text("Export Failed. See console for details.");
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Close##export"))
+            {
+                m_windowStates[WindowID::Export].first = false;
+                ImGui::CloseCurrentPopup();
+            }
+        }
+
+        ImGui::EndPopup();
+    }
+}
+
 //menu functions which are also invoked with keyboard shortcuts
 void CourseState::menuConfirmThenOpen(const std::filesystem::path& path)
 {

@@ -180,33 +180,6 @@ private:
         std::array<cro::Entity, 2u> billboardEnts = {}; //high q and classic
         std::array<cro::Entity, 2u> treeBillboardEnts = {};
         std::array<cro::Entity, 4u> treesetEnts = {};
-
-        /*void hide()
-        {
-            for (auto e : billboardEnts)
-            {
-                if (e.isValid())
-                {
-                    e.getComponent<cro::Model>().setHidden(true);
-                }
-            }
-
-            for (auto e : treeBillboardEnts)
-            {
-                if (e.isValid())
-                {
-                    e.getComponent<cro::Model>().setHidden(true);
-                }
-            }
-
-            for (auto e : treesetEnts)
-            {
-                if (e.isValid())
-                {
-                    e.getComponent<cro::Model>().setHidden(true);
-                }
-            }
-        }*/
     }m_shrubModels;
     void loadShrubPreview();  //CourseStateScene.cpp
     void applyShrubQuality();
@@ -273,7 +246,7 @@ private:
         {
             NewProject, Properties,
             AudioEditor, About,
-            ShrubEditor,
+            ShrubEditor, Export,
 
             Count
         };
@@ -287,6 +260,12 @@ private:
     void drawShrubEditor();
     void drawAudioEditor();
     void drawAboutBox();
+
+    std::atomic<float> m_archiveDataProgress;
+    std::future<bool> m_exportResult;
+    bool m_exportComplete;
+    bool m_exportSuccess;
+    void drawExportWindow();
 
     void menuConfirmThenOpen(const std::filesystem::path&);
     void menuNewProject();
