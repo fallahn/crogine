@@ -51,10 +51,14 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     : cro::State        (stack, context),
     m_sharedMaterials   (sm),
     m_gameScene         (context.appInstance.getMessageBus()),
-    //m_uiScene           (context.appInstance.getMessageBus()),
     m_resources         (sm.sharedResources),
-    m_projectSettings   (ps)
+    m_projectSettings   (ps),
+    m_skyMid            (cro::Colour::White),
+    m_skyTop            (cro::Colour::CornflowerBlue)
 {
+    cro::App::getWindow().setTitle("Super Video Golf - Skybox Editor (" + ps.name + ")");
+    cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
+
     context.mainWindow.loadResources([this]() {
         addSystems();
         loadAssets();
@@ -81,46 +85,11 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                 //confirmAndSave();
                 requestStackPop();
                 break;
-            }
-        }
-        /*else if (evt.key.mod & SDL_KMOD_SHIFT)
-        {
-            switch (evt.key.key)
-            {
-            default:break;
-            case SDLK_LEFT:
-                resizeBillboard(glm::vec2(-1.f, 0.f));
-                break;
-            case SDLK_RIGHT:
-                resizeBillboard(glm::vec2(1.f, 0.f));
-                break;
-            case SDLK_UP:
-                resizeBillboard(glm::vec2(0.f, 1.f));
-                break;
-            case SDLK_DOWN:
-                resizeBillboard(glm::vec2(0.f, -1.f));
+            case SDLK_H:
+                m_helpWindow.show(HelpWindow::TabIndex::SkyboxEditor);
                 break;
             }
         }
-        else
-        {
-            switch (evt.key.key)
-            {
-            default:break;
-            case SDLK_LEFT:
-                nudgeBillboard(glm::vec2(-1.f, 0.f));
-                break;
-            case SDLK_RIGHT:
-                nudgeBillboard(glm::vec2(1.f, 0.f));
-                break;
-            case SDLK_UP:
-                nudgeBillboard(glm::vec2(0.f, 1.f));
-                break;
-            case SDLK_DOWN:
-                nudgeBillboard(glm::vec2(0.f, -1.f));
-                break;
-            }
-        }*/
     }
 
     if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
@@ -141,20 +110,17 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
     }
 
     m_gameScene.forwardEvent(evt);
-    //m_uiScene.forwardEvent(evt);
     return true;
 }
 
 void SkyboxState::handleMessage(const cro::Message& msg)
 {
     m_gameScene.forwardMessage(msg);
-    //m_uiScene.forwardMessage(msg);
 }
 
 bool SkyboxState::simulate(float dt)
 {
     m_gameScene.simulate(dt);
-    //m_uiScene.simulate(dt);
     return true;
 }
 
@@ -166,7 +132,6 @@ void SkyboxState::preRender()
 void SkyboxState::render()
 {
     m_gameScene.render();
-    //m_uiScene.render();
 }
 
 //private
@@ -177,13 +142,14 @@ void SkyboxState::addSystems()
     m_gameScene.addSystem<cro::CameraSystem>(mb);
     m_gameScene.addSystem<cro::ModelRenderer>(mb);
 
-    //m_uiScene.addSystem<cro::SpriteSystem2D>(mb);
-    //m_uiScene.addSystem<cro::CameraSystem>(mb);
-    //m_uiScene.addSystem<cro::RenderSystem2D>(mb);
 }
 
 void SkyboxState::loadAssets()
 {
+    m_palette.loadFromFile("assets/workshop/colordome-32.ase");
+
+    m_gameScene.enableSkybox();
+    m_gameScene.setSkyboxColours(SkyBottom, m_skyMid, m_skyTop);
 }
 
 void SkyboxState::createScene()
@@ -204,20 +170,80 @@ void SkyboxState::createScene()
 
 void SkyboxState::createUI()
 {
-    //auto resize = [](cro::Camera& cam)
-    //{
-    //    glm::vec2 size(cro::App::getWindow().getSize());
-    //    cam.viewport = {0.f, 0.f, 1.f, 1.f};
-    //    cam.setOrthographic(0.f, size.x, 0.f, size.y, -0.1f, 10.f);
-    //};
-
-    //auto& cam = m_uiScene.getActiveCamera().getComponent<cro::Camera>();
-    //cam.resizeCallback = resize;
-    //resize(cam);
-
     registerWindow([this]()
         {
             drawMenuBar();
             drawInfoBar(m_projectSettings.messageColour);
+            drawPropertiesPanel();
+            m_helpWindow();
         });
+}
+
+void SkyboxState::loadSkyboxFile()
+{
+    const auto path = cro::FileSystem::openFileDialogue("", "sbf");
+    if (!path.empty())
+    {
+        auto ents = m_gameScene.getSystem<cro::ModelRenderer>()->getEntities();
+        for (auto e : ents)
+        {
+            m_gameScene.destroyEntity(e);
+        }
+
+        SkyboxMaterials t;//not actually used
+        loadSkybox(path, m_gameScene, m_resources, t);
+        const auto& colours = m_gameScene.getSkyboxColours();
+        m_skyMid = colours.middle;
+        m_skyTop = colours.top;
+    }
+}
+
+void SkyboxState::saveSkyboxFile()
+{
+    const auto path = cro::FileSystem::saveFileDialogue("assets/golf/skyboxes" /*/ m_lastSkybox*/, "sbf");
+    if (!path.empty())
+    {
+        cro::ConfigFile cfg;
+        cfg.addProperty("sky_top").setValue(m_skyTop);
+        cfg.addProperty("sky_bottom").setValue(m_skyMid);
+
+        //TODO add path to cloud sprite sheet
+
+        std::filesystem::path modelPath = "assets/golf/models/skybox/";
+        auto ents = m_gameScene.getSystem<cro::ModelRenderer>()->getEntities();
+        for (auto e : ents)
+        {
+            if (!e.getLabel().empty())
+            {
+                //TODO need to be able to rotate the models around Y
+                glm::vec3 pos = e.getComponent<cro::Transform>().getPosition();
+                float rotation = glm::eulerAngles(e.getComponent<cro::Transform>().getRotation()).y * cro::Util::Const::radToDeg;
+                glm::vec3 scale = e.getComponent<cro::Transform>().getScale();
+
+                auto* prop = cfg.addObject("prop");
+                prop->addProperty("model").setValue((modelPath / e.getLabel()));
+                prop->addProperty("position").setValue(pos);
+                prop->addProperty("rotation").setValue(rotation);
+                prop->addProperty("scale").setValue(scale);
+            }
+        }
+
+        cfg.saveToFile(path);
+    }
+}
+
+void SkyboxState::addSkyboxModel()
+{
+    const auto path = cro::FileSystem::openFileDialogue("", "cmt");
+    if (!path.empty())
+    {
+        cro::ModelDefinition md(m_resources);
+        if (md.loadFromFile(path))
+        {
+            auto entity = m_gameScene.createEntity();
+            entity.addComponent<cro::Transform>();
+            entity.setLabel(U8PATH_CAST(cro::FileSystem::getFileName(path)));
+            md.createModel(entity);
+        }
+    }
 }

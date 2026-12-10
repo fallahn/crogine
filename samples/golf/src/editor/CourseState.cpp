@@ -88,8 +88,8 @@ CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, Sh
     m_shrubIndex            (0),
     m_audioIndex            (0),
     m_archiveDataProgress   (0.f),
-    m_exportSuccess         (false),
-    m_exportComplete        (false)
+    m_exportComplete        (false),
+    m_exportSuccess         (false)
 {
     context.mainWindow.loadResources([this]() {
         setWindowTitle();

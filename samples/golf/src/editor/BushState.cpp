@@ -68,7 +68,6 @@ BushState::BushState(cro::StateStack& stack, cro::State::Context context, const 
     m_sharedData                (sd),
     m_projectSettings           (ps),
     m_gameScene                 (context.appInstance.getMessageBus()),
-    m_skyScene                  (context.appInstance.getMessageBus()),
     m_windBuffer                ("WindValues"),
     m_resolutionBuffer          ("ScaledResolution"),
     m_scaleBuffer               ("PixelScale"),
@@ -79,8 +78,6 @@ BushState::BushState(cro::StateStack& stack, cro::State::Context context, const 
     m_rotation                  (0.f),
     m_windRotation              (0.f),
     m_billboardScaleMultiplier  (0.46f),
-    m_skyMid                    (cro::Colour::White),
-    m_skyTop                    (cro::Colour::CornflowerBlue),
     m_recentreActive            (false),
     m_selectedCollisionObject   (0),
     m_gizmoMode                 (ImGuizmo::OPERATION::TRANSLATE),
@@ -91,6 +88,7 @@ BushState::BushState(cro::StateStack& stack, cro::State::Context context, const 
     m_saveFileBrowser           (ImGuiFileBrowserFlags_CloseOnEsc | ImGuiFileBrowserFlags_CreateNewDir | ImGuiFileBrowserFlags_ConfirmOnEnter | ImGuiFileBrowserFlags_EnterNewFilename)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Treeset Editor (" + ps.name + ")");
+    cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
 
     context.mainWindow.loadResources([this]() {
         addSystems();
@@ -110,7 +108,7 @@ BushState::BushState(cro::StateStack& stack, cro::State::Context context, const 
         cro::Console::show();
     }
 
-    Social::setStatus(Social::InfoID::Menu, { "Treeset Editor" });
+    //Social::setStatus(Social::InfoID::Menu, { "Treeset Editor" });
 }
 
 //public
@@ -282,14 +280,12 @@ bool BushState::handleEvent(const cro::Event& evt)
     }
 
     m_gameScene.forwardEvent(evt);
-    m_skyScene.forwardEvent(evt);
     return false;
 }
 
 void BushState::handleMessage(const cro::Message& msg)
 {
     m_gameScene.forwardMessage(msg);
-    m_skyScene.forwardMessage(msg);
 }
 
 bool BushState::simulate(float dt)
@@ -332,8 +328,6 @@ bool BushState::simulate(float dt)
     m_windBuffer.setData(m_windData);
 
     m_gameScene.simulate(dt);
-    m_skyScene.getActiveCamera().getComponent<cro::Transform>().setRotation(m_gameScene.getActiveCamera().getComponent<cro::Transform>().getWorldRotation());
-    m_skyScene.simulate(dt);
     return true;
 }
 
@@ -362,12 +356,6 @@ void BushState::preRender()
 
 void BushState::render()
 {
-    //renders a background over any other states which
-    //might exist behind this one.
-    m_backgroundQuad.draw();
-
-    m_skyScene.render();
-    glClear(GL_DEPTH_BUFFER_BIT);
     glEnable(GL_PROGRAM_POINT_SIZE);
     m_gameScene.render();
 }
@@ -380,19 +368,10 @@ void BushState::addSystems()
     m_gameScene.addSystem<cro::CameraSystem>(mb);
     m_gameScene.addSystem<cro::ShadowMapRenderer>(mb);
     m_gameScene.addSystem<cro::ModelRenderer>(mb);
-
-    m_skyScene.addSystem<cro::CallbackSystem>(mb);
-    m_skyScene.addSystem<cro::CameraSystem>(mb);
-    m_skyScene.addSystem<cro::ModelRenderer>(mb);
 }
 
 void BushState::loadAssets()
 {
-    m_resources.textures.setFallbackColour(cro::Colour::Black);
-    auto& quadTex = m_resources.textures.get(std::numeric_limits<std::uint32_t>::max());
-    m_backgroundQuad.setScale(cro::App::getWindow().getSize() / quadTex.getSize());
-    m_backgroundQuad.setTexture(quadTex);
-
     m_scaleBuffer.setData(1.f);
 
     //std::string hq = m_sharedData.treeQuality == SharedStateData::High ? "#define HQ\n" : "";
@@ -499,9 +478,6 @@ void BushState::loadAssets()
 
     //used to render thumbnails of hole models
     m_thumbnailTexture.create(ThumbnailSize.x, ThumbnailSize.y);
-
-    m_skyScene.enableSkybox();
-    m_skyScene.setSkyboxColours(SkyBottom, m_skyMid, m_skyTop);
 
 
     m_collisionDefs[CollisionObject::Sphere] = std::make_unique<cro::ModelDefinition>(m_resources);
@@ -612,11 +588,6 @@ void BushState::updateView(cro::Camera& cam3D)
 
     //resize the background quad
     //m_backgroundQuad.setScale(cro::App::getWindow().getSize() / glm::uvec2(m_backgroundQuad.getSize()));
-
-    //and update skybox cam
-    auto& skyCam = m_skyScene.getActiveCamera().getComponent<cro::Camera>();
-    skyCam.viewport = cam3D.viewport;
-    skyCam.setPerspective(cam3D.getFOV(), cam3D.getAspectRatio(), 0.5f, 14.f);
 }
 
 void BushState::recentreCamera(glm::vec3 target)
@@ -671,10 +642,6 @@ void BushState::registerWindows()
     m_windowIndices[WindowIndex::Thumbnails] = static_cast<std::int32_t>(m_windows.size());
     auto& thumbnail = m_windows.emplace_back();
     thumbnail.draw = std::bind(&BushState::drawThumbnail, this, std::placeholders::_1);
-
-    m_windowIndices[WindowIndex::Skybox] = static_cast<std::int32_t>(m_windows.size());
-    auto& skybox = m_windows.emplace_back();
-    skybox.draw = std::bind(&BushState::drawSkyboxEditor, this, std::placeholders::_1);
 
     m_windowIndices[WindowIndex::Help] = static_cast<std::int32_t>(m_windows.size());
     auto& help = m_windows.emplace_back();
@@ -1216,75 +1183,6 @@ void BushState::importBranchTexture(const std::filesystem::path& path)
         else
         {
             LogE << "Failed updating material properties for model" << std::endl;
-        }
-    }
-}
-
-void BushState::loadSkyboxFile()
-{
-    const auto path = cro::FileSystem::openFileDialogue("", "sbf");
-    if (!path.empty())
-    {
-        auto ents = m_skyScene.getSystem<cro::ModelRenderer>()->getEntities();
-        for (auto e : ents)
-        {
-            m_skyScene.destroyEntity(e);
-        }
-
-        SkyboxMaterials t;//not actually used
-        loadSkybox(path, m_skyScene, m_resources, t);
-        const auto& colours = m_skyScene.getSkyboxColours();
-        m_skyMid = colours.middle;
-        m_skyTop = colours.top;
-    }
-}
-
-void BushState::saveSkyboxFile()
-{
-    const auto path = cro::FileSystem::saveFileDialogue("assets/golf/skyboxes" /*/ m_lastSkybox*/, "sbf");
-    if (!path.empty())
-    {
-        cro::ConfigFile cfg;
-        cfg.addProperty("sky_top").setValue(m_skyTop);
-        cfg.addProperty("sky_bottom").setValue(m_skyMid);
-
-        //TODO add path to cloud sprite sheet
-
-        std::filesystem::path modelPath = "assets/golf/models/skybox/";
-        auto ents = m_skyScene.getSystem<cro::ModelRenderer>()->getEntities();
-        for (auto e : ents)
-        {
-            if (!e.getLabel().empty())
-            {
-                //TODO need to be able to rotate the models around Y
-                glm::vec3 pos = e.getComponent<cro::Transform>().getPosition();
-                float rotation = glm::eulerAngles(e.getComponent<cro::Transform>().getRotation()).y * cro::Util::Const::radToDeg;
-                glm::vec3 scale = e.getComponent<cro::Transform>().getScale();
-
-                auto* prop = cfg.addObject("prop");
-                prop->addProperty("model").setValue((modelPath / e.getLabel()));
-                prop->addProperty("position").setValue(pos);
-                prop->addProperty("rotation").setValue(rotation);
-                prop->addProperty("scale").setValue(scale);
-            }
-        }
-
-        cfg.saveToFile(path);
-    }
-}
-
-void BushState::addSkyboxModel()
-{
-    const auto path = cro::FileSystem::openFileDialogue("", "cmt");
-    if (!path.empty())
-    {
-        cro::ModelDefinition md(m_resources);
-        if (md.loadFromFile(path))
-        {
-            auto entity = m_skyScene.createEntity();
-            entity.addComponent<cro::Transform>();
-            entity.setLabel(U8PATH_CAST(cro::FileSystem::getFileName(path)));
-            md.createModel(entity);
         }
     }
 }

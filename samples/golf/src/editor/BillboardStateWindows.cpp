@@ -67,14 +67,7 @@ void BillboardState::drawMenuBar()
 
 void BillboardState::drawSidePanel()
 {
-    const auto WindowSize = glm::vec2(cro::App::getWindow().getSize());
-    const auto PanelSize = ImVec2(ProjectPanelWidth, WindowSize.y - ToolBarSize - InfoBarHeight);
-    const auto PanelPos = ImVec2(0.f, ToolBarSize + InfoBarHeight);
-
-    ImGui::SetNextWindowPos(PanelPos);
-    ImGui::SetNextWindowSize(PanelSize);
-
-    ImGui::Begin("BillboardProperties", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoDecoration);
+    beginPropertiesPanel("BillboardProperties");
     ImGui::BeginTabBar("##tabs");
     if (ImGui::BeginTabItem("Regular"))
     {

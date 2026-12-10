@@ -30,11 +30,13 @@ source distribution.
 #pragma once
 
 #include "../StateIDs.hpp"
+#include "HelpWindow.hpp"
 
 #include <crogine/core/State.hpp>
 #include <crogine/ecs/Scene.hpp>
 #include <crogine/gui/GuiClient.hpp>
 #include <crogine/graphics/ModelDefinition.hpp>
+#include <crogine/graphics/Palette.hpp>
 
 struct ProjectSettings;
 struct SharedStateData;
@@ -56,16 +58,25 @@ public:
 private:
     SharedMaterialData& m_sharedMaterials;
     cro::Scene m_gameScene;
-    //cro::Scene m_uiScene;
+
     cro::ResourceCollection& m_resources;
     const ProjectSettings& m_projectSettings;
+    HelpWindow m_helpWindow;
+
+    cro::Palette m_palette;
+    cro::Colour m_skyMid;
+    cro::Colour m_skyTop;
 
     void addSystems();
     void loadAssets();
     void createScene();
     void createUI();
 
+    void loadSkyboxFile();
+    void saveSkyboxFile();
+    void addSkyboxModel();
 
+    /*---SkyboxStateWindows.cpp*/
     void drawMenuBar();
-
+    void drawPropertiesPanel();
 };

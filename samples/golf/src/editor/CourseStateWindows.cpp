@@ -334,10 +334,7 @@ void CourseState::drawNewProject()
 
 void CourseState::drawProjectProperties()
 {
-    const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
-    ImGui::SetNextWindowPos({ 0.f, ToolBarSize + InfoBarHeight });
-    ImGui::SetNextWindowSize({ ProjectPanelWidth, windowSize.y - ToolBarSize - InfoBarHeight });
-    ImGui::Begin("Project Properties", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration);
+    beginPropertiesPanel("ProjectProperties");
 
     //display title
     ImGui::Text("Display Title");

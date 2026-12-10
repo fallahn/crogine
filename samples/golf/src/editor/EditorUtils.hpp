@@ -107,3 +107,11 @@ static inline void drawInfoBar(ImVec4 colour)
 
     ImGui::End();
 }
+
+static inline void beginPropertiesPanel(const std::string& title)
+{
+    const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
+    ImGui::SetNextWindowPos({ 0.f, ToolBarSize + InfoBarHeight });
+    ImGui::SetNextWindowSize({ ProjectPanelWidth, windowSize.y - ToolBarSize - InfoBarHeight });
+    ImGui::Begin(title.c_str(), nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration);
+}

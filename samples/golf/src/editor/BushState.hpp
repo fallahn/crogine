@@ -72,9 +72,8 @@ public:
 private:
     const SharedStateData& m_sharedData; //TODO we probably don't need this
     const ProjectSettings& m_projectSettings;
-    cro::SimpleQuad m_backgroundQuad; //this renders a shaded background in case this state is rendered on top of another
+
     cro::Scene m_gameScene;
-    cro::Scene m_skyScene;
     HelpWindow m_helpWindow;
 
     cro::ResourceCollection m_resources; //TODO we could share matierials via m_sharedData but we don't know if they're the same...
@@ -177,8 +176,6 @@ private:
     cro::Palette m_palette;
     float m_billboardScaleMultiplier;
 
-    cro::Colour m_skyMid;
-    cro::Colour m_skyTop;
 
 
     //----scene rendering-----
@@ -191,7 +188,7 @@ private:
             Properties, Billboard,
             ImportModel, OpenModel,
             SavePreset, OpenPreset,
-            Skybox, Thumbnails, //TODO move these to other parts of editor
+            Thumbnails, //TODO move this to other parts of editor
             Help,
             Count
         };
@@ -245,10 +242,6 @@ private:
     void applyMaterial(std::uint32_t);
     void importBranchTexture(const std::filesystem::path&);
 
-    //TODO move these to skybox editor
-    void loadSkyboxFile();
-    void saveSkyboxFile();
-    void addSkyboxModel();
 
     void createThumbnails();
 
@@ -302,7 +295,6 @@ private:
     void drawCollisionPanel();
     void drawBillboard(bool*);
     void drawThumbnail(bool*);
-    void drawSkyboxEditor(bool*); //TODO move this to its own state
     void drawHelp(bool*);
 
     void selectCollisionObject(std::size_t);
