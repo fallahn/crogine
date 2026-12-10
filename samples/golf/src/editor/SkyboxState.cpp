@@ -79,7 +79,7 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
             {
             default: break;
             case SDLK_S:
-                //saveFiles();
+                //saveSkybox();
                 break;
             case SDLK_W:
                 //confirmAndSave();
@@ -154,11 +154,29 @@ void SkyboxState::loadAssets()
 
 void SkyboxState::createScene()
 {
+    cro::ModelDefinition md(m_resources);
+    if (md.loadFromFile("assets/editor/models/skybox_wireframe.cmt"))
+    {
+        auto entity = m_gameScene.createEntity();
+        entity.setLabel("no_export");
+        entity.addComponent<cro::Transform>();
+        md.createModel(entity);
+    }
+
+
+
+    //load the current project skybox if it exists
+    loadSkyboxFile();
+
+
     auto resize = [](cro::Camera& cam)
     {
-        glm::vec2 size(cro::App::getWindow().getSize());
-        cam.viewport = { 0.f, 0.f, 1.f, 1.f };
-        cam.setPerspective(70.f * cro::Util::Const::degToRad, size.x / size.y, 0.1f, 10.f);
+        const glm::vec2 size(cro::App::getWindow().getSize());
+        const auto viewX = size.x - ProjectPanelWidth;
+        cam.setPerspective(/*m_editorSettings.fov*/70.f * cro::Util::Const::degToRad, viewX / size.y, 0.1f, 30.f);
+        cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), 1.f };
+
+        LogI << FILE_LINE << ": add configurable FOV" << std::endl;
     };
 
     auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
@@ -181,15 +199,9 @@ void SkyboxState::createUI()
 
 void SkyboxState::loadSkyboxFile()
 {
-    const auto path = cro::FileSystem::openFileDialogue("", "sbf");
-    if (!path.empty())
+    const auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / (m_projectSettings.id + ".sbf");
+    if (cro::FileSystem::fileExists(path))
     {
-        auto ents = m_gameScene.getSystem<cro::ModelRenderer>()->getEntities();
-        for (auto e : ents)
-        {
-            m_gameScene.destroyEntity(e);
-        }
-
         SkyboxMaterials t;//not actually used
         loadSkybox(path, m_gameScene, m_resources, t);
         const auto& colours = m_gameScene.getSkyboxColours();
@@ -200,8 +212,8 @@ void SkyboxState::loadSkyboxFile()
 
 void SkyboxState::saveSkyboxFile()
 {
-    const auto path = cro::FileSystem::saveFileDialogue("assets/golf/skyboxes" /*/ m_lastSkybox*/, "sbf");
-    if (!path.empty())
+    const auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / (m_projectSettings.id + ".sbf");
+    //if (!path.empty())
     {
         cro::ConfigFile cfg;
         cfg.addProperty("sky_top").setValue(m_skyTop);
@@ -209,16 +221,15 @@ void SkyboxState::saveSkyboxFile()
 
         //TODO add path to cloud sprite sheet
 
-        std::filesystem::path modelPath = "assets/golf/models/skybox/";
-        auto ents = m_gameScene.getSystem<cro::ModelRenderer>()->getEntities();
+        const std::filesystem::path modelPath = "assets/golf/models/skybox/";
+        const auto& ents = m_gameScene.getSystem<cro::ModelRenderer>()->getEntities();
         for (auto e : ents)
         {
-            if (!e.getLabel().empty())
+            if (e.getLabel() != "no_export")
             {
-                //TODO need to be able to rotate the models around Y
-                glm::vec3 pos = e.getComponent<cro::Transform>().getPosition();
-                float rotation = glm::eulerAngles(e.getComponent<cro::Transform>().getRotation()).y * cro::Util::Const::radToDeg;
-                glm::vec3 scale = e.getComponent<cro::Transform>().getScale();
+                const glm::vec3 pos = e.getComponent<cro::Transform>().getPosition();
+                const float rotation = glm::eulerAngles(e.getComponent<cro::Transform>().getRotation()).y * cro::Util::Const::radToDeg;
+                const glm::vec3 scale = e.getComponent<cro::Transform>().getScale();
 
                 auto* prop = cfg.addObject("prop");
                 prop->addProperty("model").setValue((modelPath / e.getLabel()));
@@ -242,7 +253,7 @@ void SkyboxState::addSkyboxModel()
         {
             auto entity = m_gameScene.createEntity();
             entity.addComponent<cro::Transform>();
-            entity.setLabel(U8PATH_CAST(cro::FileSystem::getFileName(path)));
+            entity.setLabel(U8PATH_CAST(path.filename())); //this is important! we need this to export the model to the sbf file!!
             md.createModel(entity);
         }
     }

@@ -1114,6 +1114,8 @@ void BushState::applyMaterial(std::uint32_t idx)
         m_models[j].getComponent<cro::Model>().setMaterial(idx, m_materials[idx].materials[m_materials[idx].activeMaterial]);
         m_models[j].getComponent<cro::Model>().getMeshData().indexData[idx].primitiveType =
             m_materials[idx].activeMaterial ? GL_POINTS : GL_TRIANGLES;
+
+        //TODO if this is a leaf material set the leaf shadow shader, else set the default one
     }
 }
 

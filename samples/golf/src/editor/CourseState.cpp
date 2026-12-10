@@ -604,7 +604,7 @@ void CourseState::createScene()
     auto resize =
         [this](cro::Camera& cam)
         {
-            glm::vec2 size(cro::App::getWindow().getSize());
+            const glm::vec2 size(cro::App::getWindow().getSize());
             const auto viewX = size.x - ProjectPanelWidth;
             cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, viewX / size.y, 0.1f, 115.f);
             cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), 1.f};
