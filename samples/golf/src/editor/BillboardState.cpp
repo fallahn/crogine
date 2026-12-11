@@ -30,6 +30,7 @@ source distribution.
 #include "BillboardState.hpp"
 #include "EditorUtils.hpp"
 #include "SharedMaterialData.hpp"
+#include "SharedProjectData.hpp"
 #include "../golf/SharedStateData.hpp"
 
 #include <crogine/core/Mouse.hpp>
@@ -52,14 +53,15 @@ namespace
 
 }
 
-BillboardState::BillboardState(cro::StateStack& stack, cro::State::Context context, const ProjectSettings& ps)
+BillboardState::BillboardState(cro::StateStack& stack, cro::State::Context context, SharedProjectData& ps)
     : cro::State        (stack, context),
-    m_projectSettings   (ps),
+    m_projectSettings   (ps.projectSettings),
+    m_helpWindow        (ps.helpWindow),
     m_uiScene           (context.appInstance.getMessageBus()),
     m_dragFlags         (0),
     m_activeIndex       (0)
 {
-    cro::App::getWindow().setTitle("Super Video Golf - Billboard Editor (" + ps.name + ")");
+    cro::App::getWindow().setTitle("Super Video Golf - Billboard Editor (" + ps.projectSettings.name + ")");
 
     context.mainWindow.loadResources([this]() {
         loadSettings();

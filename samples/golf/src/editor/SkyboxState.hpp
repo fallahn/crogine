@@ -38,13 +38,14 @@ source distribution.
 #include <crogine/graphics/ModelDefinition.hpp>
 #include <crogine/graphics/Palette.hpp>
 
+class HelpWindow;
 struct ProjectSettings;
-struct SharedStateData;
+struct SharedProjectData;
 struct SharedMaterialData;
 class SkyboxState final : public cro::State, public cro::GuiClient
 {
 public:
-    SkyboxState(cro::StateStack&, cro::State::Context, SharedMaterialData&, const ProjectSettings&);
+    SkyboxState(cro::StateStack&, cro::State::Context, SharedMaterialData&, SharedProjectData&);
 
     cro::StateID getStateID() const override { return StateID::EditorSkybox; }
 
@@ -61,7 +62,7 @@ private:
 
     cro::ResourceCollection& m_resources;
     const ProjectSettings& m_projectSettings;
-    HelpWindow m_helpWindow;
+    HelpWindow& m_helpWindow;
 
     cro::Palette m_palette;
     cro::Colour m_skyMid;

@@ -78,18 +78,3 @@ struct SharedMaterialData final
         std::fill(materialIDs.begin(), materialIDs.end(), -1);
     }
 };
-
-//TODO this should be in its own header.
-struct ProjectSettings final
-{
-    std::string name;
-    std::string id;
-    std::string author;
-
-    //this is an absolute path to the project directory
-    //so that it can be mounted / unmounted in the virtual FS
-    std::filesystem::path workingDirectory;
-
-    //used for console message output, updated by EditorApp
-    ImVec4 messageColour = { 1.f, 1.f, 1.f, 1.f };
-};

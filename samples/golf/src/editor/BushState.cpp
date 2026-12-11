@@ -32,25 +32,26 @@ source distribution.
 #include "GrassProcessing.hpp"
 #include "EditorUtils.hpp"
 #include "SharedMaterialData.hpp"
+#include "SharedProjectData.hpp"
 #include "../golf/GameConsts.hpp"
 #include "../golf/SharedStateData.hpp"
 
-#include <crogine/gui/Gui.hpp>
+#include <crogine/audio/AudioMixer.hpp>
 #include <crogine/core/ConfigFile.hpp>
 
-#include <crogine/audio/AudioMixer.hpp>
-#include <crogine/ecs/components/Camera.hpp>
 #include <crogine/ecs/components/Callback.hpp>
+#include <crogine/ecs/components/Camera.hpp>
 
+#include <crogine/ecs/systems/CallbackSystem.hpp>
+#include <crogine/ecs/systems/CameraSystem.hpp>
 #include <crogine/ecs/systems/ModelRenderer.hpp>
 #include <crogine/ecs/systems/ShadowMapRenderer.hpp>
-#include <crogine/ecs/systems/CameraSystem.hpp>
-#include <crogine/ecs/systems/CallbackSystem.hpp>
 
+#include <crogine/gui/Gui.hpp>
 #include <crogine/util/Constants.hpp>
 
-#include <crogine/detail/OpenGL.hpp>
 #include <crogine/detail/ModelBinary.hpp>
+#include <crogine/detail/OpenGL.hpp>
 #include <crogine/detail/glm/gtc/matrix_transform.hpp>
 
 #include <Social.hpp>
@@ -63,10 +64,11 @@ namespace
 
 }
 
-BushState::BushState(cro::StateStack& stack, cro::State::Context context, const SharedStateData& sd, const ProjectSettings& ps)
+BushState::BushState(cro::StateStack& stack, cro::State::Context context, const SharedStateData& sd, SharedProjectData& ps)
     : cro::State                (stack, context),
     m_sharedData                (sd),
-    m_projectSettings           (ps),
+    m_projectSettings           (ps.projectSettings),
+    m_helpWindow                (ps.helpWindow),
     m_gameScene                 (context.appInstance.getMessageBus()),
     m_windBuffer                ("WindValues"),
     m_resolutionBuffer          ("ScaledResolution"),
@@ -87,7 +89,7 @@ BushState::BushState(cro::StateStack& stack, cro::State::Context context, const 
     m_saveDialogueState         (SaveDialogueState::None),
     m_saveFileBrowser           (ImGuiFileBrowserFlags_CloseOnEsc | ImGuiFileBrowserFlags_CreateNewDir | ImGuiFileBrowserFlags_ConfirmOnEnter | ImGuiFileBrowserFlags_EnterNewFilename)
 {
-    cro::App::getWindow().setTitle("Super Video Golf - Treeset Editor (" + ps.name + ")");
+    cro::App::getWindow().setTitle("Super Video Golf - Treeset Editor (" + ps.projectSettings.name + ")");
     cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
 
     context.mainWindow.loadResources([this]() {

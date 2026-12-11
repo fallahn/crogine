@@ -43,11 +43,13 @@ source distribution.
 #include <array>
 #include <vector>
 
+class HelpWindow;
 struct ProjectSettings;
+struct SharedProjectData;
 class BillboardState final : public cro::State, public cro::GuiClient
 {
 public:
-    BillboardState(cro::StateStack&, cro::State::Context, const ProjectSettings&);
+    BillboardState(cro::StateStack&, cro::State::Context, SharedProjectData&);
     ~BillboardState();
 
     BillboardState(const BillboardState&) = delete;
@@ -67,8 +69,8 @@ public:
 
 private:
     const ProjectSettings& m_projectSettings;
+    HelpWindow& m_helpWindow;
     cro::Scene m_uiScene;
-    HelpWindow m_helpWindow;
 
     void addSystems();
     void loadAssets();

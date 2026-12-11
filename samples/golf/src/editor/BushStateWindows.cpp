@@ -31,6 +31,7 @@ source distribution.
 #include "BushStateConsts.hpp"
 #include "EditorUtils.hpp"
 #include "SharedMaterialData.hpp"
+#include "SharedProjectData.hpp"
 
 #include <crogine/ecs/components/Camera.hpp>
 #include <crogine/ecs/systems/ModelRenderer.hpp>
@@ -108,12 +109,13 @@ void BushState::drawMenuBar()
 
         if (ImGui::BeginMenu("Help"))
         {
-            ImGui::MenuItem("Controls", nullptr, &m_windows[m_windowIndices[WindowIndex::Help]].visible);
             if (ImGui::MenuItem("Documentation", "Ctrl+H "))
             {
                 m_helpWindow.show(HelpWindow::TabIndex::TreesetEditor);
             }
             helpMarker("View documentation for this window");
+
+            ImGui::MenuItem("Controls", nullptr, &m_windows[m_windowIndices[WindowIndex::Help]].visible);
 
             ImGui::EndMenu();
         }

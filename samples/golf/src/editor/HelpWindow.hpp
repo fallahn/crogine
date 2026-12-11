@@ -46,7 +46,7 @@ public:
         {
             CourseEditor, BillboardEditor,
             TreesetEditor, SkyboxEditor,
-
+            HoleEditor,
 
             None
         };
@@ -54,10 +54,10 @@ public:
     void show(std::int32_t tabIndex);
 
 private:
-    bool m_visible;
-    std::int32_t m_tabIndex;
-
     std::array<std::u8string, TabIndex::None> m_tabStrings = {};
+    std::int32_t m_tabIndex;
+    bool m_visible;
+
     void drawTab(std::int32_t index) const;
 
     void readFile(const std::filesystem::path&, std::u8string& dst);

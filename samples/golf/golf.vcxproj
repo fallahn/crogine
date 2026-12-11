@@ -918,6 +918,7 @@
     <ClInclude Include="src\editor\HelpWindow.hpp" />
     <ClInclude Include="src\editor\HoleState.hpp" />
     <ClInclude Include="src\editor\SharedMaterialData.hpp" />
+    <ClInclude Include="src\editor\SharedProjectData.hpp" />
     <ClInclude Include="src\editor\SkyboxState.hpp" />
     <ClInclude Include="src\ErrorCheck.hpp" />
     <ClInclude Include="src\golf\AvatarAnimation.hpp" />

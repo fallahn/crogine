@@ -53,12 +53,14 @@ namespace cro
     struct Camera;
 }
 
+class HelpWindow;
 struct ProjectSettings;
+struct SharedProjectData;
 struct SharedStateData;
 class BushState final : public cro::State, public cro::GuiClient, public cro::ConsoleClient
 {
 public:
-    BushState(cro::StateStack&, cro::State::Context, const SharedStateData&, const ProjectSettings&);
+    BushState(cro::StateStack&, cro::State::Context, const SharedStateData&, SharedProjectData&);
     ~BushState() = default;
 
     cro::StateID getStateID() const override { return StateID::EditorBush; }
@@ -72,9 +74,9 @@ public:
 private:
     const SharedStateData& m_sharedData; //TODO we probably don't need this
     const ProjectSettings& m_projectSettings;
+    HelpWindow& m_helpWindow;
 
     cro::Scene m_gameScene;
-    HelpWindow m_helpWindow;
 
     cro::ResourceCollection m_resources; //TODO we could share matierials via m_sharedData but we don't know if they're the same...
     cro::UniformBuffer<WindData> m_windBuffer;

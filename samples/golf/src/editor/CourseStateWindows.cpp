@@ -209,8 +209,19 @@ void CourseState::drawNewProject()
     setModalSizeAndPos();
     if (ImGui::BeginPopupModal("New Project##new_project", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
     {
-        ImGui::Text("Project Directory: %s", m_newProjectBuffer.workingDirectory.empty() ? "None Set" : U8PATH_CAST(m_newProjectBuffer.workingDirectory));
+        ImGui::BeginChild("##padding_top", { 278.f, 22.f });
+        if (m_newProjectBuffer.workingDirectory.empty())
+        {
+            ImGui::Text("Project Directory: None Set");
+        }
+        else
+        {
+            ImGui::Text("Project Directory: %s", U8PATH_CAST(m_newProjectBuffer.workingDirectory));
+            toolTip(U8PATH_CAST(m_newProjectBuffer.workingDirectory));
+        }
+        ImGui::EndChild();
         ImGui::SameLine();
+        ImGui::BeginChild("##button_top", { 0.f, 22.f });
         if (ImGui::Button("Choose##new_project"))
         {
             //browse folder
@@ -219,10 +230,14 @@ void CourseState::drawNewProject()
                 m_editorSettings.lastLoadDirectory.empty() ? std::filesystem::current_path() : m_editorSettings.lastLoadDirectory
                 : m_newProjectBuffer.workingDirectory);
         }
+        helpMarker("Choose a directory in which the project will be created. The directory must be empty. As many of the project files are text based (with the exeption of images, audio and 3D models) the project directory is ideal for version control systems such as git. Highly recommended!");
+        ImGui::EndChild();
+
 
         //project name
-        ImGui::Text("Name:");
+        ImGui::Text("Name:  ");
         ImGui::SameLine();
+        ImGui::SetNextItemWidth(277.f);
         static cro::String conversionBuffer; //hack to convert to proper characters where we can check limit
         if (ImGui::InputText("##Name:new_project", &m_newProjectBuffer.name))
         {
@@ -233,10 +248,12 @@ void CourseState::drawNewProject()
                 m_newProjectBuffer.name = conversionBuffer.toUtf8Char();
             }
         }
+        helpMarker("Choose a name for this project. It doesn't appear anywhere in the game and can be anything you like.");
 
         //project author
         ImGui::Text("Author:");
         ImGui::SameLine();
+        ImGui::SetNextItemWidth(277.f);
         if (ImGui::InputText("##author", &m_newProjectBuffer.author))
         {
             conversionBuffer = m_newProjectBuffer.author;
@@ -246,9 +263,15 @@ void CourseState::drawNewProject()
                 m_newProjectBuffer.author = conversionBuffer.toUtf8Char();
             }
         }
+        helpMarker("Fill out any author and copyright information here.");
 
 
-
+        ImGui::NewLine();
+        ImGui::NewLine();
+        ImGui::BeginChild("##padding", {220.f, 22.f});
+        ImGui::EndChild();
+        ImGui::SameLine();
+        ImGui::BeginChild("##buttons", {0.f, 22.f});
         if (ImGui::Button("Create##new_project"))
         {
             if (m_newProjectBuffer.workingDirectory.empty())
@@ -327,6 +350,7 @@ void CourseState::drawNewProject()
             ImGui::CloseCurrentPopup();
             m_windowStates[WindowID::NewProject].first = false;
         }
+        ImGui::EndChild();
 
         ImGui::EndPopup();
     }

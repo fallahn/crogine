@@ -41,17 +41,19 @@ namespace
         std::string("Billboard Editor"),
         std::string("Treeset Editor"),
         std::string("Skybox Editor"),
+        std::string("Hole Editor"),
     };
 }
 
 HelpWindow::HelpWindow()
-    : m_visible (false),
-    m_tabIndex  (TabIndex::None)
+    : m_tabIndex(TabIndex::None),
+    m_visible   (false)
 {
     readFile("assets/editor/docs/course_window.txt", m_tabStrings[TabIndex::CourseEditor]);
     readFile("assets/editor/docs/billboard_window.txt", m_tabStrings[TabIndex::BillboardEditor]);
     readFile("assets/editor/docs/treeset_window.txt", m_tabStrings[TabIndex::TreesetEditor]);
     readFile("assets/editor/docs/skybox_window.txt", m_tabStrings[TabIndex::SkyboxEditor]);
+    readFile("assets/editor/docs/hole_window.txt", m_tabStrings[TabIndex::HoleEditor]);
 }
 
 void HelpWindow::operator()()
@@ -63,8 +65,9 @@ void HelpWindow::operator()()
 
         }
 
-        static constexpr glm::vec2 DisplaySize(640.f, 480.f);
-        setModalSizeAndPos(DisplaySize);
+        const auto WindowSize = glm::vec2(cro::App::getWindow().getSize());
+        static constexpr glm::vec2 DisplayOffset(ToolBarSize * 2.f, ((ToolBarSize * 2.f)+ InfoBarHeight) * 2.f);
+        setModalSizeAndPos(WindowSize - DisplayOffset);
         if (ImGui::BeginPopupModal("Documentation", &m_visible, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
         {
             if (ImGui::BeginTabBar("##tabs"))
@@ -106,6 +109,8 @@ void HelpWindow::drawTab(std::int32_t idx) const
 
 void HelpWindow::readFile(const std::filesystem::path& path, std::u8string& dst)
 {
+    //TODO this should be parsed as the guide files in the main game via xml
+
     cro::IOStream file;
     if (file.open(path, "r"))
     {

@@ -29,28 +29,30 @@ source distribution.
 
 #include "HoleState.hpp"
 #include "SharedMaterialData.hpp"
+#include "SharedProjectData.hpp"
 #include "../golf/SharedStateData.hpp"
 
 #include <crogine/gui/Gui.hpp>
 
-#include <crogine/ecs/components/Camera.hpp>
-#include <crogine/ecs/components/Transform.hpp>
 #include <crogine/ecs/components/Callback.hpp>
+#include <crogine/ecs/components/Camera.hpp>
 #include <crogine/ecs/components/Model.hpp>
+#include <crogine/ecs/components/Transform.hpp>
 
-#include <crogine/ecs/systems/CameraSystem.hpp>
 #include <crogine/ecs/systems/CallbackSystem.hpp>
+#include <crogine/ecs/systems/CameraSystem.hpp>
 #include <crogine/ecs/systems/ModelRenderer.hpp>
 
 #include <crogine/util/Constants.hpp>
 
-HoleState::HoleState(cro::StateStack& stack, cro::State::Context context, SharedMaterialData& sm, const ProjectSettings& ps)
+HoleState::HoleState(cro::StateStack& stack, cro::State::Context context, SharedMaterialData& sm, SharedProjectData& ps)
     : cro::State        (stack, context),
-    m_projectSettings   (ps),
+    m_projectSettings   (ps.projectSettings),
+    m_helpWindow        (ps.helpWindow),
     m_gameScene         (context.appInstance.getMessageBus()),
     m_resources         (sm.sharedResources)
 {
-    cro::App::getWindow().setTitle("Super Video Golf - Hole Editor (" + ps.name + ")");
+    cro::App::getWindow().setTitle("Super Video Golf - Hole Editor (" + ps.projectSettings.name + ")");
     cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
 
     context.mainWindow.loadResources([this]() {

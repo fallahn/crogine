@@ -30,7 +30,7 @@ source distribution.
 #pragma once
 
 #include "SharedMaterialData.hpp"
-#include "HelpWindow.hpp"
+#include "SharedProjectData.hpp"
 #include "../StateIDs.hpp"
 #include "../golf/CollisionMesh.hpp"
 #include "../golf/TerrainBuilder.hpp"
@@ -45,12 +45,13 @@ source distribution.
 
 #include <deque>
 
+class HelpWindow;
 struct ProjectSettings;
 struct SharedMaterialData;
 class CourseState final : public cro::State, public cro::GuiClient
 {
 public:
-    CourseState(cro::StateStack&, cro::State::Context, SharedMaterialData&, ProjectSettings&);
+    CourseState(cro::StateStack&, cro::State::Context, SharedMaterialData&, SharedProjectData&);
     ~CourseState() { saveSettings(); }
 
     cro::StateID getStateID() const override { return StateID::EditorCourse; }
@@ -78,7 +79,7 @@ private:
     TerrainProperties m_terrainProperties;
     cro::Entity m_terrainEntity;
 
-    HelpWindow m_helpWindow;
+    HelpWindow& m_helpWindow;
 
     void addSystems();
     void loadAssets();

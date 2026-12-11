@@ -76,14 +76,15 @@ namespace
     constexpr float MaxCameraHeight = MinCameraHeight + ((MaxCameraDistance - MinCameraDistance) / 2.f);
 }
 
-CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, SharedMaterialData& sm, ProjectSettings& ps)
+CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, SharedMaterialData& sm, SharedProjectData& ps)
     : cro::State            (stack, context),
     m_sharedMaterials       (sm),
     m_gameScene             (context.appInstance.getMessageBus()),
     m_skyScene              (context.appInstance.getMessageBus()),
     m_resources             (sm.sharedResources),
     m_terrainBuffer         (TerrainX * TerrainY),
-    m_projectSettings       (ps),
+    m_helpWindow            (ps.helpWindow),
+    m_projectSettings       (ps.projectSettings),
     m_skyboxIndex           (0),
     m_shrubIndex            (0),
     m_audioIndex            (0),

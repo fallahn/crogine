@@ -30,13 +30,13 @@ source distribution.
 #include "BillboardState.hpp"
 #include "BushState.hpp"
 #include "CourseState.hpp"
+#include "EditorApp.hpp"
 #include "HoleState.hpp"
 #include "SkyboxState.hpp"
-#include "EditorApp.hpp"
+#include "../Colordome-32.hpp"
 #include "../icon.hpp"
 #include "../ImTheme.hpp"
 #include "../StateIDs.hpp"
-#include "../Colordome-32.hpp"
 #include "../golf/CommonConsts.hpp"
 
 #include <crogine/core/Clock.hpp>
@@ -87,13 +87,13 @@ void EditorApp::handleMessage(const cro::Message& msg)
             {
             default:
             case cro::Message::ConsoleEvent::Info:
-                m_projectSettings.messageColour = { 0.f,1.f,0.f,1.f };
+                m_projectData.projectSettings.messageColour = { 0.f,1.f,0.f,1.f };
                 break;
             case cro::Message::ConsoleEvent::Warning:
-                m_projectSettings.messageColour = { 1.f,0.5f,0.f,1.f };
+                m_projectData.projectSettings.messageColour = { 1.f,0.5f,0.f,1.f };
                 break;
             case cro::Message::ConsoleEvent::Error:
-                m_projectSettings.messageColour = { 1.f,0.f,0.f,1.f };
+                m_projectData.projectSettings.messageColour = { 1.f,0.f,0.f,1.f };
                 break;
             }
         }
@@ -106,10 +106,10 @@ void EditorApp::handleMessage(const cro::Message& msg)
 
 void EditorApp::simulate(float dt)
 {
-    m_projectSettings.messageColour.w = 1.f;
-    m_projectSettings.messageColour.x = std::min(m_projectSettings.messageColour.x + dt, 1.f);
-    m_projectSettings.messageColour.y = std::min(m_projectSettings.messageColour.y + dt, 1.f);
-    m_projectSettings.messageColour.z = std::min(m_projectSettings.messageColour.z + dt, 1.f);
+    m_projectData.projectSettings.messageColour.w = 1.f;
+    m_projectData.projectSettings.messageColour.x = std::min(m_projectData.projectSettings.messageColour.x + dt, 1.f);
+    m_projectData.projectSettings.messageColour.y = std::min(m_projectData.projectSettings.messageColour.y + dt, 1.f);
+    m_projectData.projectSettings.messageColour.z = std::min(m_projectData.projectSettings.messageColour.z + dt, 1.f);
 
     m_stateStack.simulate(dt);
 }
@@ -179,11 +179,11 @@ bool EditorApp::initialise()
 
     m_sharedMaterials = std::make_unique<SharedMaterialData>();
 
-    m_stateStack.registerState<BillboardState>(StateID::EditorBillboard, m_projectSettings);
-    m_stateStack.registerState<BushState>(StateID::EditorBush, m_sharedData, m_projectSettings);
-    m_stateStack.registerState<CourseState>(StateID::EditorCourse, *m_sharedMaterials, m_projectSettings);
-    m_stateStack.registerState<HoleState>(StateID::EditorHole, *m_sharedMaterials, m_projectSettings);
-    m_stateStack.registerState<SkyboxState>(StateID::EditorSkybox, *m_sharedMaterials, m_projectSettings);
+    m_stateStack.registerState<BillboardState>(StateID::EditorBillboard, m_projectData);
+    m_stateStack.registerState<BushState>(StateID::EditorBush, m_sharedData, m_projectData);
+    m_stateStack.registerState<CourseState>(StateID::EditorCourse, *m_sharedMaterials, m_projectData);
+    m_stateStack.registerState<HoleState>(StateID::EditorHole, *m_sharedMaterials, m_projectData);
+    m_stateStack.registerState<SkyboxState>(StateID::EditorSkybox, *m_sharedMaterials, m_projectData);
 
 
 

@@ -36,12 +36,14 @@ source distribution.
 #include <crogine/gui/GuiClient.hpp>
 #include <crogine/graphics/ModelDefinition.hpp>
 
+class HelpWindow;
 struct ProjectSettings;
+struct SharedProjectData;
 struct SharedMaterialData;
 class HoleState final : public cro::State, public cro::GuiClient
 {
 public:
-    HoleState(cro::StateStack&, cro::State::Context, SharedMaterialData&, const ProjectSettings&);
+    HoleState(cro::StateStack&, cro::State::Context, SharedMaterialData&, SharedProjectData&);
 
     cro::StateID getStateID() const override { return StateID::EditorHole; }
 
@@ -54,6 +56,7 @@ public:
 
 private:
     const ProjectSettings& m_projectSettings;
+    HelpWindow& m_helpWindow;
     cro::Scene m_gameScene;
     cro::ResourceCollection& m_resources;
 

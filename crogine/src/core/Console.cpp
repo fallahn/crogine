@@ -431,13 +431,14 @@ void Console::draw()
 
                     static bool fullScreen = App::getWindow().isFullscreen();
                     ImGui::Checkbox("Full Screen", &fullScreen);
+                    ShowHelpMarker("Maximises the window when the window is set to resizable. Shortcut: F11 or Alt+Enter");
 
                     bool exclusive = App::getWindow().getExclusiveFullscreen();
                     if (ImGui::Checkbox("Exclusive Full Screen", &exclusive))
                     {
                         App::getWindow().setExclusiveFullscreen(exclusive);
                     }
-                    ShowHelpMarker("Currently Doesn't Work with SDL3...");
+                    ShowHelpMarker("Ignored when the window is set to resizable");
 
                     bool vsync = App::getWindow().getVsyncEnabled();
                     if (ImGui::Checkbox("Vsync", &vsync))
@@ -467,7 +468,7 @@ void Console::draw()
                     }
                     ImGui::SameLine();
                     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyle().Colors[ImGuiCol_TextDisabled]);
-                    ImGui::Text("Note not all platforms support this. Doesn't affect post processes or RenderTextures.");
+                    ImGui::Text("Note: not all platforms support this. Doesn't affect post processes or RenderTextures.");
                     ImGui::PopStyleColor();
 
                     if (ImGui::Button("Apply", { 50.f, 20.f }))
