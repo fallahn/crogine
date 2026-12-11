@@ -42,7 +42,7 @@ void SkyboxState::drawMenuBar()
         {
             if (ImGui::MenuItem("Save", "Ctrl+S"))
             {
-                saveSkyboxFile();
+                saveSkyboxFiles();
             }
 
             if (ImGui::MenuItem("Return To Main Window", "Ctrl+W"))
@@ -73,118 +73,134 @@ void SkyboxState::drawPropertiesPanel()
 {
     beginPropertiesPanel("SkyboxProperties");
 
-    std::int32_t invokeCount = 0;
-    const auto drawPaletteChooser =
-        [this, &invokeCount](cro::Colour& dst, const std::string& title)
+    static const std::array TabNames = { std::string("Day"), std::string("Night") };
+
+    if (ImGui::BeginTabBar("##tabs"))
+    {
+        for (auto t = 0u; t < TabNames.size(); ++t)
         {
-            if (ImGui::CollapsingHeader(title.c_str()))
+            if (ImGui::BeginTabItem(TabNames[t].c_str()))
             {
-                auto i = 0;
-                for (const auto& swatch : m_palette.getSwatches())
-                {
-                    for (const auto& colour : swatch.colours)
+                m_sceneIndex = static_cast<std::int32_t>(t);
+
+                std::int32_t invokeCount = 0;
+                const auto drawPaletteChooser =
+                    [this, &invokeCount](cro::Colour& dst, const std::string& title)
                     {
-                        const ImVec4 c(colour.colour.getVec4());
-                        const std::string label = "##" + std::to_string(i + (invokeCount * 100));
-                        if (ImGui::ColorButton(label.c_str(), c))
+                        if (ImGui::CollapsingHeader(title.c_str()))
                         {
-                            dst = cro::Colour(c.x, c.y, c.z);
-                            m_gameScene.setSkyboxColours(SkyBottom, m_skyMid, m_skyTop);
+                            auto i = 0;
+                            for (const auto& swatch : m_palette.getSwatches())
+                            {
+                                for (const auto& colour : swatch.colours)
+                                {
+                                    const ImVec4 c(colour.colour.getVec4());
+                                    const std::string label = "##" + std::to_string(i + (invokeCount * 100));
+                                    if (ImGui::ColorButton(label.c_str(), c))
+                                    {
+                                        dst = cro::Colour(c.x, c.y, c.z);
+                                        m_scenes[m_sceneIndex]->setSkyboxColours(m_skyColours[m_sceneIndex]);
+                                    }
+
+                                    if ((i++ % 11) != 10)
+                                    {
+                                        ImGui::SameLine();
+                                    }
+                                }
+                            }
+                            ImGui::NewLine();
+
+                            auto c = dst.asArray();
+                            const std::string label = "Custom##" + std::to_string((i * 100) + (invokeCount * 100));
+                            if (ImGui::ColorEdit3(label.c_str(), c))
+                            {
+                                dst = cro::Colour(c[0], c[1], c[2]);
+                                m_scenes[m_sceneIndex]->setSkyboxColours(m_skyColours[m_sceneIndex]);
+                            }
+                            ImGui::NewLine();
+                        }
+                        invokeCount++;
+                    };
+                drawPaletteChooser(m_skyColours[m_sceneIndex].top, "Sky Top");
+
+                ImGui::NewLine();
+                drawPaletteChooser(m_skyColours[m_sceneIndex].middle, "Sky Bottom");
+
+                ImGui::NewLine();
+                ImGui::SeparatorText("Models");
+
+                auto& entities = m_scenes[m_sceneIndex]->getSystem<cro::ModelRenderer>()->getEntities();
+                if (entities.size() > 1) //hmm this only works until we add more wireframes... should enumerate this or something
+                {
+                    static std::uint32_t selectedIndex = 0u;
+                    selectedIndex = std::min(static_cast<std::uint32_t>(entities.size()) - 1, selectedIndex);
+
+                    if (ImGui::BeginListBox("##Models"))
+                    {
+                        for (auto i = 0u; i < entities.size(); ++i)
+                        {
+                            const auto& name = entities[i].getLabel();
+                            if (!name.empty())
+                            {
+                                const auto label = name + "##" + std::to_string(i);
+                                if (ImGui::Selectable(label.c_str(), i == selectedIndex))
+                                {
+                                    selectedIndex = i;
+
+                                    //TODO only pick the euler rotation here, once
+                                    //so that we're always applying it from the UI copy
+                                }
+                            }
                         }
 
-                        if ((i++ % 11) != 10)
-                        {
-                            ImGui::SameLine();
-                        }
+                        ImGui::EndListBox();
                     }
-                }
-                ImGui::NewLine();
 
-                auto c = dst.asArray();
-                const std::string label = "Custom##" + std::to_string((i * 100) + (invokeCount * 100));
-                if (ImGui::ColorEdit3(label.c_str(), c))
-                {
-                    dst = cro::Colour(c[0], c[1], c[2]);
-                    m_gameScene.setSkyboxColours(SkyBottom, m_skyMid, m_skyTop);
-                }
-                ImGui::NewLine();
-            }
-            invokeCount++;
-        };
-    drawPaletteChooser(m_skyTop, "Sky Top");
+                    ImGui::NewLine();
+                    ImGui::SeparatorText("Selected Item");
 
-    ImGui::NewLine();
-    drawPaletteChooser(m_skyMid, "Sky Bottom");
+                    //draw the selected model properties
+                    //ImGui::PushStyleColor(ImGuiCol_Text, { 0.8f, 0.8f, 1.f, 1.f }); //hmm the text colour isn't very visible on the slider...
 
-    ImGui::NewLine();
-    ImGui::SeparatorText("Models");
-
-    auto& entities = m_gameScene.getSystem<cro::ModelRenderer>()->getEntities();
-    if (entities.size() > 1) //hmm this only works until we add more wireframes... should enumerate this or something
-    {
-        static std::uint32_t selectedIndex = 0u;
-        selectedIndex = std::min(static_cast<std::uint32_t>(entities.size()) - 1, selectedIndex);
-
-        if (ImGui::BeginListBox("##Models"))
-        {
-            for (auto i = 0u; i < entities.size(); ++i)
-            {
-                const auto& name = entities[i].getLabel();
-                if (name != "no_export")
-                {
-                    const auto label = name + "##" + std::to_string(i);
-                    if (ImGui::Selectable(label.c_str(), i == selectedIndex))
+                    auto& tx = entities[selectedIndex].getComponent<cro::Transform>();
+                    auto pos = tx.getPosition();
+                    ImGui::Text("Position");
+                    ImGui::SetNextItemWidth(-1.f);
+                    if (ImGui::SliderFloat3("##position", &pos[0], -10.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
                     {
-                        selectedIndex = i;
-
-                        //TODO only pick the euler rotation here, once
-                        //so that we're always applying it from the UI copy
+                        tx.setPosition(pos);
                     }
+
+                    //TODO rotation is a special case...
+
+
+                    auto scale = tx.getScale();
+                    ImGui::Text("Scale");
+                    ImGui::SetNextItemWidth(-1.f);
+                    if (ImGui::SliderFloat3("##scale", &scale[0], 0.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
+                    {
+                        tx.setScale(scale);
+                    }
+
+                    //ImGui::PopStyleColor();
+
+
+                    //TODO add a rotation property (eg allow cloud / balloons to rotae around the centre of the skybox
+
+                    ImGui::NewLine();
+                    ImGui::Separator();
                 }
+                else
+                {
+                    ImGui::Text("No models in the scene.");
+                }
+
+                ImGui::EndTabItem();
             }
-
-            ImGui::EndListBox();
         }
 
-        ImGui::NewLine();
-        ImGui::SeparatorText("Selected Item");
-        
-        //draw the selected model properties
-        //ImGui::PushStyleColor(ImGuiCol_Text, { 0.8f, 0.8f, 1.f, 1.f }); //hmm the text colour isn't very visible on the slider...
-
-        auto& tx = entities[selectedIndex].getComponent<cro::Transform>();
-        auto pos = tx.getPosition();
-        ImGui::Text("Position");
-        ImGui::SetNextItemWidth(-1.f);
-        if (ImGui::SliderFloat3("##position", &pos[0], -10.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
-        {
-            tx.setPosition(pos);
-        }
-
-        //TODO rotation is a special case...
-
-
-        auto scale = tx.getScale();
-        ImGui::Text("Scale");
-        ImGui::SetNextItemWidth(-1.f);
-        if (ImGui::SliderFloat3("##scale", &scale[0], 0.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
-        {
-            tx.setScale(scale);
-        }
-
-        //ImGui::PopStyleColor();
-
-
-        //TODO add a rotation property (eg allow cloud / balloons to rotae around the centre of the skybox
-
-        ImGui::NewLine();
-        ImGui::Separator();
+        ImGui::EndTabBar();
     }
-    else
-    {
-        ImGui::Text("No models in the scene.");
-    }
-
 
     //TODO this should only browse available models
     //or only be done through drag / drop

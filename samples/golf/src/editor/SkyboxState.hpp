@@ -58,15 +58,17 @@ public:
 
 private:
     SharedMaterialData& m_sharedMaterials;
-    cro::Scene m_gameScene;
+    cro::Scene m_dayScene;
+    cro::Scene m_nightScene;
+    std::array<cro::Scene*, 2u> m_scenes = {};
+    std::int32_t m_sceneIndex;
 
     cro::ResourceCollection& m_resources;
     const ProjectSettings& m_projectSettings;
     HelpWindow& m_helpWindow;
 
     cro::Palette m_palette;
-    cro::Colour m_skyMid;
-    cro::Colour m_skyTop;
+    std::array<cro::Scene::SkyColours, 2u> m_skyColours = {};
 
     void addSystems();
     void loadAssets();
@@ -74,8 +76,8 @@ private:
     void createUI();
 
     void confirmAndSave();
-    void loadSkyboxFile();
-    void saveSkyboxFile();
+    void loadSkyboxFiles();
+    void saveSkyboxFiles();
     void addSkyboxModel();
 
     /*---SkyboxStateWindows.cpp*/

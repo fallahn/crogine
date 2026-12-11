@@ -51,12 +51,13 @@ source distribution.
 SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, SharedMaterialData& sm, SharedProjectData& ps)
     : cro::State        (stack, context),
     m_sharedMaterials   (sm),
-    m_gameScene         (context.appInstance.getMessageBus()),
+    m_dayScene          (context.appInstance.getMessageBus()),
+    m_nightScene        (context.appInstance.getMessageBus()),
+    m_scenes            ({&m_dayScene, &m_nightScene}),
+    m_sceneIndex        (0),
     m_resources         (sm.sharedResources),
     m_projectSettings   (ps.projectSettings),
-    m_helpWindow        (ps.helpWindow),
-    m_skyMid            (cro::Colour::White),
-    m_skyTop            (cro::Colour::CornflowerBlue)
+    m_helpWindow        (ps.helpWindow)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Skybox Editor (" + ps.projectSettings.name + ")");
     cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
@@ -81,7 +82,7 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
             {
             default: break;
             case SDLK_S:
-                saveSkyboxFile();
+                saveSkyboxFiles();
                 break;
             case SDLK_W:
                 confirmAndSave();
@@ -110,47 +111,60 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
         return true;
     }
 
-    m_gameScene.forwardEvent(evt);
+    m_scenes[m_sceneIndex]->forwardEvent(evt);
     return true;
 }
 
 void SkyboxState::handleMessage(const cro::Message& msg)
 {
-    m_gameScene.forwardMessage(msg);
+    //always handle messages in case we need to resize the camera for example
+    m_scenes[0]->forwardMessage(msg);
+    m_scenes[1]->forwardMessage(msg);
 }
 
 bool SkyboxState::simulate(float dt)
 {
-    m_gameScene.simulate(dt);
+    m_scenes[m_sceneIndex]->simulate(dt);
     return true;
 }
 
 void SkyboxState::preRender()
 {
-    m_gameScene.preRender();
+    m_scenes[m_sceneIndex]->preRender();
 }
 
 void SkyboxState::render()
 {
-    m_gameScene.render();
+    m_scenes[m_sceneIndex]->render();
 }
 
 //private
 void SkyboxState::addSystems()
 {
     auto& mb = getContext().appInstance.getMessageBus();
-    m_gameScene.addSystem<cro::CallbackSystem>(mb);
-    m_gameScene.addSystem<cro::CameraSystem>(mb);
-    m_gameScene.addSystem<cro::ModelRenderer>(mb);
+    m_dayScene.addSystem<cro::CallbackSystem>(mb);
+    m_dayScene.addSystem<cro::CameraSystem>(mb);
+    m_dayScene.addSystem<cro::ModelRenderer>(mb);
 
+    m_nightScene.addSystem<cro::CallbackSystem>(mb);
+    m_nightScene.addSystem<cro::CameraSystem>(mb);
+    m_nightScene.addSystem<cro::ModelRenderer>(mb);
 }
 
 void SkyboxState::loadAssets()
 {
     m_palette.loadFromFile("assets/workshop/colordome-32.ase");
 
-    m_gameScene.enableSkybox();
-    m_gameScene.setSkyboxColours(SkyBottom, m_skyMid, m_skyTop);
+    std::int32_t i = 0;
+    for (auto* scene : m_scenes)
+    {
+        m_skyColours[i].top = cro::Colour::CornflowerBlue;
+        m_skyColours[i].middle = cro::Colour::White;
+        m_skyColours[i].bottom = SkyBottom;
+
+        scene->enableSkybox();
+        scene->setSkyboxColours(m_skyColours[i++]);
+    }
 }
 
 void SkyboxState::createScene()
@@ -158,16 +172,18 @@ void SkyboxState::createScene()
     cro::ModelDefinition md(m_resources);
     if (md.loadFromFile("assets/editor/models/skybox_wireframe.cmt"))
     {
-        auto entity = m_gameScene.createEntity();
-        entity.setLabel("no_export");
+        auto entity = m_dayScene.createEntity();
+        entity.addComponent<cro::Transform>();
+        md.createModel(entity);
+
+        entity = m_nightScene.createEntity();
         entity.addComponent<cro::Transform>();
         md.createModel(entity);
     }
 
 
-
     //load the current project skybox if it exists
-    loadSkyboxFile();
+    loadSkyboxFiles();
 
 
     auto resize = [](cro::Camera& cam)
@@ -180,11 +196,17 @@ void SkyboxState::createScene()
         LogI << FILE_LINE << ": add configurable FOV" << std::endl;
     };
 
-    auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
+    auto& cam = m_dayScene.getActiveCamera().getComponent<cro::Camera>();
     cam.resizeCallback = resize;
     resize(cam);
 
-    m_gameScene.getActiveCamera().getComponent<cro::Transform>().setPosition({ 0.f, 0.8f, 2.f });
+    m_dayScene.getActiveCamera().getComponent<cro::Transform>().setPosition({ 0.f, 0.8f, 2.f });
+
+    auto& cam2 = m_nightScene.getActiveCamera().getComponent<cro::Camera>();
+    cam2.resizeCallback = resize;
+    resize(cam2);
+
+    m_nightScene.getSunlight().getComponent<cro::Sunlight>().setColour(SkyNight);
 }
 
 void SkyboxState::createUI()
@@ -202,54 +224,64 @@ void SkyboxState::confirmAndSave()
 {
     if (cro::FileSystem::showMessageBox("Confirm", "Save the skybox first?", cro::FileSystem::ButtonType::YesNo))
     {
-        saveSkyboxFile();
+        saveSkyboxFiles();
     }
 }
 
-void SkyboxState::loadSkyboxFile()
+void SkyboxState::loadSkyboxFiles()
 {
-    const auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + ".sbf");
-    if (cro::FileSystem::fileExists(path))
-    {
-        SkyboxMaterials t;//not actually used
-        loadSkybox(path, m_gameScene, m_resources, t);
-        const auto& colours = m_gameScene.getSkyboxColours();
-        m_skyMid = colours.middle;
-        m_skyTop = colours.top;
-    }
-}
-
-void SkyboxState::saveSkyboxFile()
-{
-    const auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + ".sbf");
-    //if (!path.empty())
-    {
-        cro::ConfigFile cfg;
-        cfg.addProperty("sky_top").setValue(m_skyTop);
-        cfg.addProperty("sky_bottom").setValue(m_skyMid);
-
-        //TODO add path to cloud sprite sheet
-
-        const std::filesystem::path modelPath = "assets/golf/models/skybox/";
-        const auto& ents = m_gameScene.getSystem<cro::ModelRenderer>()->getEntities();
-        for (auto e : ents)
+    const auto loadFiles = [this](const std::filesystem::path& path, std::int32_t index)
         {
-            if (e.getLabel() != "no_export")
+            if (cro::FileSystem::fileExists(path))
             {
-                const glm::vec3 pos = e.getComponent<cro::Transform>().getPosition();
-                const float rotation = glm::eulerAngles(e.getComponent<cro::Transform>().getRotation()).y * cro::Util::Const::radToDeg;
-                const glm::vec3 scale = e.getComponent<cro::Transform>().getScale();
-
-                auto* prop = cfg.addObject("prop");
-                prop->addProperty("model").setValue((modelPath / e.getLabel()));
-                prop->addProperty("position").setValue(pos);
-                prop->addProperty("rotation").setValue(rotation);
-                prop->addProperty("scale").setValue(scale);
+                SkyboxMaterials t;//not actually used
+                loadSkybox(path, *m_scenes[index], m_resources, t);
+                m_skyColours[index] = m_scenes[index]->getSkyboxColours();
             }
-        }
+        };
 
-        cfg.saveToFile(path);
-    }
+    auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + ".sbf");
+    loadFiles(path, 0);
+    path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + "_n.sbf");
+    loadFiles(path, 1);
+}
+
+void SkyboxState::saveSkyboxFiles()
+{
+    const auto writeFile = 
+        [this](const std::filesystem::path& path, const std::vector<cro::Entity>& ents, std::int32_t index)
+        {
+            cro::ConfigFile cfg;
+            cfg.addProperty("sky_top").setValue(m_skyColours[index].top);
+            cfg.addProperty("sky_bottom").setValue(m_skyColours[index].middle);
+
+            //TODO add path to cloud sprite sheet
+
+            const std::filesystem::path modelPath = "assets/golf/models/skybox/";
+            for (auto e : ents)
+            {
+                if (!e.getLabel().empty())
+                {
+                    const glm::vec3 pos = e.getComponent<cro::Transform>().getPosition();
+                    const float rotation = glm::eulerAngles(e.getComponent<cro::Transform>().getRotation()).y * cro::Util::Const::radToDeg;
+                    const glm::vec3 scale = e.getComponent<cro::Transform>().getScale();
+
+                    auto* prop = cfg.addObject("prop");
+                    prop->addProperty("model").setValue((modelPath / e.getLabel()));
+                    prop->addProperty("position").setValue(pos);
+                    prop->addProperty("rotation").setValue(rotation);
+                    prop->addProperty("scale").setValue(scale);
+                }
+            }
+
+            cfg.saveToFile(path);
+        };
+
+    auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + ".sbf");
+    writeFile(path, m_dayScene.getSystem<cro::ModelRenderer>()->getEntities(), 0);
+
+    path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + "_n.sbf");
+    writeFile(path, m_nightScene.getSystem<cro::ModelRenderer>()->getEntities(), 1);
 }
 
 void SkyboxState::addSkyboxModel()
@@ -260,7 +292,7 @@ void SkyboxState::addSkyboxModel()
         cro::ModelDefinition md(m_resources);
         if (md.loadFromFile(path))
         {
-            auto entity = m_gameScene.createEntity();
+            auto entity = m_scenes[m_sceneIndex]->createEntity();
             entity.addComponent<cro::Transform>();
             entity.setLabel(U8PATH_CAST(path.filename())); //this is important! we need this to export the model to the sbf file!!
             md.createModel(entity);
