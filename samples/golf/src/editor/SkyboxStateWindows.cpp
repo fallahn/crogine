@@ -42,12 +42,12 @@ void SkyboxState::drawMenuBar()
         {
             if (ImGui::MenuItem("Save", "Ctrl+S"))
             {
-                //saveSkybox();
+                saveSkyboxFile();
             }
 
             if (ImGui::MenuItem("Return To Main Window", "Ctrl+W"))
             {
-                //confirmAndSave();
+                confirmAndSave();
                 requestStackPop();
             }
 
@@ -173,6 +173,9 @@ void SkyboxState::drawPropertiesPanel()
         }
 
         //ImGui::PopStyleColor();
+
+
+        //TODO add a rotation property (eg allow cloud / balloons to rotae around the centre of the skybox
 
         ImGui::NewLine();
         ImGui::Separator();

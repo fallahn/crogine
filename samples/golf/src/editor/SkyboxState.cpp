@@ -81,10 +81,10 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
             {
             default: break;
             case SDLK_S:
-                //saveSkybox();
+                saveSkyboxFile();
                 break;
             case SDLK_W:
-                //confirmAndSave();
+                confirmAndSave();
                 requestStackPop();
                 break;
             case SDLK_H:
@@ -103,11 +103,10 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
     {
     default: break;
     case SDL_EVENT_QUIT:
-        //confirmAndSave();
-        
+        confirmAndSave();        
 
         //hand this to the base state to
-        //confirm saving first
+        //confirm saving project first
         return true;
     }
 
@@ -199,9 +198,17 @@ void SkyboxState::createUI()
         });
 }
 
+void SkyboxState::confirmAndSave()
+{
+    if (cro::FileSystem::showMessageBox("Confirm", "Save the skybox first?", cro::FileSystem::ButtonType::YesNo))
+    {
+        saveSkyboxFile();
+    }
+}
+
 void SkyboxState::loadSkyboxFile()
 {
-    const auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / (m_projectSettings.id + ".sbf");
+    const auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + ".sbf");
     if (cro::FileSystem::fileExists(path))
     {
         SkyboxMaterials t;//not actually used
@@ -214,7 +221,7 @@ void SkyboxState::loadSkyboxFile()
 
 void SkyboxState::saveSkyboxFile()
 {
-    const auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / (m_projectSettings.id + ".sbf");
+    const auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + ".sbf");
     //if (!path.empty())
     {
         cro::ConfigFile cfg;

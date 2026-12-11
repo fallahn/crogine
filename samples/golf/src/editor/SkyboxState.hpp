@@ -73,6 +73,7 @@ private:
     void createScene();
     void createUI();
 
+    void confirmAndSave();
     void loadSkyboxFile();
     void saveSkyboxFile();
     void addSkyboxModel();

@@ -259,6 +259,12 @@ void CourseState::handleMessage(const cro::Message& msg)
                 loadShrubPreview();
                 break;
             case StateID::EditorSkybox:
+                refreshSkyboxFiles();
+                
+                if (m_courseData.skybox.filename() == (m_projectSettings.name + ".sbf"))
+                {
+                    loadSkyboxPreview();
+                }
 
                 break;
             }
@@ -991,9 +997,9 @@ std::array<std::filesystem::path, 15u> CourseState::getProjectDirectories(const 
         std::filesystem::path("golf/images/terrain"),
         std::filesystem::path("golf/models"),
         std::filesystem::path("golf/models/") / id,
-        std::filesystem::path("golf/models/skybox"),
+        std::filesystem::path("golf/models/skybox") / id,
         std::filesystem::path("golf/shrubs"),
-        std::filesystem::path("golf/skyboxes"),
+        std::filesystem::path("golf/skyboxes") / id,
         std::filesystem::path("golf/sound") / id,
         std::filesystem::path("golf/sprites"),
         std::filesystem::path("golf/treesets") / id
@@ -1150,6 +1156,12 @@ void CourseState::refreshSkyboxFiles()
                 m_skyboxFiles.emplace_back(BasePath / file);
             }
         }
+    }
+
+    const auto projectPath = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + ".sbf");
+    if (cro::FileSystem::fileExists(projectPath))
+    {
+        m_skyboxFiles.push_back(projectPath);
     }
 
     m_skyboxIndex = 0;
