@@ -839,6 +839,7 @@
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\GolfGame.cpp" />
     <ClCompile Include="src\nv\NVSettings.cpp" />
+    <ClCompile Include="src\PlayerGuide.cpp" />
     <ClCompile Include="src\rss\Newsfeed.cpp" />
     <ClCompile Include="src\rss\pugixml.cpp" />
     <ClCompile Include="src\runner\CarSystem.cpp" />

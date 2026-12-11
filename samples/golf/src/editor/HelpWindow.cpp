@@ -49,14 +49,14 @@ HelpWindow::HelpWindow()
     : m_tabIndex(TabIndex::None),
     m_visible   (false)
 {
-    readFile("assets/editor/docs/course_window.txt", m_tabStrings[TabIndex::CourseEditor]);
-    readFile("assets/editor/docs/billboard_window.txt", m_tabStrings[TabIndex::BillboardEditor]);
-    readFile("assets/editor/docs/treeset_window.txt", m_tabStrings[TabIndex::TreesetEditor]);
-    readFile("assets/editor/docs/skybox_window.txt", m_tabStrings[TabIndex::SkyboxEditor]);
-    readFile("assets/editor/docs/hole_window.txt", m_tabStrings[TabIndex::HoleEditor]);
+    readFile("assets/editor/docs/en/course_window.txt", TabIndex::CourseEditor);
+    readFile("assets/editor/docs/en/billboard_window.txt", TabIndex::BillboardEditor);
+    readFile("assets/editor/docs/en/treeset_window.txt", TabIndex::TreesetEditor);
+    readFile("assets/editor/docs/en/skybox_window.txt", TabIndex::SkyboxEditor);
+    readFile("assets/editor/docs/en/hole_window.txt", TabIndex::HoleEditor);
 }
 
-void HelpWindow::operator()()
+void HelpWindow::draw()
 {
     if (m_visible)
     {
@@ -95,31 +95,30 @@ void HelpWindow::show(std::int32_t tabIndex)
 //private
 void HelpWindow::drawTab(std::int32_t idx) const
 {
-    const auto flags = idx == m_tabIndex ? ImGuiTabItemFlags_SetSelected : 0;
-    if (ImGui::BeginTabItem(TabNames[idx].c_str(), nullptr, flags))
-    {
-        if (!m_tabStrings[idx].empty())
-        {
-            ImGui::TextWrapped("%s", reinterpret_cast<const char*>(m_tabStrings[idx].c_str()));
-        }
+    //const auto flags = idx == m_tabIndex ? ImGuiTabItemFlags_SetSelected : 0;
+    //if (ImGui::BeginTabItem(TabNames[idx].c_str(), nullptr, flags))
+    //{
+    //    if (!m_tabStrings[idx].empty())
+    //    {
+    //        ImGui::TextWrapped("%s", reinterpret_cast<const char*>(m_tabStrings[idx].c_str()));
+    //    }
 
-        ImGui::EndTabItem();
-    }
+    //    ImGui::EndTabItem();
+    //}
 }
 
-void HelpWindow::readFile(const std::filesystem::path& path, std::u8string& dst)
+void HelpWindow::readFile(const std::filesystem::path& path, std::int32_t idx)
 {
-    //TODO this should be parsed as the guide files in the main game via xml
 
-    cro::IOStream file;
-    if (file.open(path, "r"))
-    {
-        const auto size = SDL_GetIOSize(file.filePtr());
-        dst.resize(size);
-        SDL_ReadIO(file.filePtr(), dst.data(), size);
-    }
-    else
-    {
-        dst.clear();
-    }
+    //cro::IOStream file;
+    //if (file.open(path, "r"))
+    //{
+    //    const auto size = SDL_GetIOSize(file.filePtr());
+    //    dst.resize(size);
+    //    SDL_ReadIO(file.filePtr(), dst.data(), size);
+    //}
+    //else
+    //{
+    //    dst.clear();
+    //}
 }

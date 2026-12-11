@@ -686,7 +686,7 @@ void CourseState::createUI()
                 }
 
                 drawInfoBar(m_projectSettings.messageColour);
-                m_helpWindow();
+                m_helpWindow.draw();
             }
         });
 

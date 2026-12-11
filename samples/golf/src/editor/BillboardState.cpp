@@ -479,7 +479,7 @@ void BillboardState::createUI()
             drawMenuBar();
             drawInfoBar(m_projectSettings.messageColour);
             drawSidePanel();
-            m_helpWindow();
+            m_helpWindow.draw();
         });
 }
 

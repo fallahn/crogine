@@ -195,7 +195,7 @@ void SkyboxState::createUI()
             drawMenuBar();
             drawInfoBar(m_projectSettings.messageColour);
             drawPropertiesPanel();
-            m_helpWindow();
+            m_helpWindow.draw();
         });
 }
 

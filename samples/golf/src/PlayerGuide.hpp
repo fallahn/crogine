@@ -33,8 +33,15 @@ source distribution.
 #include <crogine/graphics/Texture.hpp>
 #include <crogine/gui/Gui.hpp>
 
+#include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
+
+namespace cro
+{
+    class TextureResource;
+}
 
 namespace pg
 {
@@ -89,4 +96,10 @@ namespace pg
         std::vector<Item> items;
         bool isVisible = false;
     };
+
+    void parseDocument(const std::filesystem::path& documentPath, std::vector<Item>& destinationList, const std::filesystem::path& texturePath, cro::TextureResource&);
+
+    //item is non-const in case we need to update its animation
+    //navCallback is used to auto scroll to a Title item, if needed
+    void drawItem(Item&, std::int32_t uid, const std::function<void()>& navCallback);
 }

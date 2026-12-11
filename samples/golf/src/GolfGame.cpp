@@ -35,7 +35,6 @@ source distribution.
 #include "ImTheme.hpp"
 #include "M3UPlaylist.hpp"
 #include "WebsocketServer.hpp"
-#include "rss/pugixml.hpp"
 
 #include "golf/MenuState.hpp"
 #include "golf/GolfState.hpp"
@@ -2711,88 +2710,27 @@ void GolfGame::createHowTo()
     auto& controlTex = m_guideTextures->get(imagePath / "controls.png");
     controlTex.setSmooth(false);
 
-    pugi::xml_document doc;
+    //pugi::xml_document doc;
     for (const auto& path : filePaths)
     {
-        auto stream = cro::IOResource::open(rootPath / path);
-        if (stream)
-        {
-            std::vector<pugi::char_t> buffer(SDL_SeekIO(stream.filePtr(), 0, SDL_IO_SEEK_END));
-            SDL_SeekIO(stream.filePtr(), 0, SDL_IO_SEEK_SET);
-            SDL_ReadIO(stream.filePtr(), buffer.data(), buffer.size());
-            buffer.push_back(0);
+        pg::Chapter chapter;
+        pg::parseDocument(rootPath / path, chapter.items, imagePath, *m_guideTextures);
 
-            //if (const auto res = doc.load_file((rootPath / path).c_str(), 116, pugi::encoding_utf8); !res)
-            if (const auto res = doc.load_string(buffer.data()/*, 116, pugi::encoding_utf8*/); !res)
+        if (!chapter.items.empty())
+        {
+            const auto res = std::find_if(chapter.items.cbegin(), chapter.items.cend(), 
+                [](const pg::Item& item)
+                {
+                    return item.type == pg::Item::Title;
+                });
+
+            if (res != chapter.items.cend())
             {
-                LogE << "Could not open guide doc " << path << std::endl;
-                LogE << res.description() << std::endl;
+                chapter.title = res->string;
+                helpNav.chapterCount++;
             }
 
-            auto& chapter = m_guideChapters.emplace_back();
-            for (const auto& c : doc.child("root").children())
-            {
-                //oh the fun of utf8 preservation in C++...
-                if (std::strcmp(c.name(), "text") == 0
-                    || std::strcmp(c.name(), "title") == 0
-                    || std::strcmp(c.name(), "h") == 0)
-                {
-                    std::u8string s(reinterpret_cast<const char8_t*>(c.text().as_string()));
-
-                    if (!s.empty())
-                    {
-                        auto& item = chapter.items.emplace_back();
-                        item.type = std::strcmp(c.name(), "title") == 0 ? pg::Item::Title
-                            : std::strcmp(c.name(), "h") == 0 ? pg::Item::Header : pg::Item::Text;
-                        item.string.swap(s);
-
-                        if (item.type == pg::Item::Title)
-                        {
-                            chapter.title = item.string;
-                            helpNav.chapterCount++;
-                        }
-                    }
-                }
-                else if (std::strcmp(c.name(), "image") == 0)
-                {
-                    const std::string imgName = c.text().as_string();
-                    auto& img = m_guideTextures->get(imagePath / imgName);
-                    img.setSmooth(false); //hm this probably makes no odds to textures drawn with ImGui
-                    auto& item = chapter.items.emplace_back();
-                    item.type = pg::Item::Image;
-                    item.image = &img;
-                    item.frameSize = img.getSize();
-
-                    //if we have this attribute assume the image is animated
-                    if (c.attribute("w") && c.attribute("h"))
-                    {
-                        auto frameCount = item.frameSize;
-
-                        item.frameSize.x = c.attribute("w").as_float();
-                        item.frameSize.y = c.attribute("h").as_float();
-
-                        frameCount /= item.frameSize;
-
-                        item.animation.frameCount = frameCount;
-                        item.animation.frameSizeNorm = item.frameSize / glm::vec2(img.getSize());
-                        item.animation.active = true;
-
-                        if (c.attribute("fps"))
-                        {
-                            item.animation.FPS = 1.f / c.attribute("fps").as_float(1.f);
-                        }
-                    }
-                }
-                else if (std::strcmp(c.name(), "hr") == 0)
-                {
-                    auto& item = chapter.items.emplace_back();
-                    item.type = pg::Item::Separator;
-                }
-            }
-        }
-        else
-        {
-            //hmm IOResource should log a warning anyway
+            m_guideChapters.push_back(std::move(chapter));
         }
     }
 
@@ -2879,27 +2817,13 @@ void GolfGame::createHowTo()
                     ImGui::SetScrollY(pos);
                     helpNav.manualScroll = 0.f;
                 }
-
                 helpNav.scrollIndex = 0;
+
                 std::int32_t i = 0;
                 for (auto& chapter : m_guideChapters)
                 {
-                    for (auto& item : chapter.items)
-                    {
-                        std::string uid = std::to_string(i++);
-                        switch (item.type)
+                    const auto navCallback = [&chapter]()
                         {
-                        default: break;
-                        case pg::Item::Separator:
-                            ImGui::NewLine();
-                            ImGui::Separator();
-                            ImGui::NewLine();
-                            break;
-                        case pg::Item::Title:
-                            ImGui::PushStyleColor(ImGuiCol_Text, CD32::Colours[CD32::Yellow]);
-                            ImGui::Text("%s", reinterpret_cast<const char*>(item.string.data()));
-                            ImGui::PopStyleColor();
-
                             if (helpNav.wantsScroll
                                 && helpNav.targetIndex == helpNav.scrollIndex)
                             {
@@ -2917,55 +2841,11 @@ void GolfGame::createHowTo()
                                 }
                                 chapter.isVisible = visible;
                             }
-                            break;
-                        case pg::Item::Header:
-                            ImGui::NewLine();
-                            ImGui::PushStyleColor(ImGuiCol_Text, CD32::Colours[CD32::BlueLight]);
-                            ImGui::Text("%s", reinterpret_cast<const char*>(item.string.data()));
-                            ImGui::PopStyleColor();
-                            break;
-                        case pg::Item::Text:
-                        {
-#ifndef USE_GNS
-#ifndef __APPLE__
-                            if (!Social::isSteamdeck(true))
-                            {
-                                const auto label = "Click to read out loud##" + uid;
-                                if (ImGui::Button(label.c_str()))
-                                {
-                                    m_t2sReader.speak(item.string, cro::AudioMixer::getVolume(MixerChannel::TextToSpeech));
-                                }
-                            }
-#endif
-#endif
-                            ImGui::TextWrapped("%s", reinterpret_cast<const char*>(item.string.data()));
-                        }
-                            break;
-                        case pg::Item::Image:
-                        {
-                            //const float PaneWidth = (ImGui::GetWindowSize().x - NavWidth);
-                            //const float NavScale = std::min(1.f, PaneWidth / ImGui::GetWindowSize().x);
+                        };
 
-                            ImGui::NewLine();
-                            auto imgSize = item.frameSize * std::max(1.f, viewScale - 1.f);
-                            /*if (imgSize.x > (PaneWidth - 10.f))
-                            {
-                                imgSize *= NavScale;
-                            }*/
-
-                            cro::FloatRect frame = { 0.f, 0.f, 1.f, 1.f };
-                            if (item.animation.active)
-                            {
-                                frame = item.animation.update();
-                            }
-                            const auto oldPos = ImGui::GetCursorPos();
-                            ImGui::SetCursorPos({ (ImGui::GetWindowSize().x - imgSize.x) * 0.5f, oldPos.y });
-                            ImGui::Image(*item.image, { imgSize.x, imgSize.y }, { frame.left, 1.f - frame.bottom }, { frame.width, 1.f - frame.height });
-                            ImGui::SetCursorPos({ oldPos.x, oldPos.y + imgSize.y });
-                            ImGui::NewLine();
-                        }
-                            break;
-                        }
+                    for (auto& item : chapter.items)
+                    {
+                        pg::drawItem(item, i++, navCallback);
                     }
                     helpNav.scrollIndex++;
 

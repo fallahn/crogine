@@ -29,6 +29,8 @@ source distribution.
 
 #pragma once
 
+#include "../PlayerGuide.hpp"
+
 #include <array>
 #include <filesystem>
 #include <cstdint>
@@ -38,7 +40,7 @@ class HelpWindow final
 public:
     HelpWindow();
     
-    void operator()();
+    void draw();
 
     struct TabIndex final
     {
@@ -54,11 +56,11 @@ public:
     void show(std::int32_t tabIndex);
 
 private:
-    std::array<std::u8string, TabIndex::None> m_tabStrings = {};
+    std::array<std::vector<pg::Item>, TabIndex::None> m_tabStrings = {};
     std::int32_t m_tabIndex;
     bool m_visible;
 
     void drawTab(std::int32_t index) const;
 
-    void readFile(const std::filesystem::path&, std::u8string& dst);
+    void readFile(const std::filesystem::path&, std::int32_t idx);
 };

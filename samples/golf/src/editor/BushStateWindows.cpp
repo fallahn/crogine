@@ -125,7 +125,7 @@ void BushState::drawMenuBar()
 
     //do this here as we assume menu bar is always updated
     handleFileDialogues();
-    m_helpWindow();
+    m_helpWindow.draw();
 }
 
 void BushState::drawProperties(bool*)
