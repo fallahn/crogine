@@ -36,7 +36,15 @@ source distribution.
 
 #include <crogine/audio/AudioMixer.hpp>
 #include <crogine/detail/IOStream.hpp>
+#include <crogine/ecs/systems/UIElementSystem.hpp>
 #include <crogine/graphics/TextureResource.hpp>
+
+namespace
+{
+#ifndef __APPLE__
+    cro::TTSSpeaker t2sReader;
+#endif
+}
 
 namespace pg
 {
@@ -145,14 +153,14 @@ namespace pg
         {
 #ifndef USE_GNS
 #ifndef __APPLE__
-            /*if (!Social::isSteamdeck(true))
+            if (!Social::isSteamdeck(true))
             {
                 const auto label = "Click to read out loud##" + std::to_string(uid);
                 if (ImGui::Button(label.c_str()))
                 {
                     t2sReader.speak(item.string, cro::AudioMixer::getVolume(MixerChannel::TextToSpeech));
                 }
-            }*/
+            }
 #endif
 #endif
             ImGui::TextWrapped("%s", reinterpret_cast<const char*>(item.string.data()));
@@ -161,7 +169,7 @@ namespace pg
         case pg::Item::Image:
         {
             ImGui::NewLine();
-            const auto viewScale = std::clamp(getViewScale(), 1.f, 3.f);
+            const auto viewScale = std::clamp(cro::UIElementSystem::getViewScale(), 1.f, 3.f);
             const auto imgSize = item.frameSize * std::max(1.f, viewScale - 1.f);
 
 

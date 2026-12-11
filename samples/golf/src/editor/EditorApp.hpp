@@ -49,7 +49,7 @@ private:
     cro::StateStack m_stateStack;
     SharedStateData m_sharedData;
     std::unique_ptr<SharedMaterialData> m_sharedMaterials;
-    SharedProjectData m_projectData;
+    std::unique_ptr<SharedProjectData> m_projectData;
 
     void handleEvent(const cro::Event&) override;
     void handleMessage(const cro::Message&) override;

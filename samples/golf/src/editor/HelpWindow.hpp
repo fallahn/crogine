@@ -31,9 +31,11 @@ source distribution.
 
 #include "../PlayerGuide.hpp"
 
+#include <crogine/graphics/TextureResource.hpp>
+
 #include <array>
-#include <filesystem>
 #include <cstdint>
+#include <filesystem>
 
 class HelpWindow final
 {
@@ -56,11 +58,12 @@ public:
     void show(std::int32_t tabIndex);
 
 private:
-    std::array<std::vector<pg::Item>, TabIndex::None> m_tabStrings = {};
+    std::array<std::vector<pg::Item>, TabIndex::None> m_tabItems = {};
+    cro::TextureResource m_textures;
     std::int32_t m_tabIndex;
     bool m_visible;
 
-    void drawTab(std::int32_t index) const;
+    void drawTab(std::int32_t index);
 
     void readFile(const std::filesystem::path&, std::int32_t idx);
 };

@@ -127,10 +127,6 @@ private:
     std::unique_ptr<cro::TextureResource> m_guideTextures;
     void createHowTo();
 
-#ifndef __APPLE__
-    cro::TTSSpeaker m_t2sReader;
-#endif
-
 #ifdef _WIN32
     void assertFileSystem();
 #endif

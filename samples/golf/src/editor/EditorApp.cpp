@@ -87,13 +87,13 @@ void EditorApp::handleMessage(const cro::Message& msg)
             {
             default:
             case cro::Message::ConsoleEvent::Info:
-                m_projectData.projectSettings.messageColour = { 0.f,1.f,0.f,1.f };
+                m_projectData->projectSettings.messageColour = { 0.f,1.f,0.f,1.f };
                 break;
             case cro::Message::ConsoleEvent::Warning:
-                m_projectData.projectSettings.messageColour = { 1.f,0.5f,0.f,1.f };
+                m_projectData->projectSettings.messageColour = { 1.f,0.5f,0.f,1.f };
                 break;
             case cro::Message::ConsoleEvent::Error:
-                m_projectData.projectSettings.messageColour = { 1.f,0.f,0.f,1.f };
+                m_projectData->projectSettings.messageColour = { 1.f,0.f,0.f,1.f };
                 break;
             }
         }
@@ -106,10 +106,10 @@ void EditorApp::handleMessage(const cro::Message& msg)
 
 void EditorApp::simulate(float dt)
 {
-    m_projectData.projectSettings.messageColour.w = 1.f;
-    m_projectData.projectSettings.messageColour.x = std::min(m_projectData.projectSettings.messageColour.x + dt, 1.f);
-    m_projectData.projectSettings.messageColour.y = std::min(m_projectData.projectSettings.messageColour.y + dt, 1.f);
-    m_projectData.projectSettings.messageColour.z = std::min(m_projectData.projectSettings.messageColour.z + dt, 1.f);
+    m_projectData->projectSettings.messageColour.w = 1.f;
+    m_projectData->projectSettings.messageColour.x = std::min(m_projectData->projectSettings.messageColour.x + dt, 1.f);
+    m_projectData->projectSettings.messageColour.y = std::min(m_projectData->projectSettings.messageColour.y + dt, 1.f);
+    m_projectData->projectSettings.messageColour.z = std::min(m_projectData->projectSettings.messageColour.z + dt, 1.f);
 
     m_stateStack.simulate(dt);
 }
@@ -178,12 +178,13 @@ bool EditorApp::initialise()
     cro::AudioMixer::setLabel("Text To Speech", MixerChannel::TextToSpeech);
 
     m_sharedMaterials = std::make_unique<SharedMaterialData>();
+    m_projectData = std::make_unique<SharedProjectData>();
 
-    m_stateStack.registerState<BillboardState>(StateID::EditorBillboard, m_projectData);
-    m_stateStack.registerState<BushState>(StateID::EditorBush, m_sharedData, m_projectData);
-    m_stateStack.registerState<CourseState>(StateID::EditorCourse, *m_sharedMaterials, m_projectData);
-    m_stateStack.registerState<HoleState>(StateID::EditorHole, *m_sharedMaterials, m_projectData);
-    m_stateStack.registerState<SkyboxState>(StateID::EditorSkybox, *m_sharedMaterials, m_projectData);
+    m_stateStack.registerState<BillboardState>(StateID::EditorBillboard, *m_projectData);
+    m_stateStack.registerState<BushState>(StateID::EditorBush, m_sharedData, *m_projectData);
+    m_stateStack.registerState<CourseState>(StateID::EditorCourse, *m_sharedMaterials, *m_projectData);
+    m_stateStack.registerState<HoleState>(StateID::EditorHole, *m_sharedMaterials, *m_projectData);
+    m_stateStack.registerState<SkyboxState>(StateID::EditorSkybox, *m_sharedMaterials, *m_projectData);
 
 
 

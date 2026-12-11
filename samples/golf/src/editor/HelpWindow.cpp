@@ -93,32 +93,23 @@ void HelpWindow::show(std::int32_t tabIndex)
 }
 
 //private
-void HelpWindow::drawTab(std::int32_t idx) const
+void HelpWindow::drawTab(std::int32_t idx)
 {
-    //const auto flags = idx == m_tabIndex ? ImGuiTabItemFlags_SetSelected : 0;
-    //if (ImGui::BeginTabItem(TabNames[idx].c_str(), nullptr, flags))
-    //{
-    //    if (!m_tabStrings[idx].empty())
-    //    {
-    //        ImGui::TextWrapped("%s", reinterpret_cast<const char*>(m_tabStrings[idx].c_str()));
-    //    }
+    const auto flags = idx == m_tabIndex ? ImGuiTabItemFlags_SetSelected : 0;
+    if (ImGui::BeginTabItem(TabNames[idx].c_str(), nullptr, flags))
+    {
+        std::int32_t i = 0;
+        const std::function<void()> temp; //do this once just to stop creating a new instance for every item...
+        for (auto& item : m_tabItems[idx])
+        {
+            pg::drawItem(item, i++, temp);
+        }
 
-    //    ImGui::EndTabItem();
-    //}
+        ImGui::EndTabItem();
+    }
 }
 
 void HelpWindow::readFile(const std::filesystem::path& path, std::int32_t idx)
 {
-
-    //cro::IOStream file;
-    //if (file.open(path, "r"))
-    //{
-    //    const auto size = SDL_GetIOSize(file.filePtr());
-    //    dst.resize(size);
-    //    SDL_ReadIO(file.filePtr(), dst.data(), size);
-    //}
-    //else
-    //{
-    //    dst.clear();
-    //}
+    pg::parseDocument(path, m_tabItems[idx], "assets/editor/docs/images", m_textures);
 }
