@@ -87,7 +87,7 @@ void SkyboxState::drawPropertiesPanel()
                 const auto drawPaletteChooser =
                     [this, &invokeCount](cro::Colour& dst, const std::string& title)
                     {
-                        if (ImGui::CollapsingHeader(title.c_str()))
+                        ImGui::SeparatorText(title.c_str());
                         {
                             auto i = 0;
                             for (const auto& swatch : m_palette.getSwatches())
@@ -108,10 +108,20 @@ void SkyboxState::drawPropertiesPanel()
                                     }
                                 }
                             }
+
+                            //append night sky colour
+                            const ImVec4 n(SkyTopNight.getVec4());
+                            std::string label = "##" + std::to_string(i + (invokeCount * 100));
+                            if (ImGui::ColorButton(label.c_str(), n))
+                            {
+                                dst = cro::Colour(n.x, n.y, n.z, 1.f);
+                                m_scenes[m_sceneIndex]->setSkyboxColours(m_skyColours[m_sceneIndex]);
+                            }
+
                             ImGui::NewLine();
 
                             auto c = dst.asArray();
-                            const std::string label = "Custom##" + std::to_string((i * 100) + (invokeCount * 100));
+                            label = "Custom##" + std::to_string((i * 100) + (invokeCount * 100));
                             if (ImGui::ColorEdit3(label.c_str(), c))
                             {
                                 dst = cro::Colour(c[0], c[1], c[2]);
@@ -121,80 +131,105 @@ void SkyboxState::drawPropertiesPanel()
                         }
                         invokeCount++;
                     };
-                drawPaletteChooser(m_skyColours[m_sceneIndex].top, "Sky Top");
 
-                ImGui::NewLine();
-                drawPaletteChooser(m_skyColours[m_sceneIndex].middle, "Sky Bottom");
-
-                ImGui::NewLine();
-                ImGui::SeparatorText("Models");
-
-                auto& entities = m_scenes[m_sceneIndex]->getSystem<cro::ModelRenderer>()->getEntities();
-                if (entities.size() > 1) //hmm this only works until we add more wireframes... should enumerate this or something
+                if (ImGui::CollapsingHeader("Sky", ImGuiTreeNodeFlags_DefaultOpen))
                 {
-                    static std::uint32_t selectedIndex = 0u;
-                    selectedIndex = std::min(static_cast<std::uint32_t>(entities.size()) - 1, selectedIndex);
+                    drawPaletteChooser(m_skyColours[m_sceneIndex].top, "Sky Top");
 
-                    if (ImGui::BeginListBox("##Models"))
+                    ImGui::NewLine();
+                    drawPaletteChooser(m_skyColours[m_sceneIndex].middle, "Sky Bottom");
+
+                    float starsAmount = m_scenes[m_sceneIndex]->getStarsAmount();
+                    if (ImGui::SliderFloat("Stars", &starsAmount, 0.f, 1.f, "%.1f", ImGuiSliderFlags_ClampOnInput))
                     {
-                        for (auto i = 0u; i < entities.size(); ++i)
-                        {
-                            const auto& name = entities[i].getLabel();
-                            if (!name.empty())
-                            {
-                                const auto label = name + "##" + std::to_string(i);
-                                if (ImGui::Selectable(label.c_str(), i == selectedIndex))
-                                {
-                                    selectedIndex = i;
+                        m_scenes[m_sceneIndex]->setStarsAmount(starsAmount);
+                    }
 
-                                    //TODO only pick the euler rotation here, once
-                                    //so that we're always applying it from the UI copy
+
+                    //draw clouds or not
+                    if (ImGui::Checkbox("Draw Clouds", &m_skyProperties[m_sceneIndex].loadClouds))
+                    {
+                        //TODO show / hide the model for this
+                    }
+
+                    if (ImGui::Checkbox("Draw Water Plane", &m_skyProperties[m_sceneIndex].showWater))
+                    {
+                        //TODO show hide water plane
+                    }
+
+                    //TODO sun position for lens flare source based on X/Y rotation
+                }
+
+                ImGui::NewLine();
+                if (ImGui::CollapsingHeader("Models", ImGuiTreeNodeFlags_DefaultOpen))
+                {
+                    auto& entities = m_scenes[m_sceneIndex]->getSystem<cro::ModelRenderer>()->getEntities();
+                    if (entities.size() > 1) //hmm this only works until we add more wireframes... should enumerate this or something
+                    {
+                        static std::uint32_t selectedIndex = 0u;
+                        selectedIndex = std::min(static_cast<std::uint32_t>(entities.size()) - 1, selectedIndex);
+
+                        if (ImGui::BeginListBox("##Models"))
+                        {
+                            for (auto i = 0u; i < entities.size(); ++i)
+                            {
+                                const auto& name = entities[i].getLabel();
+                                if (!name.empty())
+                                {
+                                    const auto label = name + "##" + std::to_string(i);
+                                    if (ImGui::Selectable(label.c_str(), i == selectedIndex))
+                                    {
+                                        selectedIndex = i;
+
+                                        //TODO only pick the euler rotation here, once
+                                        //so that we're always applying it from the UI copy
+                                    }
                                 }
                             }
+
+                            ImGui::EndListBox();
                         }
 
-                        ImGui::EndListBox();
+                        ImGui::NewLine();
+                        ImGui::SeparatorText("Selected Item");
+
+                        //draw the selected model properties
+                        //ImGui::PushStyleColor(ImGuiCol_Text, { 0.8f, 0.8f, 1.f, 1.f }); //hmm the text colour isn't very visible on the slider...
+
+                        auto& tx = entities[selectedIndex].getComponent<cro::Transform>();
+                        auto pos = tx.getPosition();
+                        ImGui::Text("Position");
+                        ImGui::SetNextItemWidth(-1.f);
+                        if (ImGui::SliderFloat3("##position", &pos[0], -10.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
+                        {
+                            tx.setPosition(pos);
+                        }
+
+                        //TODO rotation is a special case...
+
+
+                        auto scale = tx.getScale();
+                        ImGui::Text("Scale");
+                        ImGui::SetNextItemWidth(-1.f);
+                        if (ImGui::SliderFloat3("##scale", &scale[0], 0.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
+                        {
+                            tx.setScale(scale);
+                        }
+
+                        //ImGui::PopStyleColor();
+
+
+                        //TODO add a rotation property (eg allow cloud / balloons to rotate around the centre of the skybox by setting rotation > 360
+                        //TODO toggle if this model should get darker at night or 'self illuminate' - NOTE skinned models are always darker
+
+                        ImGui::NewLine();
+                        ImGui::Separator();
                     }
-
-                    ImGui::NewLine();
-                    ImGui::SeparatorText("Selected Item");
-
-                    //draw the selected model properties
-                    //ImGui::PushStyleColor(ImGuiCol_Text, { 0.8f, 0.8f, 1.f, 1.f }); //hmm the text colour isn't very visible on the slider...
-
-                    auto& tx = entities[selectedIndex].getComponent<cro::Transform>();
-                    auto pos = tx.getPosition();
-                    ImGui::Text("Position");
-                    ImGui::SetNextItemWidth(-1.f);
-                    if (ImGui::SliderFloat3("##position", &pos[0], -10.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
+                    else
                     {
-                        tx.setPosition(pos);
+                        ImGui::Text("No models in the scene.");
                     }
-
-                    //TODO rotation is a special case...
-
-
-                    auto scale = tx.getScale();
-                    ImGui::Text("Scale");
-                    ImGui::SetNextItemWidth(-1.f);
-                    if (ImGui::SliderFloat3("##scale", &scale[0], 0.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
-                    {
-                        tx.setScale(scale);
-                    }
-
-                    //ImGui::PopStyleColor();
-
-
-                    //TODO add a rotation property (eg allow cloud / balloons to rotae around the centre of the skybox
-
-                    ImGui::NewLine();
-                    ImGui::Separator();
                 }
-                else
-                {
-                    ImGui::Text("No models in the scene.");
-                }
-
                 ImGui::EndTabItem();
             }
         }

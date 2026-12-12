@@ -571,10 +571,11 @@ void GolfState::loadMap()
 
     if (m_sharedData.nightTime)
     {
-        auto skyDark = SkyBottom.getVec4() * SkyNight.getVec4();
+        //hmm why is this just not done when the skybox is loaded?
+        /*const auto skyDark = SkyBottom.getVec4() * SkyNight.getVec4();
         auto colours = m_skyScene.getSkyboxColours();
         colours.bottom = skyDark;
-        m_skyScene.setSkyboxColours(colours);
+        m_skyScene.setSkyboxColours(colours);*/
 
         if (m_sharedData.weatherType == WeatherType::Clear)
         {

@@ -721,8 +721,10 @@ cro::Entity loadSkybox(const std::filesystem::path& path, cro::Scene& skyScene, 
         }
     }
 
+
+    const auto skyBottom = materials.nightTime ? SkyBottom.getVec4() * SkyNight.getVec4() : SkyBottom;
     skyScene.enableSkybox();
-    skyScene.setSkyboxColours(SkyBottom, skyMid, skyTop);
+    skyScene.setSkyboxColours(skyBottom, skyMid, skyTop);
     skyScene.setStarsAmount(stars);
 
     //sun colour is only applied in the day time so we can dim it here

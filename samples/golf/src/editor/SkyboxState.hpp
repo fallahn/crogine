@@ -70,6 +70,14 @@ private:
     cro::Palette m_palette;
     std::array<cro::Scene::SkyColours, 2u> m_skyColours = {};
 
+    struct SkyProperty final
+    {
+        glm::vec3 lensFlarePosition = glm::vec3(0.f);
+        bool loadClouds = true;
+        bool showWater = true;
+    };
+    std::array<SkyProperty, 2u> m_skyProperties = {};
+
     void addSystems();
     void loadAssets();
     void createScene();

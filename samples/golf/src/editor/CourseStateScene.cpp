@@ -466,7 +466,7 @@ void CourseState::applySkyboxPreview()
     if (m_editorSettings.previewNightMode)
     {
         m_skyScene.setStarsAmount(m_skyboxNight.stars);
-        m_skyScene.setSkyboxColours(WaterColour, m_skyboxNight.bottom, m_skyboxNight.top);
+        m_skyScene.setSkyboxColours(/*WaterColour*/SkyBottom * SkyNight, m_skyboxNight.bottom, m_skyboxNight.top);
 
         m_skyboxDay.root.getComponent<cro::Transform>().setScale(glm::vec3(0.f));
         m_skyboxNight.root.getComponent<cro::Transform>().setScale(glm::vec3(1.f));
@@ -477,7 +477,7 @@ void CourseState::applySkyboxPreview()
     else
     {
         m_skyScene.setStarsAmount(m_skyboxDay.stars);
-        m_skyScene.setSkyboxColours(WaterColour, m_skyboxDay.bottom, m_skyboxDay.top);
+        m_skyScene.setSkyboxColours(/*WaterColour*/SkyBottom, m_skyboxDay.bottom, m_skyboxDay.top);
 
         m_skyboxDay.root.getComponent<cro::Transform>().setScale(glm::vec3(1.f));
         m_skyboxNight.root.getComponent<cro::Transform>().setScale(glm::vec3(0.f));

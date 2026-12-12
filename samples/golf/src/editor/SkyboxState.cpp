@@ -155,16 +155,20 @@ void SkyboxState::loadAssets()
 {
     m_palette.loadFromFile("assets/workshop/colordome-32.ase");
 
-    std::int32_t i = 0;
-    for (auto* scene : m_scenes)
-    {
-        m_skyColours[i].top = cro::Colour::CornflowerBlue;
-        m_skyColours[i].middle = cro::Colour::White;
-        m_skyColours[i].bottom = SkyBottom;
 
-        scene->enableSkybox();
-        scene->setSkyboxColours(m_skyColours[i++]);
-    }
+    m_skyColours[0].top = cro::Colour::CornflowerBlue;
+    m_skyColours[0].middle = cro::Colour::White;
+    m_skyColours[0].bottom = SkyBottom;
+    m_dayScene.enableSkybox();
+    m_dayScene.setSkyboxColours(m_skyColours[0]);
+
+    m_skyColours[1].top = SkyTopNight;
+    m_skyColours[1].middle = CD32::Colours[CD32::BlueDark];
+    m_skyColours[1].bottom = SkyBottom * SkyNight;
+    m_nightScene.enableSkybox();
+    m_nightScene.setSkyboxColours(m_skyColours[1]);
+
+    m_nightScene.setStarsAmount(1.f);
 }
 
 void SkyboxState::createScene()
@@ -234,9 +238,22 @@ void SkyboxState::loadSkyboxFiles()
         {
             if (cro::FileSystem::fileExists(path))
             {
-                SkyboxMaterials t;//not actually used
-                loadSkybox(path, *m_scenes[index], m_resources, t);
+                SkyboxMaterials t;
+                t.nightTime = index != 0;
+
+                t.horizon = m_sharedMaterials.materialIDs[MaterialID::Horizon];
+                t.horizonSun = m_sharedMaterials.materialIDs[MaterialID::HorizonSun];
+                t.glass = m_sharedMaterials.materialIDs[MaterialID::Glass];
+                t.skinned = m_sharedMaterials.materialIDs[MaterialID::CelTexturedSkinned];
+
+                auto cloudEnt = loadSkybox(path, *m_scenes[index], m_resources, t);
+                //TODO track the cloud ent so we can show / hide it
+                //TODO apply hte correct material and update the material colours
+
                 m_skyColours[index] = m_scenes[index]->getSkyboxColours();
+                m_skyProperties[index].lensFlarePosition = t.sunPos;
+                m_skyProperties[index].showWater = t.showWater;
+                m_skyProperties[index].loadClouds = cloudEnt.isValid();
             }
         };
 
@@ -254,8 +271,12 @@ void SkyboxState::saveSkyboxFiles()
             cro::ConfigFile cfg;
             cfg.addProperty("sky_top").setValue(m_skyColours[index].top);
             cfg.addProperty("sky_bottom").setValue(m_skyColours[index].middle);
+            cfg.addProperty("stars").setValue(m_scenes[index]->getStarsAmount());
 
-            //TODO add path to cloud sprite sheet
+            cfg.addProperty("sun_colour").setValue(m_scenes[index]->getSunlight().getComponent<cro::Sunlight>().getColour());
+            cfg.addProperty("sun_pos").setValue(m_skyProperties[index].lensFlarePosition);
+            cfg.addProperty("water").setValue(m_skyProperties[index].showWater);
+            cfg.addProperty("clouds").setValue(m_skyProperties[index].loadClouds);
 
             const std::filesystem::path modelPath = "assets/golf/models/skybox/";
             for (auto e : ents)
@@ -271,6 +292,8 @@ void SkyboxState::saveSkyboxFiles()
                     prop->addProperty("position").setValue(pos);
                     prop->addProperty("rotation").setValue(rotation);
                     prop->addProperty("scale").setValue(scale);
+
+                    //TODO add "skylight" property which dictates whether or not the model should darken at night.
                 }
             }
 
