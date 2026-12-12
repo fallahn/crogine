@@ -421,6 +421,11 @@ void CourseState::loadAssets()
     shader = &m_resources.shaders.get(ShaderID::Cloud);
     m_materialIDs[MaterialID::Cloud] = m_resources.materials.add(*shader);*/
 
+    const std::string cloudDefs = "#define REFLECTION\n#define POINT_LIGHT\n";
+    m_resources.shaders.loadFromString(ShaderID::CloudRing, CloudOverheadVertex, CloudOverheadFragment, cloudDefs);
+    shader = &m_resources.shaders.get(ShaderID::CloudRing);
+    m_sharedMaterials.materialIDs[MaterialID::CloudRing] = m_resources.materials.add(*shader);
+
 
     m_resources.shaders.loadFromString(ShaderID::Cel, CelVertexShader, CelFragmentShader, "#define VERTEX_COLOURED\n#define DITHERED\n");
     shader = &m_resources.shaders.get(ShaderID::Cel);

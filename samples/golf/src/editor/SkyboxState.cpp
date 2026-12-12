@@ -246,13 +246,49 @@ void SkyboxState::loadSkyboxFiles()
                 t.skinned = m_sharedMaterials.materialIDs[MaterialID::CelTexturedSkinned];
 
                 auto cloudEnt = loadSkybox(path, *m_scenes[index], m_resources, t);
-                //TODO track the cloud ent so we can show / hide it
-                //TODO apply hte correct material and update the material colours
 
                 m_skyColours[index] = m_scenes[index]->getSkyboxColours();
                 m_skyProperties[index].lensFlarePosition = t.sunPos;
                 m_skyProperties[index].showWater = t.showWater;
                 m_skyProperties[index].loadClouds = cloudEnt.isValid();
+
+                if (cloudEnt.isValid())
+                {
+                    //track the cloud ent so we can show / hide it and update its material
+                    m_skyProperties[index].clouds = cloudEnt;
+                }
+                else
+                {
+                    //create a hidden entity in case we decide to add clouds
+                    cro::ModelDefinition md(m_resources);
+                    if (md.loadFromFile(std::filesystem::path("assets/golf/models/skybox/cloud_ring.cmt")))
+                    {
+                        auto entity = m_scenes[index]->createEntity();
+                        entity.addComponent<cro::Transform>();
+                        md.createModel(entity);
+                        entity.getComponent<cro::Model>().setHidden(true);
+
+                        const float speed = cro::Util::Const::degToRad / 4.f;
+                        entity.addComponent<cro::Callback>().active = true;
+                        entity.getComponent<cro::Callback>().setUserData<float>(1.f);
+                        entity.getComponent<cro::Callback>().function =
+                            [speed](cro::Entity e, float dt)
+                            {
+                                auto currSpeed = speed * e.getComponent<cro::Callback>().getUserData<float>();
+                                e.getComponent<cro::Transform>().rotate(cro::Transform::Y_AXIS, currSpeed * dt);
+                            };
+                        m_skyProperties[index].clouds = entity;
+                    }
+                }
+
+                //may have failed to load model off disk...
+                if (m_skyProperties[index].clouds.hasComponent<cro::Model>())
+                {
+                    auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CloudRing]);
+                    material.setProperty("u_skyColourTop", m_skyColours[index].top);
+                    material.setProperty("u_skyColourBottom", m_skyColours[index].middle);
+                    m_skyProperties[index].clouds.getComponent<cro::Model>().setMaterial(0, material);
+                }
             }
         };
 

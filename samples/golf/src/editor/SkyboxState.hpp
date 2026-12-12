@@ -74,6 +74,7 @@ private:
 
     struct SkyProperty final
     {
+        cro::Entity clouds;
         glm::vec3 lensFlarePosition = glm::vec3(0.f);
         bool loadClouds = true;
         bool showWater = true;

@@ -97,6 +97,7 @@ void SkyboxState::drawPropertiesPanel()
                     {
                         ImGui::SeparatorText(title.c_str());
                         {
+                            bool applyColours = false;
                             auto i = 0;
                             for (const auto& swatch : m_palette.getSwatches())
                             {
@@ -107,7 +108,7 @@ void SkyboxState::drawPropertiesPanel()
                                     if (ImGui::ColorButton(label.c_str(), c))
                                     {
                                         dst = cro::Colour(c.x, c.y, c.z);
-                                        m_scenes[m_sceneIndex]->setSkyboxColours(m_skyColours[m_sceneIndex]);
+                                        applyColours = true;
                                     }
 
                                     if ((i++ % 11) != 10)
@@ -123,7 +124,7 @@ void SkyboxState::drawPropertiesPanel()
                             if (ImGui::ColorButton(label.c_str(), n))
                             {
                                 dst = cro::Colour(n.x, n.y, n.z, 1.f);
-                                m_scenes[m_sceneIndex]->setSkyboxColours(m_skyColours[m_sceneIndex]);
+                                applyColours = true;
                             }
 
                             ImGui::NewLine();
@@ -133,8 +134,17 @@ void SkyboxState::drawPropertiesPanel()
                             if (ImGui::ColorEdit3(label.c_str(), c))
                             {
                                 dst = cro::Colour(c[0], c[1], c[2]);
-                                m_scenes[m_sceneIndex]->setSkyboxColours(m_skyColours[m_sceneIndex]);
+                                applyColours = true;
                             }
+
+                            if (applyColours)
+                            {
+                                m_scenes[m_sceneIndex]->setSkyboxColours(m_skyColours[m_sceneIndex]);
+                                m_skyProperties[m_sceneIndex].clouds.getComponent<cro::Model>().setMaterialProperty(0, "u_skyColourTop", m_skyColours[m_sceneIndex].top);
+                                m_skyProperties[m_sceneIndex].clouds.getComponent<cro::Model>().setMaterialProperty(0, "u_skyColourBottom", m_skyColours[m_sceneIndex].middle);
+                            }
+
+
                             ImGui::NewLine();
                         }
                         invokeCount++;
@@ -157,7 +167,8 @@ void SkyboxState::drawPropertiesPanel()
                     //draw clouds or not
                     if (ImGui::Checkbox("Draw Clouds", &m_skyProperties[m_sceneIndex].loadClouds))
                     {
-                        //TODO show / hide the model for this
+                        //show / hide the model
+                        m_skyProperties[m_sceneIndex].clouds.getComponent<cro::Model>().setHidden(!m_skyProperties[m_sceneIndex].loadClouds);
                     }
 
                     if (ImGui::Checkbox("Draw Water Plane", &m_skyProperties[m_sceneIndex].showWater))
