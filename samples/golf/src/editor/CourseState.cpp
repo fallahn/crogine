@@ -261,7 +261,10 @@ void CourseState::handleMessage(const cro::Message& msg)
                 break;
             case StateID::EditorSkybox:
                 refreshSkyboxFiles();
-                toggleNightPreview(); //this may have been updated in teh skybox editor
+                toggleNightPreview(); //this may have been updated in the skybox editor
+
+                auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
+                cam.resizeCallback(cam); //as may this
 
                 if (m_courseData.skybox.filename() == (m_projectSettings.name + ".sbf"))
                 {
@@ -620,8 +623,9 @@ void CourseState::createScene()
         {
             const glm::vec2 size(cro::App::getWindow().getSize());
             const auto viewX = size.x - ProjectPanelWidth;
-            cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, viewX / size.y, 0.1f, 115.f);
-            cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), 1.f};
+            const auto viewY = size.y - (InfoBarHeight + ToolBarSize);
+            cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, viewX / viewY, 0.1f, 115.f);
+            cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), viewY / size.y};
 
 
             //TODO this doesn't need to be in the camera callback

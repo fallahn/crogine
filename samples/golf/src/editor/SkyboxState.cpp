@@ -174,16 +174,45 @@ void SkyboxState::loadAssets()
 
 void SkyboxState::createScene()
 {
+    //wireframe models
+    //bounding box for scene
     cro::ModelDefinition md(m_resources);
     if (md.loadFromFile("assets/editor/models/skybox_wireframe.cmt"))
     {
-        auto entity = m_dayScene.createEntity();
-        entity.addComponent<cro::Transform>();
-        md.createModel(entity);
+        for (auto i = 0u; i < m_scenes.size(); ++i)
+        {
+            auto entity = m_scenes[i]->createEntity();
+            entity.addComponent<cro::Transform>();
+            md.createModel(entity);
+            m_wireframeModels[i][WireframeID::Bounds] = entity;
+        }
+    }
+    
+    //lens flare position
+    if (md.loadFromFile("assets/editor/models/debug_sphere_wireframe.cmt"))
+    {
+        for (auto i = 0u; i < m_scenes.size(); ++i)
+        {
+            auto entity = m_scenes[i]->createEntity();
+            entity.addComponent<cro::Transform>().setScale(glm::vec3(0.5f));
+            md.createModel(entity);
+            entity.getComponent<cro::Model>().setMaterialProperty(0, "u_colour", cro::Colour::Magenta);
+            entity.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Pass::Final, 0).blendMode = cro::Material::BlendMode::Additive;
+            m_wireframeModels[i][WireframeID::LensFlare] = entity;
+        }
+    }
 
-        entity = m_nightScene.createEntity();
-        entity.addComponent<cro::Transform>();
-        md.createModel(entity);
+
+    //world centre
+    if (md.loadFromFile("assets/editor/models/debug_orientation.cmt"))
+    {
+        for (auto i = 0u; i < m_scenes.size(); ++i)
+        {
+            auto entity = m_scenes[i]->createEntity();
+            entity.addComponent<cro::Transform>().setScale(glm::vec3(0.5f));
+            md.createModel(entity);
+            m_wireframeModels[i][WireframeID::WorldCentre] = entity;
+        }
     }
 
 
@@ -195,20 +224,24 @@ void SkyboxState::createScene()
     {
         const glm::vec2 size(cro::App::getWindow().getSize());
         const auto viewX = size.x - ProjectPanelWidth;
-        cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, viewX / size.y, 0.1f, 30.f);
-        cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), 1.f };
+        const auto viewY = size.y - (InfoBarHeight + ToolBarSize);
+        cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, viewX / viewY, 0.1f, 50.f);
+        cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), viewY / size.y };
     };
+
+    const auto tx = glm::inverse(glm::lookAt(glm::vec3(0.f, 5.f, -10.f), glm::vec3(0.f), cro::Transform::Y_AXIS));
 
     auto& cam = m_dayScene.getActiveCamera().getComponent<cro::Camera>();
     cam.resizeCallback = resize;
     resize(cam);
 
-    m_dayScene.getActiveCamera().getComponent<cro::Transform>().setPosition({ 0.f, 0.8f, 2.f });
+    m_dayScene.getActiveCamera().getComponent<cro::Transform>().setLocalTransform(tx);
 
     auto& cam2 = m_nightScene.getActiveCamera().getComponent<cro::Camera>();
     cam2.resizeCallback = resize;
     resize(cam2);
 
+    m_nightScene.getActiveCamera().getComponent<cro::Transform>().setLocalTransform(tx);
     m_nightScene.getSunlight().getComponent<cro::Sunlight>().setColour(SkyNight);
 }
 
@@ -219,6 +252,7 @@ void SkyboxState::createUI()
             drawMenuBar();
             drawInfoBar(m_projectSettings.messageColour);
             drawPropertiesPanel();
+            drawCameraControls();
             m_helpWindow.draw();
         });
 }
@@ -251,6 +285,11 @@ void SkyboxState::loadSkyboxFiles()
                 m_skyProperties[index].lensFlarePosition = t.sunPos;
                 m_skyProperties[index].showWater = t.showWater;
                 m_skyProperties[index].loadClouds = cloudEnt.isValid();
+                m_skyProperties[index].enableLensFlare = t.requestLensFlare;
+
+                m_wireframeModels[index][WireframeID::LensFlare].getComponent<cro::Model>().setHidden(!t.requestLensFlare);
+                m_wireframeModels[index][WireframeID::LensFlare].getComponent<cro::Transform>().setPosition(t.sunPos);
+                //TODO we need to initialise the positioning of the editor node for lens flare here...
 
                 if (cloudEnt.isValid())
                 {
@@ -309,9 +348,13 @@ void SkyboxState::saveSkyboxFiles()
             cfg.addProperty("stars").setValue(m_scenes[index]->getStarsAmount());
 
             cfg.addProperty("sun_colour").setValue(m_scenes[index]->getSunlight().getComponent<cro::Sunlight>().getColour());
-            cfg.addProperty("sun_pos").setValue(m_skyProperties[index].lensFlarePosition);
             cfg.addProperty("water").setValue(m_skyProperties[index].showWater);
             cfg.addProperty("clouds").setValue(m_skyProperties[index].loadClouds);
+
+            if (m_skyProperties[index].enableLensFlare)
+            {
+                cfg.addProperty("sun_pos").setValue(m_skyProperties[index].lensFlarePosition);
+            }
 
             const std::filesystem::path modelPath = "assets/golf/models/skybox/";
             for (auto e : ents)

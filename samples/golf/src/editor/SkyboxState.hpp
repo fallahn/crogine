@@ -69,6 +69,21 @@ private:
     HelpWindow& m_helpWindow;
     EditorSettings& m_editorSettings;
 
+    //this is used to track how many wireframe
+    //models exist in the scene which are ALWAYS
+    //added first so that they can be ignored
+    //when dealing with prop models.
+    struct WireframeID final
+    {
+        enum
+        {
+            Bounds, LensFlare, WorldCentre,
+
+            Count
+        };
+    };
+    std::array<std::array<cro::Entity, WireframeID::Count>, 2u> m_wireframeModels = {};
+
     cro::Palette m_palette;
     std::array<cro::Scene::SkyColours, 2u> m_skyColours = {};
 
@@ -78,6 +93,7 @@ private:
         glm::vec3 lensFlarePosition = glm::vec3(0.f);
         bool loadClouds = true;
         bool showWater = true;
+        bool enableLensFlare = true;
     };
     std::array<SkyProperty, 2u> m_skyProperties = {};
 
@@ -94,4 +110,5 @@ private:
     /*---SkyboxStateWindows.cpp*/
     void drawMenuBar();
     void drawPropertiesPanel();
+    void drawCameraControls();
 };

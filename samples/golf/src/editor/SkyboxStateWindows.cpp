@@ -32,6 +32,9 @@ source distribution.
 #include "SharedProjectData.hpp"
 #include "../golf/GameConsts.hpp"
 
+#include <crogine/core/Keyboard.hpp>
+#include <crogine/core/Mouse.hpp>
+#include <crogine/ecs/components/Camera.hpp>
 #include <crogine/ecs/systems/ModelRenderer.hpp>
 #include <crogine/gui/Gui.hpp>
 
@@ -163,7 +166,6 @@ void SkyboxState::drawPropertiesPanel()
                         m_scenes[m_sceneIndex]->setStarsAmount(starsAmount);
                     }
 
-
                     //draw clouds or not
                     if (ImGui::Checkbox("Draw Clouds", &m_skyProperties[m_sceneIndex].loadClouds))
                     {
@@ -173,19 +175,27 @@ void SkyboxState::drawPropertiesPanel()
 
                     if (ImGui::Checkbox("Draw Water Plane", &m_skyProperties[m_sceneIndex].showWater))
                     {
-                        //TODO show hide water plane
+                        //TODO show / hide water plane
                     }
 
-                    //TODO sun position for lens flare source based on X/Y rotation
+                    if (ImGui::Checkbox("Enable Lens Flare", &m_skyProperties[m_sceneIndex].enableLensFlare))
+                    {
+                        m_wireframeModels[m_sceneIndex][WireframeID::LensFlare].getComponent<cro::Model>().setHidden(!m_skyProperties[m_sceneIndex].enableLensFlare);
+                    }
+                    if (m_skyProperties[m_sceneIndex].enableLensFlare)
+                    {
+                        //TODO sun position for lens flare source based on X/Y rotation
+                        //helpMarker("Set the position to that of  the primary light source (eg the sun or moon)");
+                    }
                 }
 
                 ImGui::NewLine();
                 if (ImGui::CollapsingHeader("Models", ImGuiTreeNodeFlags_DefaultOpen))
                 {
                     auto& entities = m_scenes[m_sceneIndex]->getSystem<cro::ModelRenderer>()->getEntities();
-                    if (entities.size() > 1) //hmm this only works until we add more wireframes... should enumerate this or something
+                    if (entities.size() > WireframeID::Count)
                     {
-                        static std::uint32_t selectedIndex = 0u;
+                        static std::uint32_t selectedIndex = WireframeID::Count;
                         selectedIndex = std::min(static_cast<std::uint32_t>(entities.size()) - 1, selectedIndex);
 
                         if (ImGui::BeginListBox("##Models"))
@@ -271,4 +281,63 @@ void SkyboxState::drawPropertiesPanel()
 
 
     ImGui::End();
+}
+
+void SkyboxState::drawCameraControls()
+{
+    const auto WindowSize = glm::vec2(cro::App::getWindow().getSize());
+
+    constexpr auto DisplaySize = glm::vec2(ProjectPanelWidth, 276.f);
+    const auto DisplayPos = glm::vec2(WindowSize.x - DisplaySize.x, InfoBarHeight + ToolBarSize);
+
+    ImGui::SetNextWindowSize(DisplaySize);
+    ImGui::SetNextWindowPos(DisplayPos);
+
+    if (ImGui::Begin("Camera Controls", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize))
+    {
+        ImGui::Text("Hold Right Mouse Button To Activate");
+        ImGui::NewLine();
+
+        //TODO it's unlikely the keyboard layout will change in the middle
+        //of using the editor so we could do this once on construction...
+        const auto q = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_Q, SDL_KMOD_NONE, false));
+        const auto w = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_W, SDL_KMOD_NONE, false));
+        const auto e = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_E, SDL_KMOD_NONE, false));
+        const auto a = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_A, SDL_KMOD_NONE, false));
+        const auto s = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_S, SDL_KMOD_NONE, false));
+        const auto d = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_D, SDL_KMOD_NONE, false));
+
+        ImGui::Text(" %s: Up\n %s: Down\n %s: Left\n %s: Right\n %s: Forwards\n %s: Backwards", q, e, a, d, w, s);
+        ImGui::Text("Shift (hold): Increase move speed\nMouse Move: Look around");
+
+        ImGui::NewLine();
+        ImGui::Text("FOV");
+        ImGui::SetNextItemWidth(-1.f);
+        if (ImGui::SliderFloat("##fov", &m_editorSettings.fov, MinPreviewFOV, MaxPreviewFOV))
+        {
+            m_editorSettings.fov = std::clamp(m_editorSettings.fov, MinPreviewFOV, MaxPreviewFOV);
+
+            for (auto* scene : m_scenes)
+            {
+                auto& cam = scene->getActiveCamera().getComponent<cro::Camera>();
+                cam.resizeCallback(cam);
+            }
+        }
+
+        ImGui::NewLine();
+        //TODO this needs to read the real ACTIVE state as we might
+        //not always toggle this on mouse click, eg when we're over a menu
+        if (cro::Mouse::isButtonPressed(cro::Mouse::Button::Right))
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, { 0.f ,1.f, 0.f, 1.f });
+            ImGui::Text("Active");
+        }
+        else
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, { 1.f ,0.f, 0.f, 1.f });
+            ImGui::Text("Not Active");
+        }
+        ImGui::PopStyleColor();
+        ImGui::End();
+    }
 }
