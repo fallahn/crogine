@@ -85,6 +85,7 @@ CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, Sh
     m_terrainBuffer         (TerrainX * TerrainY),
     m_helpWindow            (ps.helpWindow),
     m_projectSettings       (ps.projectSettings),
+    m_editorSettings        (ps.editorSettings),
     m_skyboxIndex           (0),
     m_shrubIndex            (0),
     m_audioIndex            (0),
@@ -260,7 +261,8 @@ void CourseState::handleMessage(const cro::Message& msg)
                 break;
             case StateID::EditorSkybox:
                 refreshSkyboxFiles();
-                
+                toggleNightPreview(); //this may have been updated in teh skybox editor
+
                 if (m_courseData.skybox.filename() == (m_projectSettings.name + ".sbf"))
                 {
                     loadSkyboxPreview();

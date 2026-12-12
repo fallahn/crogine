@@ -107,17 +107,7 @@ private:
     bool validateProjectDirectories(const std::string& id) const;
     void setWindowTitle();
 
-    struct EditorSettings final
-    {
-        std::filesystem::path lastSaveDirectory;
-        std::filesystem::path lastLoadDirectory;
-
-        std::int32_t treeQuality = 0;
-        float fov = 60.f;
-        bool previewNightMode = false;
-        bool audioscapeChanged = true; //updated when selecting a new audioscape so we know if we need to rebuild on play
-        bool audioscapePlaying = false;
-    }m_editorSettings;
+    EditorSettings& m_editorSettings;
 
     void loadSettings();
     void saveSettings() const;

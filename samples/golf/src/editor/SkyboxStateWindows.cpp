@@ -29,6 +29,7 @@ source distribution.
 
 #include "SkyboxState.hpp"
 #include "EditorUtils.hpp"
+#include "SharedProjectData.hpp"
 #include "../golf/GameConsts.hpp"
 
 #include <crogine/ecs/systems/ModelRenderer.hpp>
@@ -79,7 +80,14 @@ void SkyboxState::drawPropertiesPanel()
     {
         for (auto t = 0u; t < TabNames.size(); ++t)
         {
-            if (ImGui::BeginTabItem(TabNames[t].c_str()))
+            std::int32_t flags = 0;
+            if ((m_sceneIndex == 0 && m_editorSettings.previewNightMode && t == 1u)
+                || (m_sceneIndex == 1 && !m_editorSettings.previewNightMode && t == 0u))
+            {
+                flags = ImGuiTabItemFlags_SetSelected;
+            }
+
+            if (ImGui::BeginTabItem(TabNames[t].c_str(), nullptr, flags))
             {
                 m_sceneIndex = static_cast<std::int32_t>(t);
 
@@ -231,6 +239,11 @@ void SkyboxState::drawPropertiesPanel()
                     }
                 }
                 ImGui::EndTabItem();
+            }
+
+            if (ImGui::IsItemClicked())
+            {
+                m_editorSettings.previewNightMode = t != 0u;
             }
         }
 

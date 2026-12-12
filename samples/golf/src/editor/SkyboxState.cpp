@@ -57,7 +57,8 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     m_sceneIndex        (0),
     m_resources         (sm.sharedResources),
     m_projectSettings   (ps.projectSettings),
-    m_helpWindow        (ps.helpWindow)
+    m_helpWindow        (ps.helpWindow),
+    m_editorSettings    (ps.editorSettings)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Skybox Editor (" + ps.projectSettings.name + ")");
     cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
@@ -190,14 +191,12 @@ void SkyboxState::createScene()
     loadSkyboxFiles();
 
 
-    auto resize = [](cro::Camera& cam)
+    auto resize = [this](cro::Camera& cam)
     {
         const glm::vec2 size(cro::App::getWindow().getSize());
         const auto viewX = size.x - ProjectPanelWidth;
-        cam.setPerspective(/*m_editorSettings.fov*/70.f * cro::Util::Const::degToRad, viewX / size.y, 0.1f, 30.f);
+        cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, viewX / size.y, 0.1f, 30.f);
         cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), 1.f };
-
-        LogI << FILE_LINE << ": add configurable FOV" << std::endl;
     };
 
     auto& cam = m_dayScene.getActiveCamera().getComponent<cro::Camera>();

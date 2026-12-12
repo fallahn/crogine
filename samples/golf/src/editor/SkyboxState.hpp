@@ -39,6 +39,7 @@ source distribution.
 #include <crogine/graphics/Palette.hpp>
 
 class HelpWindow;
+struct EditorSettings;
 struct ProjectSettings;
 struct SharedProjectData;
 struct SharedMaterialData;
@@ -66,6 +67,7 @@ private:
     cro::ResourceCollection& m_resources;
     const ProjectSettings& m_projectSettings;
     HelpWindow& m_helpWindow;
+    EditorSettings& m_editorSettings;
 
     cro::Palette m_palette;
     std::array<cro::Scene::SkyColours, 2u> m_skyColours = {};
