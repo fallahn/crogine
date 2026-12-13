@@ -774,7 +774,7 @@ void PlaylistState::buildScene()
     waterEnt.addComponent<cro::Model>(m_resources.meshes.getMesh(meshID), material);
     m_gameScene.setWaterLevel(WaterLevel);
     m_skyboxScene.setWaterLevel(WaterLevel);
-    m_skyboxScene.getActiveCamera().getComponent<cro::Camera>().reflectionBuffer.create(2, 2);
+    m_skyboxScene.getActiveCamera().getComponent<cro::Camera>().reflectionBuffer.create(2, 2, false);
 
     //island
     cro::ModelDefinition md(m_resources);

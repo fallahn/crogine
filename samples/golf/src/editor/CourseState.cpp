@@ -48,6 +48,7 @@ source distribution.
 #include <crogine/ecs/systems/ModelRenderer.hpp>
 #include <crogine/ecs/systems/AudioSystem.hpp>
 
+#include <crogine/graphics/CircleMeshBuilder.hpp>
 #include <crogine/graphics/Image.hpp>
 #include <crogine/util/Constants.hpp>
 
@@ -307,9 +308,38 @@ bool CourseState::simulate(float dt)
 
 void CourseState::preRender()
 {
-    if (getStateCount() == 1)
+    if (getStateCount() == 1
+        && !m_projectSettings.id.empty())
     {
         m_gameScene.preRender();
+
+        glEnable(GL_PROGRAM_POINT_SIZE);
+
+
+        //water reflections
+        auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
+        auto oldVP = cam.viewport;
+
+        cam.viewport = { 0.f,0.f,1.f,1.f };
+
+        cam.setActivePass(cro::Camera::Pass::Reflection);
+
+        auto& skyCam = m_skyScene.getActiveCamera().getComponent<cro::Camera>();
+        skyCam.setActivePass(cro::Camera::Pass::Reflection);
+        skyCam.viewport = { 0.f,0.f,1.f,1.f };
+
+        cam.reflectionBuffer.clear(cro::Colour::Red);
+        //don't want to test against skybox depth values.
+        m_skyScene.render();
+        glClear(GL_DEPTH_BUFFER_BIT);
+        m_gameScene.render();
+        cam.reflectionBuffer.display();
+
+        cam.setActivePass(cro::Camera::Pass::Final);
+        cam.viewport = oldVP;
+
+        skyCam.setActivePass(cro::Camera::Pass::Final);
+        skyCam.viewport = oldVP;
     }
 }
 
@@ -415,11 +445,14 @@ void CourseState::loadAssets()
     m_sharedMaterials.materialIDs[MaterialID::HorizonSun] = m_resources.materials.add(*shader);
 
 
-    /*m_resources.shaders.loadFromString(ShaderID::Water, WaterVertex, WaterFragment, "#define NO_DEPTH\n");
+    m_resources.shaders.loadFromString(ShaderID::Water, WaterVertex, WaterFragment, "#define NO_DEPTH\n");
     shader = &m_resources.shaders.get(ShaderID::Water);
-    m_scaleBuffer.addShader(*shader);
-    m_windBuffer.addShader(*shader);
-    m_materialIDs[MaterialID::Water] = m_resources.materials.add(*shader);*/
+    m_sharedMaterials.scaleBuffer.addShader(*shader);
+    m_sharedMaterials.windBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::Water] = m_resources.materials.add(*shader);
+
+    m_sharedMaterials.waterMeshID = m_resources.meshes.loadMesh(cro::CircleMeshBuilder(100.f, 30));
+
 
     /*m_resources.shaders.loadFromString(ShaderID::Cloud, CloudOverheadVertex, CloudOverheadFragment, "#define REFLECTION\n#define POINT_LIGHT\n");
     shader = &m_resources.shaders.get(ShaderID::Cloud);
@@ -580,6 +613,18 @@ void CourseState::createScene()
         entity.getComponent<cro::Model>().setMaterial(0, material);
     }
 
+    m_gameScene.setWaterLevel(WaterLevel);
+    m_skyScene.setWaterLevel(WaterLevel);
+
+
+    auto waterEnt = m_gameScene.createEntity();
+    waterEnt.addComponent<cro::Transform>().setPosition({ 0.f, WaterLevel, 0.f });
+    waterEnt.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -cro::Util::Const::PI / 2.f);
+    auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Water]);
+    material.setProperty("u_radius", 100.f);
+    waterEnt.addComponent<cro::Model>(m_resources.meshes.getMesh(m_sharedMaterials.waterMeshID), material);
+    m_skyboxDay.water = waterEnt;
+    m_skyboxNight.water = waterEnt;
 
 
     //distributions for foliage
@@ -642,11 +687,14 @@ void CourseState::createScene()
             glUniform1f(m_resources.shaders.get(ShaderID::TreesetLeaf).getUniformID("u_targetHeight"), size.y);
         };
 
-    static constexpr std::uint32_t ShadowMapSize = 2048;
+    static constexpr std::uint32_t ShadowMapSize = 2048u;
+    static constexpr std::uint32_t ReflectionMapSize = 512u;
     auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
     cam.shadowMapBuffer.create(ShadowMapSize, ShadowMapSize);
     cam.setMaxShadowDistance(20.f);
     cam.setBlurPassCount(1);
+    cam.reflectionBuffer.create(ReflectionMapSize, ReflectionMapSize);
+    cam.reflectionBuffer.setSmooth(true);
     cam.resizeCallback = resize;
     resize(cam);
 
@@ -673,6 +721,10 @@ void CourseState::createScene()
     sunEnt = m_skyScene.getSunlight();
     sunEnt.getComponent<cro::Transform>().setRotation(cro::Transform::Y_AXIS, -130.f * cro::Util::Const::degToRad);
     sunEnt.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -75.f * cro::Util::Const::degToRad);
+
+    //we have to create a reflection plane (this is a bug really) as we use this scene in a reflection
+    //pass, although we're rendering to the target of the main game scene...
+    m_skyScene.getActiveCamera().getComponent<cro::Camera>().reflectionBuffer.create(2, 2, false);
 
     m_skyScene.enableSkybox();
     m_skyScene.setSkyboxColours(WaterColour, TextNormalColour, CD32::Colours[CD32::BlueLight]);

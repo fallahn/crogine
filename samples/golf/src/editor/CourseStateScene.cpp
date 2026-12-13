@@ -322,10 +322,10 @@ void CourseState::loadSkyboxPreview()
                     {
                         loadClouds = p.getValue<bool>();
                     }
-                    /*else if (name == "water")
+                    else if (name == "water")
                     {
-                        materials.showWater = p.getValue<bool>();
-                    }*/
+                        dest.showWater = p.getValue<bool>();
+                    }
                 }
 
                 const auto& objs = cfg.getObjects();
@@ -452,6 +452,7 @@ void CourseState::loadSkyboxPreview()
             }
 
 
+
             cro::Entity cloudEnt;
             if (loadClouds &&
                 md.loadFromFile(std::filesystem::path("assets/golf/models/skybox/cloud_ring.cmt")))
@@ -497,6 +498,8 @@ void CourseState::loadSkyboxPreview()
 
 void CourseState::applySkyboxPreview()
 {
+    float waterScale = 0.f;
+
     if (m_editorSettings.previewNightMode)
     {
         m_skyScene.setStarsAmount(m_skyboxNight.stars);
@@ -507,6 +510,11 @@ void CourseState::applySkyboxPreview()
 
         m_skyScene.getSunlight().getComponent<cro::Sunlight>().setColour(SkyNight);
         m_gameScene.getSunlight().getComponent<cro::Sunlight>().setColour(SkyNight);
+
+        if (m_skyboxNight.showWater)
+        {
+            waterScale = 1.f;
+        }
     }
     else
     {
@@ -518,7 +526,15 @@ void CourseState::applySkyboxPreview()
 
         m_skyScene.getSunlight().getComponent<cro::Sunlight>().setColour(cro::Colour::White);
         m_gameScene.getSunlight().getComponent<cro::Sunlight>().setColour(cro::Colour::White);
+
+        if (m_skyboxDay.showWater)
+        {
+            waterScale = 1.f;
+        }
     }
+
+    //not sure why we stashed this here, it's the same entity in both...
+    m_skyboxDay.water.getComponent<cro::Transform>().setScale(glm::vec3(waterScale));
 }
 
 void CourseState::loadShrubPreview()

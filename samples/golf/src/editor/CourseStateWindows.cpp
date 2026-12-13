@@ -43,6 +43,7 @@ namespace
 
 void CourseState::drawMenuBar()
 {
+    //ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0, 16));
     if (ImGui::BeginMainMenuBar())
     {
         const auto enabled = !m_projectSettings.id.empty();
@@ -202,6 +203,7 @@ void CourseState::drawMenuBar()
 
         ImGui::EndMainMenuBar();
     }
+    //ImGui::PopStyleVar();
 }
 
 void CourseState::drawNewProject()

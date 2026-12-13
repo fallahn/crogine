@@ -164,8 +164,12 @@ bool EditorApp::initialise()
     //this func also sets things like fonts.
     applyImGuiStyle(m_sharedData);
 
-    const auto borderColour = CD32::Colours[CD32::MauveDark].getVec4();
-    ImGui::GetStyle().Colors[ImGuiCol_Border] = ImVec4(borderColour.r, borderColour.g, borderColour.b, 1.f);
+    const auto borderColour = CD32::Colours[CD32::TanDarkest].getVec4();
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.FrameRounding = 1.f;
+    style.ScrollbarRounding = 1.f;
+    style.WindowRounding = 0.f;
+    style.Colors[ImGuiCol_Border] = ImVec4(borderColour.r, borderColour.g, borderColour.b, 1.f);
     
     //ImGui::GetIO().FontDefault = ImGui::GetIO().Fonts->AddFontFromFileTTF("assets/golf/fonts/HP_100LX.ttf", 12.f);
 
