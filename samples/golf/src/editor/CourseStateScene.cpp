@@ -534,7 +534,7 @@ void CourseState::applySkyboxPreview()
     }
 
     //not sure why we stashed this here, it's the same entity in both...
-    m_skyboxDay.water.getComponent<cro::Transform>().setScale(glm::vec3(waterScale));
+    m_waterEntity.getComponent<cro::Transform>().setScale(glm::vec3(waterScale));
 }
 
 void CourseState::loadShrubPreview()

@@ -451,8 +451,6 @@ void CourseState::loadAssets()
     m_sharedMaterials.windBuffer.addShader(*shader);
     m_sharedMaterials.materialIDs[MaterialID::Water] = m_resources.materials.add(*shader);
 
-    m_sharedMaterials.waterMeshID = m_resources.meshes.loadMesh(cro::CircleMeshBuilder(100.f, 30));
-
 
     /*m_resources.shaders.loadFromString(ShaderID::Cloud, CloudOverheadVertex, CloudOverheadFragment, "#define REFLECTION\n#define POINT_LIGHT\n");
     shader = &m_resources.shaders.get(ShaderID::Cloud);
@@ -617,14 +615,14 @@ void CourseState::createScene()
     m_skyScene.setWaterLevel(WaterLevel);
 
 
-    auto waterEnt = m_gameScene.createEntity();
-    waterEnt.addComponent<cro::Transform>().setPosition({ 0.f, WaterLevel, 0.f });
-    waterEnt.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -cro::Util::Const::PI / 2.f);
+    m_waterEntity = m_gameScene.createEntity();
+    m_waterEntity.addComponent<cro::Transform>().setPosition({ 0.f, WaterLevel, 0.f });
+    m_waterEntity.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -cro::Util::Const::PI / 2.f);
     auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Water]);
     material.setProperty("u_radius", 100.f);
-    waterEnt.addComponent<cro::Model>(m_resources.meshes.getMesh(m_sharedMaterials.waterMeshID), material);
-    m_skyboxDay.water = waterEnt;
-    m_skyboxNight.water = waterEnt;
+    material.setProperty("u_tileMultiplier", 1.f);
+    m_waterEntity.addComponent<cro::Model>(m_resources.meshes.getMesh(m_resources.meshes.loadMesh(cro::CircleMeshBuilder(100.f, 30))), material);
+
 
 
     //distributions for foliage

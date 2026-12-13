@@ -68,8 +68,6 @@ struct SharedMaterialData final
 
     cro::ResourceCollection sharedResources;
 
-    std::size_t waterMeshID = 0;
-
     SharedMaterialData()
       : scaleBuffer     ("PixelScale"),
         resolutionBuffer("ScaledResolution"),

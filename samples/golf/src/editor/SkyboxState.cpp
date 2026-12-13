@@ -46,6 +46,8 @@ source distribution.
 #include <crogine/ecs/systems/RenderSystem2D.hpp>
 #include <crogine/ecs/systems/SpriteSystem2D.hpp>
 
+#include <crogine/graphics/CircleMeshBuilder.hpp>
+
 #include <crogine/util/Constants.hpp>
 
 SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, SharedMaterialData& sm, SharedProjectData& ps)
@@ -125,6 +127,13 @@ void SkyboxState::handleMessage(const cro::Message& msg)
 
 bool SkyboxState::simulate(float dt)
 {
+    static WindData windData;
+    windData.elapsedTime += dt;
+    windData.direction[0] = 1.f;
+    windData.direction[1] = 0.6f;
+
+    m_sharedMaterials.windBuffer.setData(windData);
+
     m_scenes[m_sceneIndex]->simulate(dt);
     return true;
 }
@@ -132,6 +141,24 @@ bool SkyboxState::simulate(float dt)
 void SkyboxState::preRender()
 {
     m_scenes[m_sceneIndex]->preRender();
+
+    m_sharedMaterials.scaleBuffer.bind();
+    m_sharedMaterials.windBuffer.bind();
+    m_sharedMaterials.resolutionBuffer.bind();
+
+    //water reflections
+    auto& cam = m_scenes[m_sceneIndex]->getActiveCamera().getComponent<cro::Camera>();
+    auto oldVP = cam.viewport;
+
+    cam.viewport = { 0.f,0.f,1.f,1.f };
+    cam.setActivePass(cro::Camera::Pass::Reflection);
+
+    cam.reflectionBuffer.clear(cro::Colour::Red);
+    m_scenes[m_sceneIndex]->render();
+    cam.reflectionBuffer.display();
+
+    cam.setActivePass(cro::Camera::Pass::Final);
+    cam.viewport = oldVP;
 }
 
 void SkyboxState::render()
@@ -216,6 +243,21 @@ void SkyboxState::createScene()
     }
 
 
+    //water planes
+    const auto meshID = m_resources.meshes.loadMesh(cro::CircleMeshBuilder(15.f, 30));
+    auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Water]);
+    material.setProperty("u_radius", 15.f);
+    material.setProperty("u_tileMultiplier", 8.f);
+
+    for (auto i = 0u; i < m_scenes.size(); ++i)
+    {
+        auto entity = m_scenes[i]->createEntity();
+        entity.addComponent<cro::Transform>().setPosition({ 0.f, WaterLevel, 0.f });
+        entity.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -cro::Util::Const::PI / 2.f);
+        entity.addComponent<cro::Model>(m_resources.meshes.getMesh(meshID), material);
+        m_skyProperties[i].water = entity;
+    }
+
     //load the current project skybox if it exists
     loadSkyboxFiles();
 
@@ -232,17 +274,28 @@ void SkyboxState::createScene()
     const auto tx = glm::inverse(glm::lookAt(glm::vec3(0.f, 5.f, -10.f), glm::vec3(0.f), cro::Transform::Y_AXIS));
 
     auto& cam = m_dayScene.getActiveCamera().getComponent<cro::Camera>();
+    cam.reflectionBuffer.create(512, 512);
     cam.resizeCallback = resize;
     resize(cam);
 
     m_dayScene.getActiveCamera().getComponent<cro::Transform>().setLocalTransform(tx);
+    
+    auto sunEnt = m_dayScene.getSunlight();
+    sunEnt.getComponent<cro::Transform>().setRotation(cro::Transform::Y_AXIS, -130.f * cro::Util::Const::degToRad);
+    sunEnt.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -75.f * cro::Util::Const::degToRad);
+
 
     auto& cam2 = m_nightScene.getActiveCamera().getComponent<cro::Camera>();
+    cam2.reflectionBuffer.create(512, 512);
     cam2.resizeCallback = resize;
     resize(cam2);
 
     m_nightScene.getActiveCamera().getComponent<cro::Transform>().setLocalTransform(tx);
-    m_nightScene.getSunlight().getComponent<cro::Sunlight>().setColour(SkyNight);
+
+    sunEnt = m_nightScene.getSunlight();
+    sunEnt.getComponent<cro::Transform>().setRotation(cro::Transform::Y_AXIS, -130.f * cro::Util::Const::degToRad);
+    sunEnt.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -75.f * cro::Util::Const::degToRad);
+    sunEnt.getComponent<cro::Sunlight>().setColour(SkyNight);
 }
 
 void SkyboxState::createUI()
@@ -290,6 +343,8 @@ void SkyboxState::loadSkyboxFiles()
                 m_wireframeModels[index][WireframeID::LensFlare].getComponent<cro::Model>().setHidden(!t.requestLensFlare);
                 m_wireframeModels[index][WireframeID::LensFlare].getComponent<cro::Transform>().setPosition(t.sunPos);
                 //TODO we need to initialise the positioning of the editor node for lens flare here...
+
+                m_skyProperties[index].water.getComponent<cro::Model>().setHidden(!t.showWater);
 
                 if (cloudEnt.isValid())
                 {

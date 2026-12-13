@@ -175,7 +175,8 @@ void SkyboxState::drawPropertiesPanel()
 
                     if (ImGui::Checkbox("Draw Water Plane", &m_skyProperties[m_sceneIndex].showWater))
                     {
-                        //TODO show / hide water plane
+                        //show / hide water plane
+                        m_skyProperties[m_sceneIndex].water.getComponent<cro::Model>().setHidden(!m_skyProperties[m_sceneIndex].showWater);
                     }
 
                     if (ImGui::Checkbox("Enable Lens Flare", &m_skyProperties[m_sceneIndex].enableLensFlare))

@@ -146,10 +146,10 @@ private:
         std::vector<cro::Entity> models;
         cro::Entity root; //used to hide when toggling day / night
         
-        cro::Entity water; //sigh this is in a different scene
         float stars = 0.f;
         bool showWater;
     };
+    cro::Entity m_waterEntity;
     SkyboxPreview m_skyboxDay;
     SkyboxPreview m_skyboxNight;
     cro::CubemapTexture m_reflectionMap;

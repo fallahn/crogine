@@ -99,6 +99,7 @@ uniform sampler2DArray u_depthMap;
    #include CAMERA_UBO
 
    uniform float u_radius = MAX_RADIUS;
+   uniform float u_tileMultiplier = 1.0;
 
 //dirX, strength, dirZ, elapsedTime
 #include WIND_BUFFER
@@ -167,7 +168,7 @@ uniform sampler2DArray u_depthMap;
         vec2 coord = v_texCoord;
         //coord.y += waveSpeed / (PixelCount.y * 4.0); //makes the waves drift across the surface
 
-        vec2 pixelCoord = floor(mod(coord, 1.0) * PixelCount);
+        vec2 pixelCoord = floor(mod(coord, 1.0) * PixelCount * u_tileMultiplier);
         float wave = noise(pixelCoord);
         wave *= sin(waveSpeed + (wave * 300.0)) + 1.0 * 0.5;
         wave = smoothstep(0.25, 1.0, wave);
