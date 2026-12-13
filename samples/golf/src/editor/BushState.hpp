@@ -54,6 +54,7 @@ namespace cro
 }
 
 class HelpWindow;
+struct EditorSettings;
 struct ProjectSettings;
 struct SharedProjectData;
 struct SharedStateData;
@@ -75,6 +76,7 @@ private:
     const SharedStateData& m_sharedData; //TODO we probably don't need this
     const ProjectSettings& m_projectSettings;
     HelpWindow& m_helpWindow;
+    EditorSettings& m_editorSettings;
 
     cro::Scene m_gameScene;
 
@@ -87,14 +89,14 @@ private:
 
     //track which slot we're working on
     //and if we're in model or preset mode
-    struct EditorSettings final
+    struct EditorMode final
     {
         std::int32_t activeSlot = 0;
         enum
         {
             Model, Preset, None
         }mode = None;
-    }m_editorSettings;
+    }m_editorMode;
 
 
     //----model preview-----

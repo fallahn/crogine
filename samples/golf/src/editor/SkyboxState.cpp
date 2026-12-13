@@ -61,7 +61,7 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     m_editorSettings    (ps.editorSettings)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Skybox Editor (" + ps.projectSettings.name + ")");
-    cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
+    cro::App::getInstance().setClearColour(ps.editorSettings.backgroundColour);
 
     context.mainWindow.loadResources([this]() {
         addSystems();

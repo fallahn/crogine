@@ -57,11 +57,13 @@ BillboardState::BillboardState(cro::StateStack& stack, cro::State::Context conte
     : cro::State        (stack, context),
     m_projectSettings   (ps.projectSettings),
     m_helpWindow        (ps.helpWindow),
+    m_editorSettings    (ps.editorSettings),
     m_uiScene           (context.appInstance.getMessageBus()),
     m_dragFlags         (0),
     m_activeIndex       (0)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Billboard Editor (" + ps.projectSettings.name + ")");
+    cro::App::getInstance().setClearColour(ps.editorSettings.backgroundColour);
 
     context.mainWindow.loadResources([this]() {
         loadSettings();
@@ -480,6 +482,7 @@ void BillboardState::createUI()
             drawInfoBar(m_projectSettings.messageColour);
             drawSidePanel();
             m_helpWindow.draw();
+            drawBackgroundColour(m_editorSettings.backgroundColour, &m_editorSettings.drawBackgroundPicker);
         });
 }
 
@@ -494,7 +497,7 @@ void BillboardState::loadSettings()
             const auto& name = prop.getName();
             if (name == "last_path")
             {
-                m_editorSettings.lastFilePath = prop.getValue<std::filesystem::path>();
+                m_windowSettings.lastFilePath = prop.getValue<std::filesystem::path>();
             }
         }
     }
@@ -503,7 +506,7 @@ void BillboardState::loadSettings()
 void BillboardState::saveSettings() const
 {
     cro::ConfigFile cfg;
-    cfg.addProperty("last_path").setValue(m_editorSettings.lastFilePath);
+    cfg.addProperty("last_path").setValue(m_windowSettings.lastFilePath);
 
     const auto path = cro::App::getPreferencePath() / "billboard.set";
     cfg.saveToFile(path);

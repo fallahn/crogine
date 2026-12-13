@@ -29,6 +29,7 @@ source distribution.
 
 #include "BillboardState.hpp"
 #include "EditorUtils.hpp"
+#include "SharedProjectData.hpp"
 
 #include <crogine/core/App.hpp>
 
@@ -51,6 +52,15 @@ void BillboardState::drawMenuBar()
             }
             ImGui::EndMenu();
         }
+        if (ImGui::BeginMenu("Options"))
+        {
+            if (ImGui::MenuItem("Change Background Colour"))
+            {
+                m_editorSettings.drawBackgroundPicker = true;
+            }
+            ImGui::EndMenu();
+        }
+
         if (ImGui::BeginMenu("Help"))
         {
             if (ImGui::MenuItem("Documentation", "Ctrl+H "))
@@ -115,7 +125,7 @@ void BillboardState::drawPanelDetails()
     ImGui::NewLine();
     if (ImGui::Button("Select Texture", { -1.f, 0.f }))
     {
-        const auto path = cro::FileSystem::openFileDialogue(m_editorSettings.lastFilePath / "untitled.png", "png;jpg;bmp");
+        const auto path = cro::FileSystem::openFileDialogue(m_windowSettings.lastFilePath / "untitled.png", "png;jpg;bmp");
         if (!path.empty())
         {
             //TODO some sort of validation such as channel count
@@ -129,7 +139,7 @@ void BillboardState::drawPanelDetails()
             else
             {
                 details.texture.loadFromFile(details.texturePath);
-                m_editorSettings.lastFilePath = path.parent_path();
+                m_windowSettings.lastFilePath = path.parent_path();
 
                 //for (auto& preview : details.sprites)
                 //{

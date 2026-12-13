@@ -148,12 +148,12 @@ static inline void applyImGuiStyle(SharedStateData& sd)
     //config.OversampleH = config.OversampleV = 1;
 
     const auto rp = cro::FileSystem::getResourcePath();
-    auto* defaultFont = fonts->AddFontFromFileTTF(U8PATH_CAST((rp / "assets/golf/fonts/ProggyClean.ttf")), 0.f, &config);
+    /*auto* defaultFont = fonts->AddFontFromFileTTF(U8PATH_CAST((rp / "assets/golf/fonts/ProggyClean.ttf")), 0.f, &config);
 
     if (!defaultFont)
     {
-        LogI << "[ImGui] Failed loading default font - this can and will lewad to crashes!" << std::endl;
-    }
+        LogI << "[ImGui] Failed loading default font - this can and will lead to crashes!" << std::endl;
+    }*/
 
     fonts->AddFontFromFileTTF(U8PATH_CAST((rp / "assets/golf/fonts/NotoSans-Regular.ttf")), 0.f, &config); //cyrillic, greek, vietnamese
     //fonts->AddFontFromFileTTF(U8PATH_CAST((rp / "assets/golf/fonts/NotoSans-Regular.ttf")), 0.f, &config/*, fonts->GetGlyphRangesGreek()*/);

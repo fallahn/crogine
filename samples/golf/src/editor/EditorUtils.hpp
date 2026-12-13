@@ -32,6 +32,7 @@ source distribution.
 #include "EditorConsts.hpp"
 
 #include <crogine/core/Console.hpp>
+#include <crogine/graphics/Colour.hpp>
 #include <crogine/gui/detail/imgui.h>
 
 namespace
@@ -114,4 +115,33 @@ static inline void beginPropertiesPanel(const std::string& title)
     ImGui::SetNextWindowPos({ 0.f, ToolBarSize + InfoBarHeight });
     ImGui::SetNextWindowSize({ ProjectPanelWidth, windowSize.y - ToolBarSize - InfoBarHeight });
     ImGui::Begin(title.c_str(), nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration);
+}
+
+static inline void drawBackgroundColour(cro::Colour& dst, bool* visible)
+{
+    if (*visible)
+    {
+        ImGui::OpenPopup("Background Colour");
+
+        setModalSizeAndPos({380.f, 380.f});
+        ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg, { 0.f,0.f,0.f,0.f });
+        if (ImGui::BeginPopupModal("Background Colour", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize))
+        {
+            ImVec4 c = dst;
+            if (ImGui::ColorPicker3("##cc", &c.x))
+            {
+                dst = cro::Colour(c.x, c.y, c.z, 1.f);
+                cro::App::getInstance().setClearColour(dst);
+            }
+
+            if (ImGui::Button("Close##bgCol"))
+            {
+                *visible = false;
+                ImGui::CloseCurrentPopup();
+            }
+
+            ImGui::EndPopup();
+        }
+        ImGui::PopStyleColor();
+    }
 }

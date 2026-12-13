@@ -37,6 +37,7 @@ source distribution.
 #include <crogine/graphics/ModelDefinition.hpp>
 
 class HelpWindow;
+struct EditorSettings;
 struct ProjectSettings;
 struct SharedProjectData;
 struct SharedMaterialData;
@@ -57,6 +58,7 @@ public:
 private:
     const ProjectSettings& m_projectSettings;
     HelpWindow& m_helpWindow;
+    EditorSettings& m_editorSettings;
     cro::Scene m_gameScene;
     cro::ResourceCollection& m_resources;
 

@@ -27,6 +27,7 @@ source distribution.
 
 -----------------------------------------------------------------------*/
 
+#include "EditorUtils.hpp"
 #include "HoleState.hpp"
 #include "SharedMaterialData.hpp"
 #include "SharedProjectData.hpp"
@@ -49,11 +50,12 @@ HoleState::HoleState(cro::StateStack& stack, cro::State::Context context, Shared
     : cro::State        (stack, context),
     m_projectSettings   (ps.projectSettings),
     m_helpWindow        (ps.helpWindow),
+    m_editorSettings    (ps.editorSettings),
     m_gameScene         (context.appInstance.getMessageBus()),
     m_resources         (sm.sharedResources)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Hole Editor (" + ps.projectSettings.name + ")");
-    cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
+    cro::App::getInstance().setClearColour(ps.editorSettings.backgroundColour);
 
     context.mainWindow.loadResources([this]() {
         addSystems();
@@ -154,6 +156,7 @@ void HoleState::createUI()
         {
             drawMenuBar();
         
+            drawBackgroundColour(m_editorSettings.backgroundColour, &m_editorSettings.drawBackgroundPicker);
         });
 }
 
@@ -180,19 +183,7 @@ void HoleState::drawMenuBar()
 
         if (ImGui::BeginMenu("Edit"))
         {
-            //if (ImGui::MenuItem("Treeset Editor"))
-            //{
-            //    //TODO show save dialogue first
-            //    requestStackClear();
-            //    requestStackPush(StateID::EditorBush);
-            //}
 
-            //if (ImGui::MenuItem("Course Editor"))
-            //{
-            //    //TODO show save dialogue first
-            //    requestStackClear();
-            //    requestStackPush(StateID::EditorCourse);
-            //}
 
             ImGui::EndMenu();
         }
@@ -200,6 +191,15 @@ void HoleState::drawMenuBar()
         if (ImGui::BeginMenu("Tools"))
         {
 
+            ImGui::EndMenu();
+        }
+
+        if (ImGui::BeginMenu("Options"))
+        {
+            if (ImGui::MenuItem("Change Background Colour"))
+            {
+                m_editorSettings.drawBackgroundPicker = true;
+            }
             ImGui::EndMenu();
         }
 

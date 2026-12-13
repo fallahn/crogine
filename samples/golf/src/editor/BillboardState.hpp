@@ -44,6 +44,7 @@ source distribution.
 #include <vector>
 
 class HelpWindow;
+struct EditorSettings;
 struct ProjectSettings;
 struct SharedProjectData;
 class BillboardState final : public cro::State, public cro::GuiClient
@@ -70,6 +71,7 @@ public:
 private:
     const ProjectSettings& m_projectSettings;
     HelpWindow& m_helpWindow;
+    EditorSettings& m_editorSettings;
     cro::Scene m_uiScene;
 
     void addSystems();
@@ -77,10 +79,10 @@ private:
     void createScene();
     void createUI();
 
-    struct EditorSettings final
+    struct WindowSettings final
     {
         std::filesystem::path lastFilePath;
-    }m_editorSettings;
+    }m_windowSettings;
     void loadSettings();
     void saveSettings() const;
 

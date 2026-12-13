@@ -107,6 +107,15 @@ void BushState::drawMenuBar()
             ImGui::EndMenu();
         }
 
+        if (ImGui::BeginMenu("Options"))
+        {
+            if (ImGui::MenuItem("Change Background Colour"))
+            {
+                m_editorSettings.drawBackgroundPicker = true;
+            }
+            ImGui::EndMenu();
+        }
+
         if (ImGui::BeginMenu("Help"))
         {
             if (ImGui::MenuItem("Documentation", "Ctrl+H "))
@@ -140,13 +149,13 @@ void BushState::drawProperties(bool*)
         ImGui::BeginChild("##properties");
         if (m_models[0].isValid())
         {
-            if (m_editorSettings.mode == EditorSettings::Model)
+            if (m_editorMode.mode == EditorMode::Model)
             {
-                ImGui::Text("Model View, Slot %d", m_editorSettings.activeSlot + 1);
+                ImGui::Text("Model View, Slot %d", m_editorMode.activeSlot + 1);
             }
             else
             {
-                ImGui::Text("Preset View, Slot %d", m_editorSettings.activeSlot + 1);
+                ImGui::Text("Preset View, Slot %d", m_editorMode.activeSlot + 1);
             }
             ImGui::NewLine();
 
@@ -214,7 +223,7 @@ void BushState::drawProperties(bool*)
             }
             ImGui::NewLine();
 
-            if (m_editorSettings.mode == EditorSettings::Model)
+            if (m_editorMode.mode == EditorMode::Model)
             {
                 ImGui::NewLine();
                 if (ImGui::Button("Load Branch Texture", { PropertiesPanelWidth * 0.75f , 0.f }))
@@ -760,7 +769,7 @@ void BushState::drawImportModal(bool* visible)
                         {
                             exportModel(destIdx, output);
                             //fileExists = true;
-                            m_editorSettings.activeSlot = destIdx;
+                            m_editorMode.activeSlot = destIdx;
 
                             m_gltfImporter.closeFile();
 
@@ -820,7 +829,7 @@ void BushState::drawOpenModal(bool* visible)
             {
                 loadModel(pathLabels[selectedIndex].second);
                 setWindowTitle(TitleType::ModelOpened, selectedIndex);
-                m_editorSettings.activeSlot = selectedIndex;
+                m_editorMode.activeSlot = selectedIndex;
                 *visible = false;
                 ImGui::CloseCurrentPopup();
             }
@@ -844,7 +853,7 @@ void BushState::drawSaveModal(bool* visible)
     if (ImGui::OpenPopup("Save Preset"))
     {
         createPathList(pathLabels, ".tst");
-        selectedIndex = m_editorSettings.activeSlot;
+        selectedIndex = m_editorMode.activeSlot;
     }
 
 
@@ -901,7 +910,7 @@ void BushState::drawSaveModal(bool* visible)
 
             savePreset(pathLabels[selectedIndex].second);
             setWindowTitle(TitleType::PresetOpened, selectedIndex);
-            m_editorSettings.activeSlot = selectedIndex;
+            m_editorMode.activeSlot = selectedIndex;
             closeWindow();
         }
         ImGui::SameLine();
@@ -948,7 +957,7 @@ void BushState::drawPresetModal(bool* visible)
             {
                 loadPreset(pathLabels[selectedIndex].second);
                 setWindowTitle(TitleType::PresetOpened, selectedIndex);
-                m_editorSettings.activeSlot = selectedIndex;
+                m_editorMode.activeSlot = selectedIndex;
                 *visible = false;
                 ImGui::CloseCurrentPopup();
             }

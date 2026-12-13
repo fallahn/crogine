@@ -108,7 +108,7 @@ using namespace cro;
 cro::App* App::m_instance = nullptr;
 
 namespace
-{    
+{  
     //storing the dt as float is far more
     //accurate than converting to a Time and
     //back as the underlying SDL timer only
@@ -1365,6 +1365,7 @@ void App::doImGui()
             f.first();
         }
     }
+
 
     //this just causes imgui to create its drawlists
     //the actual rendering is done in the render loop

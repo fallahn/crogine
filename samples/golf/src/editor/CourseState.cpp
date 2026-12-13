@@ -97,7 +97,7 @@ CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, Sh
         setWindowTitle();
         loadSettings();
 
-        cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
+        cro::App::getInstance().setClearColour(m_editorSettings.backgroundColour);
         std::fill(m_windowStates.begin(), m_windowStates.end(), std::make_pair(false, std::function<void()>()));
 
         m_audioPreviewsDay =
@@ -247,6 +247,7 @@ void CourseState::handleMessage(const cro::Message& msg)
         if (data.action == cro::Message::StateEvent::Popped)
         {
             setWindowTitle();
+            saveSettings(); //in case we updated the background colour
 
             switch (data.id)
             {
@@ -704,6 +705,8 @@ void CourseState::createUI()
 
                 drawInfoBar(m_projectSettings.messageColour);
                 m_helpWindow.draw();
+
+                drawBackgroundColour(m_editorSettings.backgroundColour, &m_editorSettings.drawBackgroundPicker);
             }
         });
 
@@ -1084,6 +1087,10 @@ void CourseState::loadSettings()
             {
                 m_editorSettings.treeQuality = std::clamp(prop.getValue<std::int32_t>(), 0, 2);
             }
+            else if (name == "background_colour")
+            {
+                m_editorSettings.backgroundColour = prop.getValue<cro::Colour>();
+            }
             else if (name == "fov")
             {
                 m_editorSettings.fov = std::clamp(prop.getValue<float>(), MinPreviewFOV, MaxPreviewFOV);
@@ -1100,6 +1107,7 @@ void CourseState::saveSettings() const
     cfg.addProperty("night_mode").setValue(m_editorSettings.previewNightMode);
     cfg.addProperty("tree_quality").setValue(m_editorSettings.treeQuality);
     cfg.addProperty("fov").setValue(m_editorSettings.fov);
+    cfg.addProperty("background_colour").setValue(m_editorSettings.backgroundColour);
 
     for (const auto& item : m_history)
     {

@@ -700,6 +700,7 @@
     <ClCompile Include="src\editor\HoleState.cpp" />
     <ClCompile Include="src\editor\SkyboxState.cpp" />
     <ClCompile Include="src\editor\SkyboxStateWindows.cpp" />
+    <ClCompile Include="src\editor\EditorTheme.cpp" />
     <ClCompile Include="src\golf\BallAnimationSystem.cpp" />
     <ClCompile Include="src\golf\BallSystem.cpp" />
     <ClCompile Include="src\golf\BallTrail.cpp" />

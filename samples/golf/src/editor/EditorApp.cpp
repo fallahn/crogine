@@ -166,7 +166,11 @@ bool EditorApp::initialise()
 
     const auto borderColour = CD32::Colours[CD32::MauveDark].getVec4();
     ImGui::GetStyle().Colors[ImGuiCol_Border] = ImVec4(borderColour.r, borderColour.g, borderColour.b, 1.f);
+    
+    //ImGui::GetIO().FontDefault = ImGui::GetIO().Fonts->AddFontFromFileTTF("assets/golf/fonts/HP_100LX.ttf", 12.f);
 
+
+    //applyEgaStyle();
 
     cro::AudioMixer::setLabel("Menu Music", MixerChannel::Music);
     cro::AudioMixer::setLabel("Effects", MixerChannel::Effects);
@@ -198,6 +202,7 @@ void EditorApp::finalise()
     m_stateStack.clearStates();
     m_stateStack.simulate(0.f);
 
+    m_projectData.reset();
     m_sharedMaterials.reset();
     m_sharedData.sharedResources.reset();
 }

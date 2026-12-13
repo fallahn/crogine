@@ -69,6 +69,7 @@ BushState::BushState(cro::StateStack& stack, cro::State::Context context, const 
     m_sharedData                (sd),
     m_projectSettings           (ps.projectSettings),
     m_helpWindow                (ps.helpWindow),
+    m_editorSettings            (ps.editorSettings),
     m_gameScene                 (context.appInstance.getMessageBus()),
     m_windBuffer                ("WindValues"),
     m_resolutionBuffer          ("ScaledResolution"),
@@ -90,7 +91,7 @@ BushState::BushState(cro::StateStack& stack, cro::State::Context context, const 
     m_saveFileBrowser           (ImGuiFileBrowserFlags_CloseOnEsc | ImGuiFileBrowserFlags_CreateNewDir | ImGuiFileBrowserFlags_ConfirmOnEnter | ImGuiFileBrowserFlags_EnterNewFilename)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Treeset Editor (" + ps.projectSettings.name + ")");
-    cro::App::getInstance().setClearColour(cro::Colour::CornflowerBlue);
+    cro::App::getInstance().setClearColour(ps.editorSettings.backgroundColour);
 
     context.mainWindow.loadResources([this]() {
         addSystems();
@@ -683,6 +684,8 @@ void BushState::drawUI()
 
     drawCollisionManipulator();
     //drawViewMainpulator();
+
+    drawBackgroundColour(m_editorSettings.backgroundColour, &m_editorSettings.drawBackgroundPicker);
 }
 
 void BushState::exportModel(std::int32_t targetSlot, const cro::GltfImport::ImportResult& modelData)
@@ -830,7 +833,7 @@ void BushState::loadModel(const std::filesystem::path& path)
         {
             applyMaterial(i);
         }
-        m_editorSettings.mode = EditorSettings::Model;
+        m_editorMode.mode = EditorMode::Model;
 
 
         //reset leaf colour
@@ -1027,7 +1030,7 @@ void BushState::loadPreset(const std::filesystem::path& path)
         glUniform1f(m_shaderUniforms[BushShaderID::Bush].colourRotation, m_treeset.colourRotation);
 
         m_lastTreeset = path.filename();
-        m_editorSettings.mode = EditorSettings::Preset;
+        m_editorMode.mode = EditorMode::Preset;
     }
 }
 
@@ -1072,7 +1075,7 @@ void BushState::savePreset(const std::filesystem::path& path)
     if (cfg.saveToFile(path))
     {
         m_lastTreeset = path;
-        m_editorSettings.mode = EditorSettings::Preset;
+        m_editorMode.mode = EditorMode::Preset;
 
         //copy the leaf texture to the output
         std::filesystem::path src;
@@ -1136,7 +1139,7 @@ void BushState::importBranchTexture(const std::filesystem::path& path)
 
         applyMaterial(MaterialSlot::Branch);
 
-        auto outFile = std::filesystem::path("branch_" + std::to_string(m_editorSettings.activeSlot));
+        auto outFile = std::filesystem::path("branch_" + std::to_string(m_editorMode.activeSlot));
         outFile.replace_extension(path.extension());
 
         std::error_code ec;
@@ -1148,7 +1151,7 @@ void BushState::importBranchTexture(const std::filesystem::path& path)
 
         m_openFilePaths[OpenDialogueState::Texture] = path;
 
-        const auto modelPath = createFilePath(m_editorSettings.activeSlot, ".cmt");
+        const auto modelPath = createFilePath(m_editorMode.activeSlot, ".cmt");
         cro::ConfigFile cfg;
         if (cfg.loadFromFile(modelPath))
         {

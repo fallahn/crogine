@@ -141,6 +141,11 @@ void CourseState::drawMenuBar()
         
         if (ImGui::BeginMenu("Options"))
         {
+            if (ImGui::MenuItem("Change Background Colour"))
+            {
+                m_editorSettings.drawBackgroundPicker = true;
+            }
+
             if (ImGui::MenuItem("Preferences", "F1", cro::Console::isVisible()))
             {
                 cro::Console::show(cro::Console::TabIndex::Video);
