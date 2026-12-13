@@ -267,10 +267,13 @@ void CourseState::loadSkyboxPreview()
             {
                 m_skyScene.destroyEntity(e);
             }
+            m_skyScene.simulate(0.f); //flush deletion immediately
+
             dest.models.clear();
             dest.top = SkyTop;
             dest.bottom = TextNormalColour;
 
+            bool loadClouds = true;
 
             struct PropData final
             {
@@ -315,12 +318,11 @@ void CourseState::loadSkyboxPreview()
                         materials.sunPos = p.getValue<glm::vec3>();
                     }*/
 
-                    /*else if (name == "clouds")
+                    else if (name == "clouds")
                     {
-                        loadClouds = p.getValue<bool>()
-                            && loadClouds;
+                        loadClouds = p.getValue<bool>();
                     }
-                    else if (name == "water")
+                    /*else if (name == "water")
                     {
                         materials.showWater = p.getValue<bool>();
                     }*/
@@ -448,15 +450,47 @@ void CourseState::loadSkyboxPreview()
                     }
                 }
             }
+
+
+            cro::Entity cloudEnt;
+            if (loadClouds &&
+                md.loadFromFile(std::filesystem::path("assets/golf/models/skybox/cloud_ring.cmt")))
+            {
+                auto entity = m_skyScene.createEntity();
+                entity.addComponent<cro::Transform>();
+                md.createModel(entity);
+
+                dest.root.getComponent<cro::Transform>().addChild(entity.getComponent<cro::Transform>());
+                dest.models.push_back(entity);
+
+                cloudEnt = entity;
+            }
+            return cloudEnt;
         };
 
-    parseSkybox(m_skyboxFiles[m_skyboxIndex], m_skyboxDay);
+    auto clouds = parseSkybox(m_skyboxFiles[m_skyboxIndex], m_skyboxDay);
+    if (clouds.isValid()
+        && clouds.hasComponent<cro::Model>())
+    {
+        auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CloudRing]);
+        material.setProperty("u_skyColourTop", m_skyboxDay.top);
+        material.setProperty("u_skyColourBottom", m_skyboxDay.top);
+        clouds.getComponent<cro::Model>().setMaterial(0, material);
+    }
 
     auto path = m_skyboxFiles[m_skyboxIndex];
     path.replace_extension();
     path += "_n";
     path.replace_extension(".sbf");
-    parseSkybox(path, m_skyboxNight);
+    clouds = parseSkybox(path, m_skyboxNight);
+
+    if (clouds.isValid())
+    {
+        auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CloudRing]);
+        material.setProperty("u_skyColourTop", m_skyboxNight.top);
+        material.setProperty("u_skyColourBottom", m_skyboxNight.top);
+        clouds.getComponent<cro::Model>().setMaterial(0, material);
+    }
 
     applySkyboxPreview();
 }
@@ -466,7 +500,7 @@ void CourseState::applySkyboxPreview()
     if (m_editorSettings.previewNightMode)
     {
         m_skyScene.setStarsAmount(m_skyboxNight.stars);
-        m_skyScene.setSkyboxColours(/*WaterColour*/SkyBottom * SkyNight, m_skyboxNight.bottom, m_skyboxNight.top);
+        m_skyScene.setSkyboxColours(SkyBottom * SkyNight, m_skyboxNight.bottom, m_skyboxNight.top);
 
         m_skyboxDay.root.getComponent<cro::Transform>().setScale(glm::vec3(0.f));
         m_skyboxNight.root.getComponent<cro::Transform>().setScale(glm::vec3(1.f));
@@ -477,7 +511,7 @@ void CourseState::applySkyboxPreview()
     else
     {
         m_skyScene.setStarsAmount(m_skyboxDay.stars);
-        m_skyScene.setSkyboxColours(/*WaterColour*/SkyBottom, m_skyboxDay.bottom, m_skyboxDay.top);
+        m_skyScene.setSkyboxColours(SkyBottom, m_skyboxDay.bottom, m_skyboxDay.top);
 
         m_skyboxDay.root.getComponent<cro::Transform>().setScale(glm::vec3(1.f));
         m_skyboxNight.root.getComponent<cro::Transform>().setScale(glm::vec3(0.f));

@@ -582,7 +582,7 @@ void CourseState::drawProjectProperties()
 
     //preview settings eg day/night or audio
     ImGui::NewLine();
-    if (ImGui::CollapsingHeader("Scene Preview"))
+    if (ImGui::CollapsingHeader("Scene Preview", ImGuiTreeNodeFlags_DefaultOpen))
     {
         if (ImGui::Checkbox("Night Time", &m_editorSettings.previewNightMode))
         {
