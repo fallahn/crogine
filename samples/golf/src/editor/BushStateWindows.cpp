@@ -557,7 +557,7 @@ void BushState::drawThumbnail(bool* visible)
 void BushState::drawHelp(bool* visible)
 {
     constexpr glm::vec2 WindowSize = { 300.f, 200.f };
-    const glm::vec2 WindowPos = (glm::vec2(cro::App::getWindow().getSize()) - WindowSize) / 2.f;
+    const glm::vec2 WindowPos = glm::vec2(glm::vec2(cro::App::getWindow().getSize()).x - WindowSize.x, MenuBarHeight + InfoBarHeight);
 
     ImGui::SetNextWindowSize({ WindowSize.x, WindowSize.y });
     ImGui::SetNextWindowPos({ WindowPos.x, WindowPos.y });

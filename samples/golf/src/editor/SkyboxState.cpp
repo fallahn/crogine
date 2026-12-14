@@ -301,7 +301,8 @@ void SkyboxState::createScene()
         cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), viewY / size.y };
     };
 
-    const auto tx = glm::inverse(glm::lookAt(glm::vec3(0.f, 5.f, -10.f), glm::vec3(0.f), cro::Transform::Y_AXIS));
+    //const auto tx = glm::inverse(glm::lookAt(glm::vec3(0.f, 5.f, -10.f), glm::vec3(0.f), cro::Transform::Y_AXIS));
+    const auto tx = m_editorSettings.skyboxCameraTransform;
 
     auto& cam = m_dayScene.getActiveCamera().getComponent<cro::Camera>();
     cam.reflectionBuffer.create(512, 512);
@@ -349,6 +350,7 @@ void SkyboxState::confirmAndSave()
     {
         saveSkyboxFiles();
     }
+    m_editorSettings.skyboxCameraTransform = m_scenes[m_sceneIndex]->getActiveCamera().getComponent<cro::Transform>().getLocalTransform();
 }
 
 void SkyboxState::loadSkyboxFiles()

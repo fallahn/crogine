@@ -32,6 +32,7 @@ source distribution.
 #include "HelpWindow.hpp"
 
 #include <crogine/gui/Gui.hpp>
+#include <crogine/detail/glm/mat4x4.hpp>
 
 struct ProjectSettings final
 {
@@ -60,6 +61,8 @@ struct EditorSettings final
     float mouseSpeed = 1.f;
     float invertX = 1.f;
     float invertY = 1.f;
+
+    glm::mat4 skyboxCameraTransform = glm::mat4(1.f);
 
     bool previewNightMode = false;
     bool audioscapeChanged = true; //updated when selecting a new audioscape so we know if we need to rebuild on play

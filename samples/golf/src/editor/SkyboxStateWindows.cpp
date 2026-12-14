@@ -27,6 +27,7 @@ source distribution.
 
 -----------------------------------------------------------------------*/
 
+#include "CameraControllerSystem.hpp"
 #include "EditorUtils.hpp"
 #include "SharedProjectData.hpp"
 #include "SkyboxModelSystem.hpp"
@@ -100,6 +101,14 @@ void SkyboxState::drawPropertiesPanel()
                 || (m_sceneIndex == 1 && !m_editorSettings.previewNightMode && t == 0u))
             {
                 flags = ImGuiTabItemFlags_SetSelected;
+
+                //copy the camera settings from one scene to the other
+                const auto src = m_scenes[m_sceneIndex]->getActiveCamera();
+                const auto tx = src.getComponent<cro::Transform>().getLocalTransform();
+                auto dst = m_scenes[(m_sceneIndex + 1) % 2]->getActiveCamera();
+                dst.getComponent<cro::Transform>().setLocalTransform(tx);
+                dst.getComponent<CameraController>().correctPitch(dst.getComponent<cro::Transform>().getRotation());
+                dst.getComponent<cro::Camera>().resizeCallback(dst.getComponent<cro::Camera>()); //applies the current FOV
             }
 
             if (ImGui::BeginTabItem(TabNames[t].c_str(), nullptr, flags))
