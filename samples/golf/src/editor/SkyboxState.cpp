@@ -27,6 +27,7 @@ source distribution.
 
 -----------------------------------------------------------------------*/
 
+#include "CameraControllerSystem.hpp"
 #include "EditorUtils.hpp"
 #include "SharedMaterialData.hpp"
 #include "SharedProjectData.hpp"
@@ -99,6 +100,23 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
         }
     }
 
+    //and make sure to do this if we drifted the cursor over UI
+    else if (evt.type == SDL_EVENT_MOUSE_BUTTON_UP)
+    {
+        if (evt.button.button == SDL_BUTTON_RIGHT)
+        {
+            m_scenes[m_sceneIndex]->getActiveCamera().getComponent<CameraController>().active = false;
+            cro::App::getWindow().setMouseCaptured(false);
+        }
+    }
+
+    if (m_scenes[m_sceneIndex]->getActiveCamera().getComponent<CameraController>().active)
+    {
+        m_scenes[m_sceneIndex]->getSystem<CameraControllerSystem>()->handleEvent(evt);
+    }
+
+
+
     if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
     {
         return true;
@@ -113,6 +131,13 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
         //hand this to the base state to
         //confirm saving project first
         return true;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        if (evt.button.button == SDL_BUTTON_RIGHT)
+        {
+            m_scenes[m_sceneIndex]->getActiveCamera().getComponent<CameraController>().active = true;
+            cro::App::getWindow().setMouseCaptured(true);
+        }
+        break;
     }
 
     m_scenes[m_sceneIndex]->forwardEvent(evt);
@@ -172,11 +197,13 @@ void SkyboxState::addSystems()
 {
     auto& mb = getContext().appInstance.getMessageBus();
     m_dayScene.addSystem<cro::CallbackSystem>(mb);
+    m_dayScene.addSystem<CameraControllerSystem>(mb, m_editorSettings);
     m_dayScene.addSystem<cro::CameraSystem>(mb);
     m_dayScene.addSystem<cro::ModelRenderer>(mb);
     m_dayScene.addSystem<SkyboxModelSystem>(mb);
 
     m_nightScene.addSystem<cro::CallbackSystem>(mb);
+    m_nightScene.addSystem<CameraControllerSystem>(mb, m_editorSettings);
     m_nightScene.addSystem<cro::CameraSystem>(mb);
     m_nightScene.addSystem<cro::ModelRenderer>(mb);
     m_nightScene.addSystem<SkyboxModelSystem>(mb);
@@ -282,6 +309,7 @@ void SkyboxState::createScene()
     resize(cam);
 
     m_dayScene.getActiveCamera().getComponent<cro::Transform>().setLocalTransform(tx);
+    m_dayScene.getActiveCamera().addComponent<CameraController>().correctPitch(m_dayScene.getActiveCamera().getComponent<cro::Transform>().getRotation());
     
     auto sunEnt = m_dayScene.getSunlight();
     sunEnt.getComponent<cro::Transform>().setRotation(cro::Transform::Y_AXIS, -130.f * cro::Util::Const::degToRad);
@@ -294,6 +322,7 @@ void SkyboxState::createScene()
     resize(cam2);
 
     m_nightScene.getActiveCamera().getComponent<cro::Transform>().setLocalTransform(tx);
+    m_nightScene.getActiveCamera().addComponent<CameraController>().correctPitch(m_nightScene.getActiveCamera().getComponent<cro::Transform>().getRotation());
 
     sunEnt = m_nightScene.getSunlight();
     sunEnt.getComponent<cro::Transform>().setRotation(cro::Transform::Y_AXIS, -130.f * cro::Util::Const::degToRad);

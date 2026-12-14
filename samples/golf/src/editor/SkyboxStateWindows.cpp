@@ -350,7 +350,7 @@ void SkyboxState::drawCameraControls()
         const auto d = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_D, SDL_KMOD_NONE, false));
 
         ImGui::Text(" %s: Up\n %s: Down\n %s: Left\n %s: Right\n %s: Forwards\n %s: Backwards", q, e, a, d, w, s);
-        ImGui::Text("Shift (hold): Increase move speed\nMouse Move: Look around");
+        ImGui::Text("Shift (Toggle): Increase move speed\nMouse Move: Look around");
 
         ImGui::NewLine();
         ImGui::Text("FOV");
@@ -369,7 +369,7 @@ void SkyboxState::drawCameraControls()
         ImGui::NewLine();
         //TODO this needs to read the real ACTIVE state as we might
         //not always toggle this on mouse click, eg when we're over a menu
-        if (cro::Mouse::isButtonPressed(cro::Mouse::Button::Right))
+        if (cro::App::getWindow().getMouseCaptured())
         {
             ImGui::PushStyleColor(ImGuiCol_Text, { 0.f ,1.f, 0.f, 1.f });
             ImGui::Text("Active");

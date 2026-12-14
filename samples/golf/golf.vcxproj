@@ -690,6 +690,7 @@
     <ClCompile Include="src\editor\BillboardStateWindows.cpp" />
     <ClCompile Include="src\editor\BushState.cpp" />
     <ClCompile Include="src\editor\BushStateWindows.cpp" />
+    <ClCompile Include="src\editor\CameraControllerSystem.cpp" />
     <ClCompile Include="src\editor\CourseState.cpp" />
     <ClCompile Include="src\editor\CourseStateAudio.cpp" />
     <ClCompile Include="src\editor\CourseStateScene.cpp" />
@@ -912,6 +913,7 @@
     <ClInclude Include="src\editor\BillboardState.hpp" />
     <ClInclude Include="src\editor\BushState.hpp" />
     <ClInclude Include="src\editor\BushStateConsts.hpp" />
+    <ClInclude Include="src\editor\CameraControllerSystem.hpp" />
     <ClInclude Include="src\editor\CourseState.hpp" />
     <ClInclude Include="src\editor\EditorApp.hpp" />
     <ClInclude Include="src\editor\EditorConsts.hpp" />

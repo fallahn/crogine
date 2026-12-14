@@ -1145,6 +1145,18 @@ void CourseState::loadSettings()
             {
                 m_editorSettings.fov = std::clamp(prop.getValue<float>(), MinPreviewFOV, MaxPreviewFOV);
             }
+            else if (name == "mouse_speed")
+            {
+                m_editorSettings.mouseSpeed = std::clamp(prop.getValue<float>(), 0.1f, 2.f);
+            }
+            else if (name == "mouse_x")
+            {
+                m_editorSettings.invertX = prop.getValue<bool>() ? -1.f : 1.f;
+            }
+            else if (name == "mouse_y")
+            {
+                m_editorSettings.invertY = prop.getValue<bool>() ? -1.f : 1.f;
+            }
         }
     }
 }
@@ -1156,8 +1168,11 @@ void CourseState::saveSettings() const
     cfg.addProperty("save_location").setValue(m_editorSettings.lastSaveDirectory.empty() ? std::filesystem::current_path() : m_editorSettings.lastSaveDirectory);
     cfg.addProperty("night_mode").setValue(m_editorSettings.previewNightMode);
     cfg.addProperty("tree_quality").setValue(m_editorSettings.treeQuality);
-    cfg.addProperty("fov").setValue(m_editorSettings.fov);
     cfg.addProperty("background_colour").setValue(m_editorSettings.backgroundColour);
+    cfg.addProperty("fov").setValue(m_editorSettings.fov);
+    cfg.addProperty("mouse_speed").setValue(m_editorSettings.mouseSpeed);
+    cfg.addProperty("invert_x").setValue(m_editorSettings.invertX < 0);
+    cfg.addProperty("invert_y").setValue(m_editorSettings.invertY < 0);
 
     for (const auto& item : m_history)
     {

@@ -641,7 +641,7 @@ void FpsCameraSystem::process(float dt)
 
             //clamp above the ground
             auto pos = tx.getPosition();
-            auto result = m_collisionMesh.getTerrain(pos);
+            const auto result = m_collisionMesh.getTerrain(pos);
             if (auto diff = pos.y - std::max(WaterLevel, result.height); diff < MinHeight)
             {
                 tx.move({ 0.f, MinHeight - diff, 0.f });
