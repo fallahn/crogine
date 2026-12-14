@@ -27,9 +27,10 @@ source distribution.
 
 -----------------------------------------------------------------------*/
 
-#include "SkyboxState.hpp"
 #include "EditorUtils.hpp"
 #include "SharedProjectData.hpp"
+#include "SkyboxModelSystem.hpp"
+#include "SkyboxState.hpp"
 #include "../golf/GameConsts.hpp"
 
 #include <crogine/core/Keyboard.hpp>
@@ -193,11 +194,11 @@ void SkyboxState::drawPropertiesPanel()
                 ImGui::NewLine();
                 if (ImGui::CollapsingHeader("Models", ImGuiTreeNodeFlags_DefaultOpen))
                 {
-                    auto& entities = m_scenes[m_sceneIndex]->getSystem<cro::ModelRenderer>()->getEntities();
-                    if (entities.size() > WireframeID::Count)
+                    auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+                    if (!entities.empty())
                     {
-                        static std::uint32_t selectedIndex = WireframeID::Count;
-                        selectedIndex = std::min(static_cast<std::uint32_t>(entities.size()) - 1, selectedIndex);
+                        m_skyProperties[m_sceneIndex].selectedModelIndex = 
+                            std::min(static_cast<std::uint32_t>(entities.size()) - 1, m_skyProperties[m_sceneIndex].selectedModelIndex);
 
                         if (ImGui::BeginListBox("##Models"))
                         {
@@ -207,9 +208,9 @@ void SkyboxState::drawPropertiesPanel()
                                 if (!name.empty())
                                 {
                                     const auto label = name + "##" + std::to_string(i);
-                                    if (ImGui::Selectable(label.c_str(), i == selectedIndex))
+                                    if (ImGui::Selectable(label.c_str(), i == m_skyProperties[m_sceneIndex].selectedModelIndex))
                                     {
-                                        selectedIndex = i;
+                                        m_skyProperties[m_sceneIndex].selectedModelIndex = i;
 
                                         //TODO only pick the euler rotation here, once
                                         //so that we're always applying it from the UI copy
@@ -221,12 +222,52 @@ void SkyboxState::drawPropertiesPanel()
                         }
 
                         ImGui::NewLine();
+                        if (ImGui::Button("Duplicate Selected", {ProjectPanelWidth - 46.f, 0.f}))
+                        {
+                            if (duplicateSkyboxModel(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]))
+                            {
+                                cro::FileSystem::showMessageBox("Success", "Duplicated Model Successfully");
+                            }
+                        }
+                        helpMarker("Duplicates the selected model into the night scene if this is the day scene and vice versa");
+                        if (ImGui::Button("Duplicate All", { ProjectPanelWidth - 46.f, 0.f }))
+                        {
+                            bool success = true;
+                            for (auto e : entities)
+                            {
+                                if (!duplicateSkyboxModel(e))
+                                {
+                                    success = false;
+                                }
+                            }
+                            if (success)
+                            {
+                                cro::FileSystem::showMessageBox("Success", "All Models Duplicated");
+                            }
+                            else
+                            {
+                                cro::FileSystem::showMessageBox("Warning", "Some or all models failed to duplicate.\nSee console output for more information");
+                            }
+                        }
+                        helpMarker("Duplicates all the models into the night scene if this is the day scene and vice versa");
+                        if (ImGui::Button("Remove Selected", { ProjectPanelWidth - 46.f, 0.f }))
+                        {
+                            m_scenes[m_sceneIndex]->destroyEntity(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]);
+                            if (m_skyProperties[m_sceneIndex].selectedModelIndex > 0u)
+                            {
+                                m_skyProperties[m_sceneIndex].selectedModelIndex--;
+                            }
+                        }
+                        helpMarker("Removes the selected model");
+
+
+                        ImGui::NewLine();
                         ImGui::SeparatorText("Selected Item");
 
                         //draw the selected model properties
                         //ImGui::PushStyleColor(ImGuiCol_Text, { 0.8f, 0.8f, 1.f, 1.f }); //hmm the text colour isn't very visible on the slider...
 
-                        auto& tx = entities[selectedIndex].getComponent<cro::Transform>();
+                        auto& tx = entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<cro::Transform>();
                         auto pos = tx.getPosition();
                         ImGui::Text("Position");
                         ImGui::SetNextItemWidth(-1.f);

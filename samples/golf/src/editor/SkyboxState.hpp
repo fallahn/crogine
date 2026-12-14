@@ -92,6 +92,7 @@ private:
         cro::Entity clouds;
         cro::Entity water;
         glm::vec3 lensFlarePosition = glm::vec3(0.f);
+        std::uint32_t selectedModelIndex = 0;
         bool loadClouds = true;
         bool showWater = true;
         bool enableLensFlare = true;
@@ -107,6 +108,7 @@ private:
     void loadSkyboxFiles();
     void saveSkyboxFiles();
     void addSkyboxModel();
+    bool duplicateSkyboxModel(cro::Entity);
 
     /*---SkyboxStateWindows.cpp*/
     void drawMenuBar();

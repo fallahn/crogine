@@ -374,7 +374,7 @@ void CourseState::loadSkyboxPreview()
                     entity.addComponent<cro::Transform>().setPosition(model.position);
                     entity.getComponent<cro::Transform>().rotate(cro::Transform::Y_AXIS, model.rotation * cro::Util::Const::degToRad);
                     entity.getComponent<cro::Transform>().setScale(model.scale);
-                    entity.setLabel(U8PATH_CAST(cro::FileSystem::getFileName(model.path)));
+                    //entity.setLabel(U8PATH_CAST(cro::FileSystem::getFileName(model.path)));
                     md.createModel(entity);
 
                     dest.root.getComponent<cro::Transform>().addChild(entity.getComponent<cro::Transform>());

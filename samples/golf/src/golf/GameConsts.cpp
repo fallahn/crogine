@@ -32,6 +32,7 @@ source distribution.
 #include "CollisionMesh.hpp"
 #include "Terrain.hpp"
 #include "BallSystem.hpp"
+#include "../editor/SkyboxModelSystem.hpp"
 
 #include <crogine/detail/OpenGL.hpp>
 #include <crogine/graphics/MeshData.hpp>
@@ -648,6 +649,11 @@ cro::Entity loadSkybox(const std::filesystem::path& path, cro::Scene& skyScene, 
             entity.getComponent<cro::Transform>().rotate(cro::Transform::Y_AXIS, model.rotation * cro::Util::Const::degToRad);
             entity.getComponent<cro::Transform>().setScale(model.scale);
             entity.setLabel(U8PATH_CAST(cro::FileSystem::getFileName(model.path)));
+            if (materials.isEditorPreview)
+            {
+                entity.addComponent<SkyboxModel>().name = entity.getLabel();
+                entity.getComponent<SkyboxModel>().rotation = model.rotation; //hm this might be as useful being a bool?
+            }
             md.createModel(entity);
 
             std::int32_t matID = -1;

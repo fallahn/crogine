@@ -30,6 +30,7 @@ source distribution.
 #include "EditorUtils.hpp"
 #include "SharedMaterialData.hpp"
 #include "SharedProjectData.hpp"
+#include "SkyboxModelSystem.hpp"
 #include "SkyboxState.hpp"
 
 #include <crogine/gui/Gui.hpp>
@@ -173,10 +174,12 @@ void SkyboxState::addSystems()
     m_dayScene.addSystem<cro::CallbackSystem>(mb);
     m_dayScene.addSystem<cro::CameraSystem>(mb);
     m_dayScene.addSystem<cro::ModelRenderer>(mb);
+    m_dayScene.addSystem<SkyboxModelSystem>(mb);
 
     m_nightScene.addSystem<cro::CallbackSystem>(mb);
     m_nightScene.addSystem<cro::CameraSystem>(mb);
     m_nightScene.addSystem<cro::ModelRenderer>(mb);
+    m_nightScene.addSystem<SkyboxModelSystem>(mb);
 }
 
 void SkyboxState::loadAssets()
@@ -325,6 +328,7 @@ void SkyboxState::loadSkyboxFiles()
             if (cro::FileSystem::fileExists(path))
             {
                 SkyboxMaterials t;
+                t.isEditorPreview = true;
                 t.nightTime = index != 0;
 
                 t.horizon = m_sharedMaterials.materialIDs[MaterialID::Horizon];
@@ -388,6 +392,7 @@ void SkyboxState::loadSkyboxFiles()
 
     auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + ".sbf");
     loadFiles(path, 0);
+
     path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + "_n.sbf");
     loadFiles(path, 1);
 }
@@ -451,7 +456,37 @@ void SkyboxState::addSkyboxModel()
             auto entity = m_scenes[m_sceneIndex]->createEntity();
             entity.addComponent<cro::Transform>();
             entity.setLabel(U8PATH_CAST(path.filename())); //this is important! we need this to export the model to the sbf file!!
+            entity.addComponent<SkyboxModel>().name = entity.getLabel();
             md.createModel(entity);
         }
     }
+}
+
+bool SkyboxState::duplicateSkyboxModel(cro::Entity source)
+{
+    const auto& modelData = source.getComponent<SkyboxModel>();
+    auto path = m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id / modelData.name;
+    if (!cro::FileSystem::fileExists(path))
+    {
+        //fall back to default model path
+        path = "assets/golf/models/skybox/" + modelData.name;
+    }
+
+    if (cro::FileSystem::fileExists(path))
+    {
+        cro::ModelDefinition md(m_resources);
+        if (md.loadFromFile(path))
+        {
+            auto entity = m_scenes[(m_sceneIndex + 1) % 2]->createEntity();
+            entity.addComponent<cro::Transform>();
+            entity.setLabel(modelData.name);
+            entity.addComponent<SkyboxModel>() = modelData;
+            md.createModel(entity);
+
+            return true;
+        }
+    }
+
+    LogW << "Failed to duplicate " << modelData.name << ": file not found" << std::endl;
+    return false;
 }

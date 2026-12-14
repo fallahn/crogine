@@ -1067,6 +1067,7 @@ struct SkyboxMaterials final
     //mode to act on it.
     bool requestLensFlare = false;
     bool nightTime = false;
+    bool isEditorPreview = false; //used by the editor to apply meta data not used in-game
     glm::vec3 sunPos = glm::vec3(0.f);
     cro::Colour sunColour = cro::Colour::White;
     std::int32_t weatherType = WeatherType::Clear;
