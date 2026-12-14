@@ -337,8 +337,8 @@ void SkyboxState::createUI()
             drawMenuBar();
             drawInfoBar(m_projectSettings.messageColour);
             drawPropertiesPanel();
-            drawCameraControls();
             drawMouseControls(m_editorSettings, &m_editorSettings.drawMouseSettings);
+            drawCameraControls(m_editorSettings, m_scenes[m_sceneIndex]->getActiveCamera().getComponent<cro::Camera>(), &m_editorSettings.drawCameraSettings);
             m_helpWindow.draw();
         });
 }

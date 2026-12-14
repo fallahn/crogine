@@ -28,6 +28,7 @@ source distribution.
 -----------------------------------------------------------------------*/
 
 #include "CameraControllerSystem.hpp"
+#include "EditorConsts.hpp"
 #include "SharedProjectData.hpp"
 
 #include <crogine/ecs/components/Transform.hpp>
@@ -369,9 +370,9 @@ void CameraControllerSystem::process(float dt)
                 //clamp within the map
                 auto pos = tx.getPosition();
 
-                pos.x = std::clamp(pos.x, -10.f, 10.f); //TODO we need to constify the skybox size as it keeps coming up...
-                pos.y = std::clamp(pos.y, -10.f, 20.f);
-                pos.z = std::clamp(pos.z, -10.f, 10.f);
+                pos.x = std::clamp(pos.x, -SkyboxExtents, SkyboxExtents);
+                pos.y = std::clamp(pos.y, -SkyboxExtents, SkyboxExtents * 2.f);
+                pos.z = std::clamp(pos.z, -SkyboxExtents, SkyboxExtents);
                 tx.setPosition(pos);
             }
         }

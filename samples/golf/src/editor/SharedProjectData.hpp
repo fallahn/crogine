@@ -67,6 +67,7 @@ struct EditorSettings final
 
     bool drawBackgroundPicker = false;
     bool drawMouseSettings = false;
+    bool drawCameraSettings = false;
 };
 
 struct SharedProjectData final

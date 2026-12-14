@@ -113,5 +113,4 @@ private:
     /*---SkyboxStateWindows.cpp*/
     void drawMenuBar();
     void drawPropertiesPanel();
-    void drawCameraControls();
 };

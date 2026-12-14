@@ -76,6 +76,8 @@ void SkyboxState::drawMenuBar()
             }
             helpMarker("View documentation for this window");
 
+            ImGui::MenuItem("Controls", nullptr, &m_editorSettings.drawCameraSettings);
+
             ImGui::EndMenu();
         }
 
@@ -332,63 +334,4 @@ void SkyboxState::drawPropertiesPanel()
 
 
     ImGui::End();
-}
-
-void SkyboxState::drawCameraControls()
-{
-    const auto WindowSize = glm::vec2(cro::App::getWindow().getSize());
-
-    constexpr auto DisplaySize = glm::vec2(ProjectPanelWidth, 276.f);
-    const auto DisplayPos = glm::vec2(WindowSize.x - DisplaySize.x, InfoBarHeight + ToolBarSize);
-
-    ImGui::SetNextWindowSize(DisplaySize);
-    ImGui::SetNextWindowPos(DisplayPos);
-
-    if (ImGui::Begin("Camera Controls", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize))
-    {
-        ImGui::Text("Hold Right Mouse Button To Activate");
-        ImGui::NewLine();
-
-        //TODO it's unlikely the keyboard layout will change in the middle
-        //of using the editor so we could do this once on construction...
-        const auto q = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_Q, SDL_KMOD_NONE, false));
-        const auto w = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_W, SDL_KMOD_NONE, false));
-        const auto e = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_E, SDL_KMOD_NONE, false));
-        const auto a = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_A, SDL_KMOD_NONE, false));
-        const auto s = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_S, SDL_KMOD_NONE, false));
-        const auto d = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_D, SDL_KMOD_NONE, false));
-
-        ImGui::Text(" %s: Up\n %s: Down\n %s: Left\n %s: Right\n %s: Forwards\n %s: Backwards", q, e, a, d, w, s);
-        ImGui::Text("Shift (Toggle): Increase move speed\nMouse Move: Look around");
-
-        ImGui::NewLine();
-        ImGui::Text("FOV");
-        ImGui::SetNextItemWidth(-1.f);
-        if (ImGui::SliderFloat("##fov", &m_editorSettings.fov, MinPreviewFOV, MaxPreviewFOV))
-        {
-            m_editorSettings.fov = std::clamp(m_editorSettings.fov, MinPreviewFOV, MaxPreviewFOV);
-
-            for (auto* scene : m_scenes)
-            {
-                auto& cam = scene->getActiveCamera().getComponent<cro::Camera>();
-                cam.resizeCallback(cam);
-            }
-        }
-
-        ImGui::NewLine();
-        //TODO this needs to read the real ACTIVE state as we might
-        //not always toggle this on mouse click, eg when we're over a menu
-        if (cro::App::getWindow().getMouseCaptured())
-        {
-            ImGui::PushStyleColor(ImGuiCol_Text, { 0.f ,1.f, 0.f, 1.f });
-            ImGui::Text("Active");
-        }
-        else
-        {
-            ImGui::PushStyleColor(ImGuiCol_Text, { 1.f ,0.f, 0.f, 1.f });
-            ImGui::Text("Not Active");
-        }
-        ImGui::PopStyleColor();
-        ImGui::End();
-    }
 }

@@ -46,3 +46,5 @@ static constexpr std::size_t MaxAudioFileSize = 1000000;
 static constexpr std::uint32_t TerrainX = 30u;
 static constexpr std::uint32_t TerrainY = 30u;
 static constexpr std::size_t MaxTreesets = 4;
+
+static constexpr float SkyboxExtents = 10.f; //this is +/-
