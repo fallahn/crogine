@@ -1149,11 +1149,11 @@ void CourseState::loadSettings()
             {
                 m_editorSettings.mouseSpeed = std::clamp(prop.getValue<float>(), 0.1f, 2.f);
             }
-            else if (name == "mouse_x")
+            else if (name == "invert_x")
             {
                 m_editorSettings.invertX = prop.getValue<bool>() ? -1.f : 1.f;
             }
-            else if (name == "mouse_y")
+            else if (name == "invert_y")
             {
                 m_editorSettings.invertY = prop.getValue<bool>() ? -1.f : 1.f;
             }

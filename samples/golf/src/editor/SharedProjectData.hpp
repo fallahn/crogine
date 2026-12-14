@@ -56,14 +56,17 @@ struct EditorSettings final
 
     std::int32_t treeQuality = 0;
     float fov = 60.f;
-    bool previewNightMode = false;
-    bool audioscapeChanged = true; //updated when selecting a new audioscape so we know if we need to rebuild on play
-    bool audioscapePlaying = false;
-    bool drawBackgroundPicker = false;
 
     float mouseSpeed = 1.f;
     float invertX = 1.f;
     float invertY = 1.f;
+
+    bool previewNightMode = false;
+    bool audioscapeChanged = true; //updated when selecting a new audioscape so we know if we need to rebuild on play
+    bool audioscapePlaying = false;
+
+    bool drawBackgroundPicker = false;
+    bool drawMouseSettings = false;
 };
 
 struct SharedProjectData final

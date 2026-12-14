@@ -30,6 +30,7 @@ source distribution.
 #pragma once
 
 #include "EditorConsts.hpp"
+#include "SharedProjectData.hpp"
 
 #include <crogine/core/Console.hpp>
 #include <crogine/graphics/Colour.hpp>
@@ -143,5 +144,44 @@ static inline void drawBackgroundColour(cro::Colour& dst, bool* visible)
             ImGui::EndPopup();
         }
         ImGui::PopStyleColor();
+    }
+}
+
+static inline void drawMouseControls(EditorSettings& editorSettings, bool* visible)
+{
+    if (*visible)
+    {
+        if (ImGui::OpenPopup("Mouse Controls"))
+        {
+
+        }
+
+        setModalSizeAndPos({ 380.f, 160.f });
+        if (ImGui::BeginPopupModal("Mouse Controls", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize))
+        {
+            ImGui::Text("Mouse Speed");
+            ImGui::SetNextItemWidth(-1.f);
+            ImGui::SliderFloat("##speed", &editorSettings.mouseSpeed, 0.1f, 2.f, "%.2f", ImGuiSliderFlags_ClampOnInput);
+
+            bool invertX = editorSettings.invertX < 0;
+            if (ImGui::Checkbox("Invert X Axis", &invertX))
+            {
+                editorSettings.invertX = invertX ? -1.f : 1.f;
+            }
+
+            bool invertY = editorSettings.invertY < 0;
+            if (ImGui::Checkbox("Invert Y Axis", &invertY))
+            {
+                editorSettings.invertY = invertY ? -1.f : 1.f;
+            }
+
+            ImGui::NewLine();
+            if (ImGui::Button("Close##mouse"))
+            {
+                *visible = false;
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
     }
 }

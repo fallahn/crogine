@@ -59,6 +59,15 @@ void SkyboxState::drawMenuBar()
             ImGui::EndMenu();
         }
 
+        if (ImGui::BeginMenu("Options"))
+        {
+            if (ImGui::MenuItem("Mouse Settings"))
+            {
+                m_editorSettings.drawMouseSettings = true;
+            }
+            ImGui::EndMenu();
+        }
+
         if (ImGui::BeginMenu("Help"))
         {
             if (ImGui::MenuItem("Documentation", "Ctrl+H "))
