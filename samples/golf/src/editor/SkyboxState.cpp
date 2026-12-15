@@ -198,15 +198,17 @@ void SkyboxState::render()
 //private
 void SkyboxState::addSystems()
 {
+    const cro::Box CameraBounds = { glm::vec3(-SkyboxExtents), glm::vec3(SkyboxExtents) };
+
     auto& mb = getContext().appInstance.getMessageBus();
     m_dayScene.addSystem<cro::CallbackSystem>(mb);
-    m_dayScene.addSystem<CameraControllerSystem>(mb, m_editorSettings);
+    m_dayScene.addSystem<CameraControllerSystem>(mb, m_editorSettings, CameraBounds);
     m_dayScene.addSystem<cro::CameraSystem>(mb);
     m_dayScene.addSystem<cro::ModelRenderer>(mb);
     m_dayScene.addSystem<SkyboxModelSystem>(mb);
 
     m_nightScene.addSystem<cro::CallbackSystem>(mb);
-    m_nightScene.addSystem<CameraControllerSystem>(mb, m_editorSettings);
+    m_nightScene.addSystem<CameraControllerSystem>(mb, m_editorSettings, CameraBounds);
     m_nightScene.addSystem<cro::CameraSystem>(mb);
     m_nightScene.addSystem<cro::ModelRenderer>(mb);
     m_nightScene.addSystem<SkyboxModelSystem>(mb);

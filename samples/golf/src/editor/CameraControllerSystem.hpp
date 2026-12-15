@@ -30,6 +30,7 @@ source distribution.
 #pragma once
 
 #include <crogine/ecs/System.hpp>
+#include <crogine/graphics/BoundingBox.hpp>
 
 #include <crogine/detail/glm/gtc/quaternion.hpp>
 #include <crogine/detail/glm/vec3.hpp>
@@ -74,7 +75,7 @@ struct EditorSettings;
 class CameraControllerSystem final : public cro::System
 {
 public:
-    CameraControllerSystem(cro::MessageBus&, const EditorSettings&);
+    CameraControllerSystem(cro::MessageBus&, const EditorSettings&, cro::Box clampBounds);
 
     void handleEvent(const cro::Event&);
 
@@ -82,6 +83,7 @@ public:
 
 private:
     const EditorSettings& m_editorSettings;
+    cro::Box m_clampBounds;
 
     struct Input final
     {

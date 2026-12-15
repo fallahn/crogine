@@ -75,9 +75,10 @@ namespace
     RollingAvg yAvg;
 }
 
-CameraControllerSystem::CameraControllerSystem(cro::MessageBus& mb, const EditorSettings& es)
+CameraControllerSystem::CameraControllerSystem(cro::MessageBus& mb, const EditorSettings& es, cro::Box bounds)
     : cro::System(mb, typeid(CameraControllerSystem)),
     m_editorSettings    (es),
+    m_clampBounds       (bounds),
     m_sprintMultiplier  (1.f),
     m_forwardAmount     (1.f),
     m_sideAmount        (1.f),
@@ -370,9 +371,9 @@ void CameraControllerSystem::process(float dt)
                 //clamp within the map
                 auto pos = tx.getPosition();
 
-                pos.x = std::clamp(pos.x, -SkyboxExtents, SkyboxExtents);
-                pos.y = std::clamp(pos.y, -SkyboxExtents, SkyboxExtents * 2.f);
-                pos.z = std::clamp(pos.z, -SkyboxExtents, SkyboxExtents);
+                pos.x = std::clamp(pos.x, m_clampBounds[0].x, m_clampBounds[1].x);
+                pos.y = std::clamp(pos.y, m_clampBounds[0].y, m_clampBounds[1].y);
+                pos.z = std::clamp(pos.z, m_clampBounds[0].z, m_clampBounds[1].z);
                 tx.setPosition(pos);
             }
         }
