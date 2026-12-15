@@ -38,7 +38,7 @@ source distribution.
 namespace cro
 {
     /*!
-    \brief Class for loading the CroModelBinary format aka *.cmb files
+    \brief Class for loading the cro::ModelBinary format aka *.cmb files
     */
     class CRO_EXPORT_API BinaryMeshBuilder final : public cro::MeshBuilder
     {

@@ -239,10 +239,10 @@ bool MyApp::initialise()
     m_stateStack.registerState<MultidrawState>(States::ScratchPad::Multidraw);
 
 #ifdef CRO_DEBUG_
-    m_stateStack.pushState(States::ScratchPad::Multidraw);
+    //m_stateStack.pushState(States::ScratchPad::Multidraw);
     //m_stateStack.pushState(States::ScratchPad::TrackOverlay);
     //m_stateStack.pushState(States::ScratchPad::BatCat);
-    //m_stateStack.pushState(States::ScratchPad::Surreal);
+    m_stateStack.pushState(States::ScratchPad::Surreal);
     //m_stateStack.pushState(States::ScratchPad::VertexCloud);
     //m_stateStack.pushState(States::ScratchPad::PinballGame);
     //m_stateStack.pushState(States::ScratchPad::SSAO);

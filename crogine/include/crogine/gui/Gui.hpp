@@ -29,6 +29,7 @@ source distribution.
 
 #pragma once
 
+#include "detail/IconsFontAwesome6.h"
 #include "detail/imgui.h"
 #include "detail/imgui_stdlib.h"
 #include "detail/ImGuizmo.h"

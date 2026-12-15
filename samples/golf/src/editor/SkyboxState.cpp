@@ -63,7 +63,8 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     m_resources         (sm.sharedResources),
     m_projectSettings   (ps.projectSettings),
     m_helpWindow        (ps.helpWindow),
-    m_editorSettings    (ps.editorSettings)
+    m_editorSettings    (ps.editorSettings),
+    m_gizmoMode         (ImGuizmo::OPERATION::TRANSLATE)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Skybox Editor (" + ps.projectSettings.name + ")");
     cro::App::getInstance().setClearColour(ps.editorSettings.backgroundColour);
@@ -92,6 +93,7 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
     if (m_scenes[m_sceneIndex]->getActiveCamera().getComponent<CameraController>().active)
     {
         m_scenes[m_sceneIndex]->getSystem<CameraControllerSystem>()->handleEvent(evt);
+        return true;
     }
     else
     {
@@ -114,6 +116,20 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                     m_helpWindow.show(HelpWindow::TabIndex::SkyboxEditor);
                     break;
                 }
+            }
+
+            switch (evt.key.key)
+            {
+            default: break;
+            case SDLK_T:
+                m_gizmoMode = ImGuizmo::OPERATION::TRANSLATE;
+                break;
+            case SDLK_R:
+                m_gizmoMode = ImGuizmo::OPERATION::ROTATE;
+                break;
+            case SDLK_S:
+                m_gizmoMode = ImGuizmo::OPERATION::SCALE;
+                break;
             }
         }
 
@@ -266,7 +282,7 @@ void SkyboxState::createScene()
 
 
     //world centre
-    if (md.loadFromFile("assets/editor/models/debug_orientation.cmt"))
+    /*if (md.loadFromFile("assets/editor/models/debug_orientation.cmt"))
     {
         for (auto i = 0u; i < m_scenes.size(); ++i)
         {
@@ -275,7 +291,7 @@ void SkyboxState::createScene()
             md.createModel(entity);
             m_wireframeModels[i][WireframeID::WorldCentre] = entity;
         }
-    }
+    }*/
 
 
     //water planes
@@ -343,6 +359,7 @@ void SkyboxState::createUI()
             drawMenuBar();
             drawInfoBar(m_projectSettings.messageColour);
             drawPropertiesPanel();
+            drawManipulator();
             drawMouseControls(m_editorSettings, &m_editorSettings.drawMouseSettings);
             drawCameraControls(m_editorSettings, m_scenes[m_sceneIndex]->getActiveCamera().getComponent<cro::Camera>(), &m_editorSettings.drawCameraSettings);
             m_helpWindow.draw();

@@ -22,14 +22,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-#include "../detail/IconsFontAwesome6.h"
-
+#include <crogine/gui/detail/IconsFontAwesome6.h>
 #include <crogine/gui/detail/imgui.h>
 #include <crogine/gui/detail/imfilebrowser.h>
 
-#include <cassert>
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cctype>
 #include <cstring>
 #include <string_view>

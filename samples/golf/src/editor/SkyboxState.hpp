@@ -93,12 +93,15 @@ private:
         cro::Entity water;
         glm::vec3 lensFlarePosition = glm::vec3(0.f);
         glm::vec3 lensFlareOrientation = glm::vec3(0.f); //used by UI
+        glm::vec3 selectedModelOrientation = glm::vec3(0.f);
         std::uint32_t selectedModelIndex = 0;
         bool loadClouds = true;
         bool showWater = true;
         bool enableLensFlare = true;
     };
     std::array<SkyProperty, 2u> m_skyProperties = {};
+
+    ImGuizmo::OPERATION m_gizmoMode;
 
     void addSystems();
     void loadAssets();
@@ -114,4 +117,5 @@ private:
     /*---SkyboxStateWindows.cpp*/
     void drawMenuBar();
     void drawPropertiesPanel();
+    void drawManipulator();
 };

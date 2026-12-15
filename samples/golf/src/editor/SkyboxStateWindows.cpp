@@ -1,4 +1,4 @@
-/*-----------------------------------------------------------------------
+﻿/*-----------------------------------------------------------------------
 
 Matt Marchant 2026
 http://trederia.blogspot.com
@@ -39,6 +39,7 @@ source distribution.
 #include <crogine/ecs/components/Camera.hpp>
 #include <crogine/ecs/systems/ModelRenderer.hpp>
 #include <crogine/gui/Gui.hpp>
+
 
 void SkyboxState::drawMenuBar()
 {
@@ -255,8 +256,9 @@ void SkyboxState::drawPropertiesPanel()
                                     {
                                         m_skyProperties[m_sceneIndex].selectedModelIndex = i;
 
-                                        //TODO only pick the euler rotation here, once
+                                        //only pick the euler rotation here, once
                                         //so that we're always applying it from the UI copy
+                                        m_skyProperties[m_sceneIndex].selectedModelOrientation = glm::eulerAngles(entities[i].getComponent<cro::Transform>().getRotation());
                                     }
                                 }
                             }
@@ -306,31 +308,68 @@ void SkyboxState::drawPropertiesPanel()
 
                         ImGui::NewLine();
                         ImGui::SeparatorText("Selected Item");
+                        ImGui::RadioButton("Translate", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::TRANSLATE);
+                        toolTip("Shortcut: T");
+                        ImGui::SameLine();
+                        ImGui::RadioButton("Rotate", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::ROTATE);
+                        toolTip("Shortcut: R");
+                        ImGui::SameLine();
+                        ImGui::RadioButton("Scale", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::SCALE);
+                        toolTip("Shortcut: S");
 
+                        ImGui::NewLine();
                         //draw the selected model properties
-                        //ImGui::PushStyleColor(ImGuiCol_Text, { 0.8f, 0.8f, 1.f, 1.f }); //hmm the text colour isn't very visible on the slider...
+
 
                         auto& tx = entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<cro::Transform>();
                         auto pos = tx.getPosition();
                         ImGui::Text("Position");
-                        ImGui::SetNextItemWidth(-1.f);
-                        if (ImGui::SliderFloat3("##position", &pos[0], -10.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
+                        ImGui::SetNextItemWidth(ProjectPanelWidth - 40.f);
+                        if (ImGui::InputFloat3("##position", &pos[0]))
                         {
+                            pos = glm::clamp(pos, glm::vec3(-SkyboxExtents), glm::vec3(SkyboxExtents));
                             tx.setPosition(pos);
                         }
+                        ImGui::SameLine();
+                        if (ImGui::Button("R##pos", {14.f, 0.f}))
+                        {
+                            pos = glm::vec3(0.f);
+                            tx.setPosition(pos);
+                        }
+                        toolTip("Reset the transform");
 
-                        //TODO rotation is a special case...
+                        //rotation is a special case...
+                        ImGui::Text("Rotation");
+                        ImGui::SetNextItemWidth(ProjectPanelWidth - 40.f);
+                        if (ImGui::InputFloat3("##rotation", &m_skyProperties[m_sceneIndex].selectedModelOrientation[0]))
+                        {
+                            tx.setRotation(glm::quat(m_skyProperties[m_sceneIndex].selectedModelOrientation));
+                        }
+                        toolTip("NOTE: these are +/- PI radians");
+                        ImGui::SameLine();
+                        if (ImGui::Button("R##rot", { 14.f, 0.f }))
+                        {
+                            m_skyProperties[m_sceneIndex].selectedModelOrientation = glm::vec3(0.f);
+                            tx.setRotation(cro::Transform::QUAT_IDENTITY);
+                        }
+                        toolTip("Reset the rotation");
 
 
                         auto scale = tx.getScale();
                         ImGui::Text("Scale");
-                        ImGui::SetNextItemWidth(-1.f);
-                        if (ImGui::SliderFloat3("##scale", &scale[0], 0.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
+                        ImGui::SetNextItemWidth(ProjectPanelWidth - 40.f);
+                        if (ImGui::InputFloat3("##scale", &scale[0]))
                         {
+                            scale = glm::clamp(scale, glm::vec3(0.f), glm::vec3(10.f));
                             tx.setScale(scale);
                         }
-
-                        //ImGui::PopStyleColor();
+                        ImGui::SameLine();
+                        if (ImGui::Button("R##sca", { 14.f, 0.f }))
+                        {
+                            scale = glm::vec3(1.f);
+                            tx.setScale(scale);
+                        }
+                        toolTip("Reset the scale");
 
 
                         //TODO add a rotation property (eg allow cloud / balloons to rotate around the centre of the skybox by setting rotation > 360
@@ -366,4 +405,50 @@ void SkyboxState::drawPropertiesPanel()
 
 
     ImGui::End();
+}
+
+void SkyboxState::drawManipulator()
+{
+    ImGuiIO& io = ImGui::GetIO();
+    ImGuizmo::SetRect(ProjectPanelWidth, InfoBarHeight + ToolBarSize, io.DisplaySize.x - ProjectPanelWidth, io.DisplaySize.y - (InfoBarHeight + ToolBarSize));
+    
+    const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+
+    if (!entities.empty())
+    {
+        auto selectedEnt = entities[m_skyProperties[m_sceneIndex].selectedModelIndex];
+
+        const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
+        const auto& cam = m_scenes[m_sceneIndex]->getActiveCamera().getComponent<cro::Camera>();
+        auto tx = selectedEnt.getComponent<cro::Transform>().getLocalTransform();
+        if (ImGuizmo::Manipulate(&cam.getActivePass().viewMatrix[0][0], &cam.getProjectionMatrix()[0][0], m_gizmoMode, ImGuizmo::MODE::WORLD, &tx[0][0]))
+        {
+            //selectedEnt.getComponent<cro::Transform>().setLocalTransform(cro::Util::Matrix::getRelativeTransform(selectedEnt.getComponent<cro::Transform>().getParentTransform(), tx));
+            selectedEnt.getComponent<cro::Transform>().setLocalTransform(tx);
+
+            //clamp translation and scale
+            auto& txComponent = selectedEnt.getComponent<cro::Transform>();
+            switch (m_gizmoMode)
+            {
+            default: break;
+                /*case ImGuizmo::OPERATION::SCALE:
+                {
+                    auto scale = txComponent.getScale();
+                    scale = glm::clamp(scale, glm::vec3(0.001f), glm::vec3(10.f));
+                    txComponent.setScale(scale);
+                }
+                break;*/
+            case ImGuizmo::OPERATION::ROTATE:
+                m_skyProperties[m_sceneIndex].selectedModelOrientation = glm::eulerAngles(txComponent.getRotation());
+                break;
+            /*case ImGuizmo::OPERATION::TRANSLATE:
+            {
+                auto pos = txComponent.getPosition();
+                pos = glm::clamp(pos, glm::vec3(-SkyboxExtents), glm::vec3(SkyboxExtents));
+                txComponent.setPosition(pos);
+            }
+            break;*/
+            }
+        }
+    }
 }

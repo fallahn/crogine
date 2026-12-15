@@ -612,39 +612,40 @@ void BushState::drawCollisionManipulator()
         const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
         const auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
         auto tx = selectedEnt.getComponent<cro::Transform>().getWorldTransform();
-        ImGuizmo::Manipulate(&cam.getActivePass().viewMatrix[0][0], &cam.getProjectionMatrix()[0][0], mode, ImGuizmo::MODE::LOCAL, &tx[0][0]);
-        selectedEnt.getComponent<cro::Transform>().setLocalTransform(cro::Util::Matrix::getRelativeTransform(selectedEnt.getComponent<cro::Transform>().getParentTransform(), tx));
+        if (ImGuizmo::Manipulate(&cam.getActivePass().viewMatrix[0][0], &cam.getProjectionMatrix()[0][0], mode, ImGuizmo::MODE::LOCAL, &tx[0][0]))
+        {
+            selectedEnt.getComponent<cro::Transform>().setLocalTransform(cro::Util::Matrix::getRelativeTransform(selectedEnt.getComponent<cro::Transform>().getParentTransform(), tx));
 
-        //clamp translation and scale
-        auto& txComponent = selectedEnt.getComponent<cro::Transform>();
-        switch (m_gizmoMode)
-        {
-        default: break;
-        case ImGuizmo::OPERATION::SCALE:
-        {
-            auto scale = txComponent.getScale();
-            if (m_collisionObjects[m_selectedCollisionObject].type == CollisionObject::Sphere)
+            //clamp translation and scale
+            auto& txComponent = selectedEnt.getComponent<cro::Transform>();
+            switch (m_gizmoMode)
             {
-                scale.x = scale.z = std::clamp(scale.y, MinRadius, MaxRadius);
-            }
-            else
+            default: break;
+            case ImGuizmo::OPERATION::SCALE:
             {
-                scale.x = std::clamp(scale.x, MinRadius, MaxRadius);
-                scale.z = scale.x;
-                scale.y = std::clamp(scale.y, MinRadius, MaxHeight);
+                //This makes weird scalings happen...
+                /*auto scale = txComponent.getScale();
+                if (m_collisionObjects[m_selectedCollisionObject].type == CollisionObject::Sphere)
+                {
+                    scale.x = scale.z = std::clamp(scale.y, MinRadius, MaxRadius);
+                }
+                else
+                {
+                    scale.x = std::clamp(scale.x, MinRadius, MaxRadius);
+                    scale.z = scale.x;
+                    scale.y = std::clamp(scale.y, MinRadius, MaxHeight);
+                }
+                txComponent.setScale(scale);*/
             }
-            txComponent.setScale(scale);
-        }
             break;
-        case ImGuizmo::OPERATION::TRANSLATE:
-        {
-            auto pos = txComponent.getPosition();
-            pos.x = std::clamp(pos.x, -MaxPos, MaxPos);
-            pos.y = std::clamp(pos.y, -MaxPos, MaxPos);
-            pos.z = std::clamp(pos.z, -MaxPos, MaxPos);
-            txComponent.setPosition(pos);
-        }
+            case ImGuizmo::OPERATION::TRANSLATE:
+            {
+                auto pos = txComponent.getPosition();
+                pos = glm::clamp(pos, glm::vec3(-MaxPos), glm::vec3(MaxPos));
+                txComponent.setPosition(pos);
+            }
             break;
+            }
         }
     }
 }

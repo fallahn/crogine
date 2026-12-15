@@ -75,7 +75,6 @@ static void winFPE(int)
 #include "../detail/GLCheck.hpp"
 #include "../detail/SDLImageRead.hpp"
 #include "../detail/fa-regular-400.hpp" //icon font for ImGui
-#include "../detail/IconsFontAwesome6.h"
 #include "../detail/physfs/physfs.h"
 #include "../imgui/imgui_impl_opengl3.h"
 #include "../imgui/imgui_impl_sdl.h"
