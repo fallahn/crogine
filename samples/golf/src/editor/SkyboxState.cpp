@@ -125,20 +125,19 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                 m_gizmoMode = ImGuizmo::OPERATION::TRANSLATE;
                 break;
             case SDLK_R:
-                m_gizmoMode = ImGuizmo::OPERATION::ROTATE;
+                m_gizmoMode = ImGuizmo::OPERATION::ROTATE_Y;
                 break;
             case SDLK_S:
                 m_gizmoMode = ImGuizmo::OPERATION::SCALE;
                 break;
             }
         }
-
     }
 
 
     if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
     {
-        return true;
+        return false;
     }
 
     switch (evt.type)
@@ -160,7 +159,7 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
     }
 
     m_scenes[m_sceneIndex]->forwardEvent(evt);
-    return true;
+    return false;
 }
 
 void SkyboxState::handleMessage(const cro::Message& msg)
@@ -488,8 +487,11 @@ void SkyboxState::saveSkyboxFiles()
             {
                 if (!e.getLabel().empty())
                 {
+                    const auto& properties = e.getComponent<SkyboxModel>();
+
                     const glm::vec3 pos = e.getComponent<cro::Transform>().getPosition();
-                    const float rotation = glm::eulerAngles(e.getComponent<cro::Transform>().getRotation()).y * cro::Util::Const::radToDeg;
+                    const float rotation = properties.rotation > 0.01f ? (properties.rotation + 360.f) : //auto-rotate
+                        (glm::eulerAngles(e.getComponent<cro::Transform>().getRotation()).y * cro::Util::Const::radToDeg);
                     const glm::vec3 scale = e.getComponent<cro::Transform>().getScale();
 
                     auto* prop = cfg.addObject("prop");
@@ -498,7 +500,8 @@ void SkyboxState::saveSkyboxFiles()
                     prop->addProperty("rotation").setValue(rotation);
                     prop->addProperty("scale").setValue(scale);
 
-                    //TODO add "skylight" property which dictates whether or not the model should darken at night.
+                    //add "skylight" property which dictates whether or not the model should darken at night.
+                    prop->addProperty("skylight").setValue(properties.skylight);
                 }
             }
 
@@ -525,6 +528,10 @@ void SkyboxState::addSkyboxModel()
             entity.setLabel(U8PATH_CAST(path.filename())); //this is important! we need this to export the model to the sbf file!!
             entity.addComponent<SkyboxModel>().name = entity.getLabel();
             md.createModel(entity);
+
+            auto mat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::HorizonSun]);
+            applyMaterialData(md, mat);
+            entity.getComponent<cro::Model>().setMaterial(0, mat);
         }
     }
 }
@@ -549,6 +556,13 @@ bool SkyboxState::duplicateSkyboxModel(cro::Entity source)
             entity.setLabel(modelData.name);
             entity.addComponent<SkyboxModel>() = modelData;
             md.createModel(entity);
+
+            const auto meshCount = source.getComponent<cro::Model>().getMeshData().submeshCount;
+            for (auto i = 0u; i < meshCount; ++i)
+            {
+                const auto& matData = source.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Pass::Final, i);
+                entity.getComponent<cro::Model>().setMaterial(i, matData);
+            }
 
             return true;
         }

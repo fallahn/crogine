@@ -35,8 +35,10 @@ source distribution.
 
 struct SkyboxModel final
 {
+    std::vector<std::uint32_t> materialIndices; //tracks submesh indices which have Horizon type materals, ie not custom
     std::string name;
     float rotation = 0.f; //ie should this model rotate around the centre of the skybox
+    bool skylight = false; //gets darker with lack of sunlight else 'self-illuminates'
 };
 
 //doesn't really do anything but provides a good way to filter prop models

@@ -29,6 +29,7 @@ source distribution.
 
 #include "CameraControllerSystem.hpp"
 #include "EditorUtils.hpp"
+#include "SharedMaterialData.hpp"
 #include "SharedProjectData.hpp"
 #include "SkyboxModelSystem.hpp"
 #include "SkyboxState.hpp"
@@ -207,6 +208,7 @@ void SkyboxState::drawPropertiesPanel()
                     }
                     if (m_skyProperties[m_sceneIndex].enableLensFlare)
                     {
+                        ImGui::NewLine();
                         ImGui::SeparatorText("Lens Flare Source");
 
                         //sun position for lens flare source based on X/Y rotation
@@ -311,7 +313,7 @@ void SkyboxState::drawPropertiesPanel()
                         ImGui::RadioButton("Translate", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::TRANSLATE);
                         toolTip("Shortcut: T");
                         ImGui::SameLine();
-                        ImGui::RadioButton("Rotate", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::ROTATE);
+                        ImGui::RadioButton("Rotate", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::ROTATE_Y);
                         toolTip("Shortcut: R");
                         ImGui::SameLine();
                         ImGui::RadioButton("Scale", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::SCALE);
@@ -320,8 +322,8 @@ void SkyboxState::drawPropertiesPanel()
                         ImGui::NewLine();
                         //draw the selected model properties
 
-
-                        auto& tx = entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<cro::Transform>();
+                        auto selectedEnt = entities[m_skyProperties[m_sceneIndex].selectedModelIndex];
+                        auto& tx = selectedEnt.getComponent<cro::Transform>();
                         auto pos = tx.getPosition();
                         ImGui::Text("Position");
                         ImGui::SetNextItemWidth(ProjectPanelWidth - 40.f);
@@ -341,11 +343,11 @@ void SkyboxState::drawPropertiesPanel()
                         //rotation is a special case...
                         ImGui::Text("Rotation");
                         ImGui::SetNextItemWidth(ProjectPanelWidth - 40.f);
-                        if (ImGui::InputFloat3("##rotation", &m_skyProperties[m_sceneIndex].selectedModelOrientation[0]))
+                        if (ImGui::InputFloat("##rotation", &m_skyProperties[m_sceneIndex].selectedModelOrientation[1]))
                         {
                             tx.setRotation(glm::quat(m_skyProperties[m_sceneIndex].selectedModelOrientation));
                         }
-                        toolTip("NOTE: these are +/- PI radians");
+                        toolTip("NOTE: this is +/- PI radians");
                         ImGui::SameLine();
                         if (ImGui::Button("R##rot", { 14.f, 0.f }))
                         {
@@ -372,8 +374,32 @@ void SkyboxState::drawPropertiesPanel()
                         toolTip("Reset the scale");
 
 
-                        //TODO add a rotation property (eg allow cloud / balloons to rotate around the centre of the skybox by setting rotation > 360
-                        //TODO toggle if this model should get darker at night or 'self illuminate' - NOTE skinned models are always darker
+                        ImGui::NewLine();
+                        ImGui::Text("Rotation Speed");
+                        helpMarker("This model automatically rotates around its centre point. EG for clouds or balloons. This ignores any rotation property set above");
+                        ImGui::SetNextItemWidth(-1.f);
+                        if (ImGui::SliderFloat("##rot_speed", &selectedEnt.getComponent<SkyboxModel>().rotation, 0.f, 360.f, "%.1f", ImGuiSliderFlags_ClampOnInput))
+                        {
+                            //TODO add a rotation property (eg allow cloud / balloons to rotate around the centre of the skybox by setting rotation > 360
+                            //NOTE rotation speed is (val-360)/4
+                        }
+                        
+                        //toggle if this model should get darker at night or 'self illuminate' - NOTE skinned models are always darker
+                        ImGui::NewLine();
+                        if (ImGui::Checkbox("Illuminate From Sky", &selectedEnt.getComponent<SkyboxModel>().skylight))
+                        {
+                            //switch material - don't forget we need to update the textures
+                            for (auto idx : selectedEnt.getComponent<SkyboxModel>().materialIndices)
+                            {
+                                const auto matID = selectedEnt.getComponent<SkyboxModel>().skylight ? MaterialID::HorizonSun : MaterialID::Horizon;
+                                auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[matID]);
+
+                                auto oldMat = selectedEnt.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Pass::Final, idx);
+                                material.properties = oldMat.properties; //hmm is this safe?
+                                selectedEnt.getComponent<cro::Model>().setMaterial(idx, material);
+                            }
+                        }
+                        helpMarker("Uses the sky light for illumination, eg gets darker at night. Uncheck this for illuminated models such as buildings or street lights. Ignored by models with skeletal animation");
 
                         ImGui::NewLine();
                         ImGui::Separator();

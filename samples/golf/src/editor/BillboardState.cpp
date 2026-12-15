@@ -147,7 +147,7 @@ bool BillboardState::handleEvent(const cro::Event& evt)
 
     if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
     {
-        return true;
+        return false;
     }
 
     switch (evt.type)

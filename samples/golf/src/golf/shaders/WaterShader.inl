@@ -1,6 +1,6 @@
 /*-----------------------------------------------------------------------
 
-Matt Marchant 2021 - 2025
+Matt Marchant 2021 - 2026
 http://trederia.blogspot.com
 
 Super Video Golf - zlib licence.
@@ -273,9 +273,6 @@ uniform sampler2DArray u_depthMap;
 
     uniform sampler2D u_diffuseMap;
     uniform vec4 u_lightColour = vec4(1.0);
-    //including FOG_BUFFER doesn't work
-    //uniform float u_density = 0.0;
-//#include FOG_BUFFER
 
     VARYING_IN vec4 v_colour;
     VARYING_IN vec2 v_texCoord;
@@ -292,8 +289,8 @@ uniform sampler2DArray u_depthMap;
 #endif
         FRAG_OUT = vec4(mix(WaterColour, colour.rgb, v_colour.g), 1.0);
 #if defined(USE_MRT)
-    NORM_OUT = vec4(0.5,0.5,0.0,1.0);
-    POS_OUT.r = 10000.0; //makes the skybox items a long way away for lighting calc purposes
+        NORM_OUT = vec4(0.5,0.5,0.0,1.0);
+        POS_OUT.r = 10000.0; //makes the skybox items a long way away for lighting calc purposes
 #endif
         if(colour.a < 0.1) discard;
     })";

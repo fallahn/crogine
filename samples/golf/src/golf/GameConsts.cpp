@@ -652,7 +652,8 @@ cro::Entity loadSkybox(const std::filesystem::path& path, cro::Scene& skyScene, 
             if (materials.isEditorPreview)
             {
                 entity.addComponent<SkyboxModel>().name = entity.getLabel();
-                entity.getComponent<SkyboxModel>().rotation = model.rotation; //hm this might be as useful being a bool?
+                entity.getComponent<SkyboxModel>().rotation = std::max(0.f, model.rotation - 360.f);
+                entity.getComponent<SkyboxModel>().skylight = model.useSunlight;
             }
             md.createModel(entity);
 
@@ -705,6 +706,16 @@ cro::Entity loadSkybox(const std::filesystem::path& path, cro::Scene& skyScene, 
                         {
                             applyMaterialData(md, material, i);
                             entity.getComponent<cro::Model>().setMaterial(i, material);
+                        }
+                    }
+
+                    //track the indices if this is for the editor
+                    if (materials.isEditorPreview)
+                    {
+                        if (matID == materials.horizon
+                            || matID == materials.horizonSun)
+                        {
+                            entity.getComponent<SkyboxModel>().materialIndices.push_back(i);
                         }
                     }
                 }
