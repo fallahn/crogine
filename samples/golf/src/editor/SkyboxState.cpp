@@ -532,6 +532,9 @@ void SkyboxState::addSkyboxModel()
             auto mat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::HorizonSun]);
             applyMaterialData(md, mat);
             entity.getComponent<cro::Model>().setMaterial(0, mat);
+
+            //TODO when implementing fully we need to parse special materials / shaders
+            //TODO also add a rotation callback for wind rotation preview
         }
     }
 }

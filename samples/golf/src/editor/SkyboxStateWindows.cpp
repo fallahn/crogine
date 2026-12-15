@@ -376,12 +376,11 @@ void SkyboxState::drawPropertiesPanel()
 
                         ImGui::NewLine();
                         ImGui::Text("Rotation Speed");
-                        helpMarker("This model automatically rotates around its centre point. EG for clouds or balloons. This ignores any rotation property set above");
+                        helpMarker("This model automatically rotates around its centre point, depending on the current wind speed in game - for clouds or balloons. This ignores any rotation property set above");
                         ImGui::SetNextItemWidth(-1.f);
-                        if (ImGui::SliderFloat("##rot_speed", &selectedEnt.getComponent<SkyboxModel>().rotation, 0.f, 360.f, "%.1f", ImGuiSliderFlags_ClampOnInput))
+                        if (ImGui::SliderFloat("##rot_speed", &selectedEnt.getComponent<SkyboxModel>().rotation, 0.f, 8.f, "%.1f", ImGuiSliderFlags_ClampOnInput))
                         {
-                            //TODO add a rotation property (eg allow cloud / balloons to rotate around the centre of the skybox by setting rotation > 360
-                            //NOTE rotation speed is (val-360)/4
+                            //this is automatically updated by the callback installed when loading the model
                         }
                         
                         //toggle if this model should get darker at night or 'self illuminate' - NOTE skinned models are always darker
