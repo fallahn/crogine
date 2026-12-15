@@ -569,6 +569,10 @@ void CourseState::loadAssets()
 
 void CourseState::createScene()
 {
+    //sets the defaul transform - gets overwritten when the skybox quits
+    //so that the view is restored if re-entering the skybox editor
+    m_editorSettings.skyboxCameraTransform = glm::inverse(glm::lookAt(glm::vec3(0.f, 1.f, 2.f), glm::vec3(0.f), cro::Transform::Y_AXIS));
+
     cro::ModelDefinition md(m_resources);
     if (md.loadFromFile("assets/golf/models/island.cmt"))
     {

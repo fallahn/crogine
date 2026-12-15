@@ -723,7 +723,7 @@ cro::Entity loadSkybox(const std::filesystem::path& path, cro::Scene& skyScene, 
 
             //add auto rotation if this model is set to > 360
             if (model.rotation > 360
-                && !materials.isEditorPreview)
+                && !materials.isEditorPreview) //the editor itself provides this preview
             {
                 const float speed = (std::fmod(model.rotation, 360.f) * cro::Util::Const::degToRad) / 4.f;
 
@@ -733,20 +733,6 @@ cro::Entity loadSkybox(const std::filesystem::path& path, cro::Scene& skyScene, 
                     [speed](cro::Entity e, float dt)
                     {
                         const auto currSpeed = speed * e.getComponent<cro::Callback>().getUserData<float>();
-                        e.getComponent<cro::Transform>().rotate(cro::Transform::Y_AXIS, currSpeed * dt);
-                    };
-            }
-
-            //TODO move this
-            else if (materials.isEditorPreview)
-            {
-                //hmm this has a little too much duplication of above - could be refactored.
-                //in fact as the SkyboxModelSystem does nothing it could be moved there...
-                entity.addComponent<cro::Callback>().active = true;
-                entity.getComponent<cro::Callback>().function =
-                    [](cro::Entity e, float dt)
-                    {
-                        const auto currSpeed = (e.getComponent<SkyboxModel>().rotation * cro::Util::Const::degToRad) / 4.f;
                         e.getComponent<cro::Transform>().rotate(cro::Transform::Y_AXIS, currSpeed * dt);
                     };
             }

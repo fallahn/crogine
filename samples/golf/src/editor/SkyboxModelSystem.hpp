@@ -41,16 +41,14 @@ struct SkyboxModel final
     bool skylight = false; //gets darker with lack of sunlight else 'self-illuminates'
 };
 
-//doesn't really do anything but provides a good way to filter prop models
-//from other entities in the scene
+//provides a way of filtering out scene-specifc entities as well
+//as creating preview animations such as sky rotation
 class SkyboxModelSystem final : public cro::System
 {
 public:
-    SkyboxModelSystem(cro::MessageBus& mb)
-        : cro::System(mb, typeid(SkyboxModelSystem))
-    {
-        requireComponent<SkyboxModel>();
-    }
+    SkyboxModelSystem(cro::MessageBus&);
+
+    void process(float) override;
 
 private:
 

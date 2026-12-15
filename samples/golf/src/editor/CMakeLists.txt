@@ -14,5 +14,6 @@ set(EDITOR_SRC
   ${PROJECT_DIR}/editor/GrassProcessing.cpp
   ${PROJECT_DIR}/editor/HelpWindow.cpp
   ${PROJECT_DIR}/editor/HoleState.cpp
+  ${PROJECT_DIR}/editor/SkyboxModelSystem.cpp
   ${PROJECT_DIR}/editor/SkyboxState.cpp
   ${PROJECT_DIR}/editor/SkyboxStateWindows.cpp)
