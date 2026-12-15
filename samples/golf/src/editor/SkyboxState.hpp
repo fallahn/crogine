@@ -92,6 +92,7 @@ private:
         cro::Entity clouds;
         cro::Entity water;
         glm::vec3 lensFlarePosition = glm::vec3(0.f);
+        glm::vec3 lensFlareOrientation = glm::vec3(0.f); //used by UI
         std::uint32_t selectedModelIndex = 0;
         bool loadClouds = true;
         bool showWater = true;

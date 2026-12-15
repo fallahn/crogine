@@ -206,8 +206,31 @@ void SkyboxState::drawPropertiesPanel()
                     }
                     if (m_skyProperties[m_sceneIndex].enableLensFlare)
                     {
-                        //TODO sun position for lens flare source based on X/Y rotation
-                        //helpMarker("Set the position to that of  the primary light source (eg the sun or moon)");
+                        ImGui::SeparatorText("Lens Flare Source");
+
+                        //sun position for lens flare source based on X/Y rotation
+                        const auto updatePos = [this]()
+                            {
+                                const auto orientation = glm::quat(m_skyProperties[m_sceneIndex].lensFlareOrientation);
+                                const auto pos = glm::vec3(orientation * glm::vec4(-cro::Transform::Z_AXIS, 0.f)) * SkyboxExtents;
+                                m_wireframeModels[m_sceneIndex][WireframeID::LensFlare].getComponent<cro::Transform>().setPosition(pos);
+                                m_skyProperties[m_sceneIndex].lensFlarePosition = pos;
+                            };
+
+                        ImGui::Text("Elevation");
+                        helpMarker("Set the position to that of the primary light source (eg the sun or moon). This is used as the source of the lens flare");
+                        ImGui::SetNextItemWidth(-1.f);
+                        if (ImGui::SliderFloat("##elev", &m_skyProperties[m_sceneIndex].lensFlareOrientation.x, 0.f, cro::Util::Const::PI, "%.2f", ImGuiSliderFlags_ClampOnInput))
+                        {
+                            updatePos();
+                        }
+                        ImGui::Text("Rotation");
+                        ImGui::SetNextItemWidth(-1.f);
+                        if (ImGui::SliderFloat("##rot", &m_skyProperties[m_sceneIndex].lensFlareOrientation.y, -cro::Util::Const::PI, cro::Util::Const::PI, "%.2f", ImGuiSliderFlags_ClampOnInput))
+                        {
+                            updatePos();
+                        }
+                        ImGui::NewLine();
                     }
                 }
 

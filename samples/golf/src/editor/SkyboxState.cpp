@@ -51,6 +51,7 @@ source distribution.
 #include <crogine/graphics/CircleMeshBuilder.hpp>
 
 #include <crogine/util/Constants.hpp>
+#include <crogine/util/Maths.hpp>
 
 SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, SharedMaterialData& sm, SharedProjectData& ps)
     : cro::State        (stack, context),
@@ -78,30 +79,8 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
 //public
 bool SkyboxState::handleEvent(const cro::Event& evt)
 {
-    //handle hotkey/shortcuts here
-    if (evt.type == SDL_EVENT_KEY_DOWN)
-    {
-        if (evt.key.mod & SDL_KMOD_CTRL)
-        {
-            switch (evt.key.key)
-            {
-            default: break;
-            case SDLK_S:
-                saveSkyboxFiles();
-                break;
-            case SDLK_W:
-                confirmAndSave();
-                requestStackPop();
-                break;
-            case SDLK_H:
-                m_helpWindow.show(HelpWindow::TabIndex::SkyboxEditor);
-                break;
-            }
-        }
-    }
-
-    //and make sure to do this if we drifted the cursor over UI
-    else if (evt.type == SDL_EVENT_MOUSE_BUTTON_UP)
+    //make sure to do this if we drifted the cursor over UI
+    if (evt.type == SDL_EVENT_MOUSE_BUTTON_UP)
     {
         if (evt.button.button == SDL_BUTTON_RIGHT)
         {
@@ -114,7 +93,31 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
     {
         m_scenes[m_sceneIndex]->getSystem<CameraControllerSystem>()->handleEvent(evt);
     }
+    else
+    {
+        //handle hotkey/shortcuts here (but only if camera not active)
+        if (evt.type == SDL_EVENT_KEY_DOWN)
+        {
+            if (evt.key.mod & SDL_KMOD_CTRL)
+            {
+                switch (evt.key.key)
+                {
+                default: break;
+                case SDLK_S:
+                    saveSkyboxFiles();
+                    break;
+                case SDLK_W:
+                    confirmAndSave();
+                    requestStackPop();
+                    break;
+                case SDLK_H:
+                    m_helpWindow.show(HelpWindow::TabIndex::SkyboxEditor);
+                    break;
+                }
+            }
+        }
 
+    }
 
 
     if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
@@ -371,14 +374,9 @@ void SkyboxState::loadSkyboxFiles()
                 auto cloudEnt = loadSkybox(path, *m_scenes[index], m_resources, t);
 
                 m_skyColours[index] = m_scenes[index]->getSkyboxColours();
-                m_skyProperties[index].lensFlarePosition = t.sunPos;
                 m_skyProperties[index].showWater = t.showWater;
                 m_skyProperties[index].loadClouds = cloudEnt.isValid();
-                m_skyProperties[index].enableLensFlare = t.requestLensFlare;
 
-                m_wireframeModels[index][WireframeID::LensFlare].getComponent<cro::Model>().setHidden(!t.requestLensFlare);
-                m_wireframeModels[index][WireframeID::LensFlare].getComponent<cro::Transform>().setPosition(t.sunPos);
-                //TODO we need to initialise the positioning of the editor node for lens flare here...
 
                 m_skyProperties[index].water.getComponent<cro::Model>().setHidden(!t.showWater);
 
@@ -419,6 +417,24 @@ void SkyboxState::loadSkyboxFiles()
                     material.setProperty("u_skyColourBottom", m_skyColours[index].middle);
                     m_skyProperties[index].clouds.getComponent<cro::Model>().setMaterial(0, material);
                 }
+
+                if (glm::length2(t.sunPos) == 0)
+                {
+                    //this is invalid
+                    m_skyProperties[index].enableLensFlare = false;
+                    m_skyProperties[index].lensFlarePosition = -cro::Transform::Z_AXIS * SkyboxExtents;
+                }
+                else
+                {
+                    m_skyProperties[index].enableLensFlare = true;
+                    m_skyProperties[index].lensFlarePosition = glm::normalize(t.sunPos);
+
+                    const auto orientation = cro::Util::Maths::axisRotation(-cro::Transform::Z_AXIS, m_skyProperties[index].lensFlarePosition);
+                    m_skyProperties[index].lensFlareOrientation = glm::eulerAngles(orientation);
+                    m_skyProperties[index].lensFlarePosition *= SkyboxExtents;
+                }
+                m_wireframeModels[index][WireframeID::LensFlare].getComponent<cro::Model>().setHidden(!m_skyProperties[index].enableLensFlare);
+                m_wireframeModels[index][WireframeID::LensFlare].getComponent<cro::Transform>().setPosition(m_skyProperties[index].lensFlarePosition);
             }
         };
 

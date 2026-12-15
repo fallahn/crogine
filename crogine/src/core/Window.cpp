@@ -620,15 +620,13 @@ void Window::setLoadingProgress(float progress)
 
 void Window::setMouseCaptured(bool captured)
 {
-    SDL_SetWindowRelativeMouseMode(m_window, captured);
-    /*if (captured)
+    if (!captured)
     {
-        SDL_WarpMouseInWindow(m_window, 1, 1);
-    }*/
-    //auto centre = getSize() / 2u;
-    //SDL_WarpMouseInWindow(m_window, centre.x, centre.y);
+        const auto centre = glm::vec2(getSize()) / 2.f;
+        SDL_WarpMouseInWindow(m_window, centre.x, centre.y);
+    }
 
-    //SDL_CaptureMouse(captured ? true : false);
+    SDL_SetWindowRelativeMouseMode(m_window, captured);
 }
 
 bool Window::getMouseCaptured() const
