@@ -408,6 +408,14 @@ void CourseState::addSystems()
 
 void CourseState::loadAssets()
 {
+    //hmmmm this should be in a resource manager as we're sharing it
+//throughout all the other states - but *should* be OK as long as this state persists
+    if (m_reflectionMap.loadFromFile("assets/golf/images/skybox/billiards/trophy.ccm"))
+    {
+        m_reflectionMap.generateMipMaps();
+    }
+
+
     //NOTE that these are shared between all states!
        
     for (const auto& [name, str] : IncludeMappings)
@@ -463,17 +471,17 @@ void CourseState::loadAssets()
 
 
     //materials
-    m_resources.shaders.loadFromString(ShaderID::Horizon, HorizonVert, HorizonFrag);
+    m_resources.shaders.loadFromString(ShaderID::Horizon, HorizonVert, HorizonFrag, "#define USE_MRT\n");
     auto* shader = &m_resources.shaders.get(ShaderID::Horizon);
     m_sharedMaterials.materialIDs[MaterialID::Horizon] = m_resources.materials.add(*shader);
 
     //this version is affected by the sunlight colour of the scene
-    m_resources.shaders.loadFromString(ShaderID::HorizonSun, HorizonVert, HorizonFrag, "#define SUNLIGHT\n"/*+mrt*/);
+    m_resources.shaders.loadFromString(ShaderID::HorizonSun, HorizonVert, HorizonFrag, "#define SUNLIGHT\n#define USE_MRT\n");
     shader = &m_resources.shaders.get(ShaderID::HorizonSun);
     m_sharedMaterials.materialIDs[MaterialID::HorizonSun] = m_resources.materials.add(*shader);
 
 
-    m_resources.shaders.loadFromString(ShaderID::Water, WaterVertex, WaterFragment, "#define NO_DEPTH\n");
+    m_resources.shaders.loadFromString(ShaderID::Water, WaterVertex, WaterFragment, "#define NO_DEPTH\n#define USE_MRT\n#define VIEW_POS\n");
     shader = &m_resources.shaders.get(ShaderID::Water);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.windBuffer.addShader(*shader);
@@ -490,7 +498,7 @@ void CourseState::loadAssets()
     m_sharedMaterials.materialIDs[MaterialID::CloudRing] = m_resources.materials.add(*shader);
 
 
-    m_resources.shaders.loadFromString(ShaderID::Cel, CelVertexShader, CelFragmentShader, "#define VERTEX_COLOURED\n#define DITHERED\n");
+    m_resources.shaders.loadFromString(ShaderID::Cel, CelVertexShader, CelFragmentShader, "#define VERTEX_COLOURED\n#define DITHERED\n#define USE_MRT\n#define VIEW_POS\n");
     shader = &m_resources.shaders.get(ShaderID::Cel);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
@@ -500,7 +508,7 @@ void CourseState::loadAssets()
     noiseTex.setRepeated(true);
     noiseTex.setSmooth(true);
 
-    m_resources.shaders.loadFromString(ShaderID::CelTextured, CelVertexShader, CelFragmentShader, "#define WIND_WARP\n#define TEXTURED\n#define SUBRECT\n#define DITHERED\n");
+    m_resources.shaders.loadFromString(ShaderID::CelTextured, CelVertexShader, CelFragmentShader, "#define WIND_WARP\n#define TEXTURED\n#define SUBRECT\n#define DITHERED\n#define USE_MRT\n#define VIEW_POS\n");
     shader = &m_resources.shaders.get(ShaderID::CelTextured);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
@@ -508,20 +516,36 @@ void CourseState::loadAssets()
     m_sharedMaterials.materialIDs[MaterialID::CelTextured] = m_resources.materials.add(*shader);
     m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CelTextured]).setProperty("u_noiseTexture", noiseTex);
 
-    m_resources.shaders.loadFromString(ShaderID::CelTexturedSkinned, CelVertexShader, CelFragmentShader, "#define TEXTURED\n#define DITHERED\n#define SKINNED\n#define SUBRECT\n");
+    m_resources.shaders.loadFromString(ShaderID::CelTexturedMasked, CelVertexShader, CelFragmentShader, "#define WIND_WARP\n#define TEXTURED\n#define SUBRECT\n#define DITHERED\n#define MASK_MAP\n#define USE_MRT\n#define VIEW_POS\n");
+    shader = &m_resources.shaders.get(ShaderID::CelTexturedMasked);
+    m_sharedMaterials.scaleBuffer.addShader(*shader);
+    m_sharedMaterials.resolutionBuffer.addShader(*shader);
+    m_sharedMaterials.windBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::CelTexturedMasked] = m_resources.materials.add(*shader);
+    m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CelTexturedMasked]).setProperty("u_noiseTexture", noiseTex);
+    m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CelTexturedMasked]).setProperty("u_reflectMap", cro::CubemapID(m_reflectionMap));
+
+    m_resources.shaders.loadFromString(ShaderID::CelTexturedSkinned, CelVertexShader, CelFragmentShader, "#define TEXTURED\n#define DITHERED\n#define SKINNED\n#define SUBRECT\n#define USE_MRT\n#define VIEW_POS\n");
     shader = &m_resources.shaders.get(ShaderID::CelTexturedSkinned);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
     m_sharedMaterials.materialIDs[MaterialID::CelTexturedSkinned] = m_resources.materials.add(*shader);
 
-    m_resources.shaders.loadFromString(ShaderID::Course, CelVertexShader, CelFragmentShader, "#define TEXTURED\n#define RX_SHADOWS\n");
+    m_resources.shaders.loadFromString(ShaderID::CelTexturedSkinnedMasked, CelVertexShader, CelFragmentShader, "#define MASK_MAP\n#define TEXTURED\n#define DITHERED\n#define SKINNED\n#define SUBRECT\n#define USE_MRT\n#define VIEW_POS\n");
+    shader = &m_resources.shaders.get(ShaderID::CelTexturedSkinnedMasked);
+    m_sharedMaterials.scaleBuffer.addShader(*shader);
+    m_sharedMaterials.resolutionBuffer.addShader(*shader);
+    m_sharedMaterials.materialIDs[MaterialID::CelTexturedSkinnedMasked] = m_resources.materials.add(*shader);
+    m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CelTexturedSkinnedMasked]).setProperty("u_reflectMap", cro::CubemapID(m_reflectionMap));
+
+    m_resources.shaders.loadFromString(ShaderID::Course, CelVertexShader, CelFragmentShader, "#define TERRAIN\n#define COMP_SHADE\n#define COLOUR_LEVELS 5.0\n#define TERRAIN_CLIP\n#define TEXTURED\n#define RX_SHADOWS\n#define USE_MRT\n#define VIEW_POS\n");
     shader = &m_resources.shaders.get(ShaderID::Course);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
     m_sharedMaterials.windBuffer.addShader(*shader);
     m_sharedMaterials.materialIDs[MaterialID::Course] = m_resources.materials.add(*shader);
 
-    m_resources.shaders.loadFromString(ShaderID::Billboard, BillboardVertexShader, BillboardFragmentShader);
+    m_resources.shaders.loadFromString(ShaderID::Billboard, BillboardVertexShader, BillboardFragmentShader, "#define USE_MRT\n#define VIEW_POS\n");
     shader = &m_resources.shaders.get(ShaderID::Billboard);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
@@ -530,7 +554,7 @@ void CourseState::loadAssets()
     m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Billboard]).setProperty("u_noiseTexture", noiseTex);
 
 
-    m_resources.shaders.loadFromString(ShaderID::TreesetBranch, BranchVertex, BranchFragment, "#define INSTANCING\n#define ALPHA_CLIP\n");
+    m_resources.shaders.loadFromString(ShaderID::TreesetBranch, BranchVertex, BranchFragment, "#define INSTANCING\n#define ALPHA_CLIP\n#define USE_MRT\n");
     shader = &m_resources.shaders.get(ShaderID::TreesetBranch);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
@@ -539,7 +563,7 @@ void CourseState::loadAssets()
     m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Branch]).setProperty("u_noiseTexture", noiseTex);
     m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Branch]).addCustomSetting(GL_CLIP_DISTANCE1);
 
-    m_resources.shaders.loadFromString(ShaderID::TreesetLeaf, BushVertex, BushFragment, "#define POINTS\n#define INSTANCING\n#define HQ\n");
+    m_resources.shaders.loadFromString(ShaderID::TreesetLeaf, BushVertex, BushFragment, "#define POINTS\n#define INSTANCING\n#define HQ\n#define USE_MRT\n");
     shader = &m_resources.shaders.get(ShaderID::TreesetLeaf);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
@@ -576,17 +600,11 @@ void CourseState::loadAssets()
 
 
     //mrt and lighting defs are used with lighting at night
-    m_resources.shaders.loadFromString(ShaderID::Glass, cro::ModelRenderer::getDefaultVertexShader(cro::ModelRenderer::VertexShaderID::VertexLit), GlassFragment/*, mrt + lightingDefs*/);
+    m_resources.shaders.loadFromString(ShaderID::Glass, cro::ModelRenderer::getDefaultVertexShader(cro::ModelRenderer::VertexShaderID::VertexLit), GlassFragment, "#define VIEW_POS\n#define USE_MRT\n");
     shader = &m_resources.shaders.get(ShaderID::Glass);
     m_sharedMaterials.materialIDs[MaterialID::Glass] = m_resources.materials.add(*shader);
 
 
-    //hmmmm this should be in a resource manager as we're sharing it
-    //throughout all the other states - but *should* be OK as long as this state persists
-    if (m_reflectionMap.loadFromFile("assets/golf/images/skybox/billiards/trophy.ccm"))
-    {
-        m_reflectionMap.generateMipMaps();
-    }
 
     auto& glassMat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Glass]);
     glassMat.setProperty("u_reflectMap", cro::CubemapID(m_reflectionMap));
@@ -629,19 +647,48 @@ void CourseState::createScene()
         m_collisionMesh.updateCollisionMesh(entity.getComponent<cro::Model>().getMeshData());
     }
 
-    if (md.loadFromFile("assets/golf/models/cart.cmt"))
-    {
-        auto entity = m_gameScene.createEntity();
-        entity.addComponent<cro::Transform>().setPosition({ 0.f, 0.95f, 0.f });
-        md.createModel(entity);
-
-        auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CelTextured]);
-        for (auto i = 0u; i < entity.getComponent<cro::Model>().getMeshData().submeshCount; ++i)
+    const auto loadProp = 
+        [this, &md](const std::filesystem::path& path, std::int32_t matID)->cro::Entity
         {
-            applyMaterialData(md, material, i);
-            entity.getComponent<cro::Model>().setMaterial(i, material);
-        }
-    }
+            auto entity = m_gameScene.createEntity();
+            entity.addComponent<cro::Transform>();
+
+            if (md.loadFromFile(path))
+            {
+                md.createModel(entity);
+
+                auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[matID]);
+                for (auto i = 0u; i < entity.getComponent<cro::Model>().getMeshData().submeshCount; ++i)
+                {
+                    applyMaterialData(md, material, i);
+                    entity.getComponent<cro::Model>().setMaterial(i, material);
+                }
+            }
+            return entity;
+        };
+
+    auto entity = loadProp("assets/golf/models/cart.cmt", MaterialID::CelTextured);
+    entity.getComponent<cro::Transform>().setPosition({0.f, 0.95f, 0.f});
+
+    entity = loadProp("assets/golf/models/lamp_post.cmt", MaterialID::CelTextured);
+    entity.getComponent<cro::Transform>().setPosition({0.f, 0.95f, -4.4f});
+    entity.addComponent<cro::Callback>().active = true;
+    entity.getComponent<cro::Callback>().function = 
+        [this](cro::Entity e, float)
+        {
+            e.getComponent<cro::Model>().setHidden(m_editorSettings.previewNightMode);
+        };
+
+    entity = loadProp("assets/golf/models/lamp_post_night.cmt", MaterialID::CelTexturedMasked);
+    entity.getComponent<cro::Transform>().setPosition({ 0.f, 0.95f, -4.4f });
+    entity.addComponent<cro::Callback>().active = true;
+    entity.getComponent<cro::Callback>().function =
+        [this](cro::Entity e, float)
+        {
+            e.getComponent<cro::Model>().setHidden(!m_editorSettings.previewNightMode);
+        };
+
+
 
     if (md.loadFromFile("assets/golf/models/golfbag02.cmt"))
     {
@@ -653,6 +700,23 @@ void CourseState::createScene()
         auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Cel]);
         entity.getComponent<cro::Model>().setMaterial(0, material);
     }
+
+
+    //light volume
+    if (md.loadFromFile("assets/golf/models/light_sphere.cmt"))
+    {
+        static constexpr float LightRadius = 3.6f;
+        entity = m_gameScene.createEntity();
+        entity.addComponent<cro::Transform>().setScale(glm::vec3(LightRadius));
+        entity.getComponent<cro::Transform>().setPosition({ 0.f, 3.4f, -4.4f });
+        md.createModel(entity);
+
+        entity.addComponent<cro::LightVolume>().radius = LightRadius;
+        entity.getComponent<cro::LightVolume>().colour = TextNormalColour;
+        entity.getComponent<cro::Model>().setHidden(true);
+    }
+
+
 
     m_gameScene.setWaterLevel(WaterLevel);
     m_skyScene.setWaterLevel(WaterLevel);

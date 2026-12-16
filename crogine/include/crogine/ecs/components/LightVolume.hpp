@@ -1,6 +1,6 @@
 /*-----------------------------------------------------------------------
 
-Matt Marchant 2023
+Matt Marchant 2023 - 2026
 http://trederia.blogspot.com
 
 crogine - Zlib license.
@@ -48,7 +48,7 @@ namespace cro
 
     Model components used for rendering volumes should be
     set to hidden, although they can be unhidden for
-    debugging purposes as this with render the mesh in the
+    debugging purposes as this will render the mesh in the
     scene.
 
     \see LightVolumeSystem
