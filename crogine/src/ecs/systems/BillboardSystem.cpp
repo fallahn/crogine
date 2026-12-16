@@ -67,6 +67,12 @@ void BillboardSystem::process(float)
             std::vector<BillboardMeshBuilder::VertexLayout> vertexData;
             auto& meshData = model.getMeshData();
 
+            /*if (meshData.vboAllocator == nullptr)
+            {
+                LogW << "Missing VBO Allocator!" << std::endl;
+                continue;
+            }*/
+
             //boundingbox
             meshData.boundingBox[0] = glm::vec3(std::numeric_limits<float>::max());
             meshData.boundingBox[1] = glm::vec3(std::numeric_limits<float>::lowest());

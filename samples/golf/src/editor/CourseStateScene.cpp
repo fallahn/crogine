@@ -571,6 +571,7 @@ void CourseState::loadShrubPreview()
         }
     }
 
+
     if (m_shrubFiles.empty())
     {
         return;
@@ -686,7 +687,7 @@ void CourseState::loadShrubPreview()
                         }
 
                         //trees are separate as we might want treesets instead
-                        md.loadFromFile(modelPath); //reload to create unique VBO
+                        md.loadFromFile(modelPath, false, false, true); //reload to create unique VBO
                         entity = m_gameScene.createEntity();
                         entity.addComponent<cro::Transform>();
                         md.createModel(entity);
