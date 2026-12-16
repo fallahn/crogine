@@ -446,33 +446,35 @@ void SkyboxState::drawManipulator()
         const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
         const auto& cam = m_scenes[m_sceneIndex]->getActiveCamera().getComponent<cro::Camera>();
         auto tx = selectedEnt.getComponent<cro::Transform>().getLocalTransform();
-        if (ImGuizmo::Manipulate(&cam.getActivePass().viewMatrix[0][0], &cam.getProjectionMatrix()[0][0], m_gizmoMode, ImGuizmo::MODE::WORLD, &tx[0][0]))
+        if (ImGuizmo::Manipulate(&cam.getActivePass().viewMatrix[0][0], &cam.getProjectionMatrix()[0][0], m_gizmoMode, ImGuizmo::MODE::LOCAL, &tx[0][0]))
         {
             //selectedEnt.getComponent<cro::Transform>().setLocalTransform(cro::Util::Matrix::getRelativeTransform(selectedEnt.getComponent<cro::Transform>().getParentTransform(), tx));
-            selectedEnt.getComponent<cro::Transform>().setLocalTransform(tx);
+            //selectedEnt.getComponent<cro::Transform>().setLocalTransform(tx);
 
             //clamp translation and scale
             auto& txComponent = selectedEnt.getComponent<cro::Transform>();
             switch (m_gizmoMode)
             {
             default: break;
-                /*case ImGuizmo::OPERATION::SCALE:
+                case ImGuizmo::OPERATION::SCALE:
                 {
-                    auto scale = txComponent.getScale();
+                    /*auto scale = txComponent.getScale();
                     scale = glm::clamp(scale, glm::vec3(0.001f), glm::vec3(10.f));
-                    txComponent.setScale(scale);
+                    txComponent.setScale(scale);*/
                 }
-                break;*/
-            case ImGuizmo::OPERATION::ROTATE:
-                m_skyProperties[m_sceneIndex].selectedModelOrientation = glm::eulerAngles(txComponent.getRotation());
                 break;
-            /*case ImGuizmo::OPERATION::TRANSLATE:
-            {
-                auto pos = txComponent.getPosition();
-                pos = glm::clamp(pos, glm::vec3(-SkyboxExtents), glm::vec3(SkyboxExtents));
-                txComponent.setPosition(pos);
-            }
-            break;*/
+                case ImGuizmo::OPERATION::ROTATE_Y:
+                {
+                    const auto rot = glm::quat_cast(tx);
+                    txComponent.setRotation(rot);
+                    m_skyProperties[m_sceneIndex].selectedModelOrientation = glm::eulerAngles(rot);
+                }
+                break;
+                case ImGuizmo::OPERATION::TRANSLATE:
+                {
+                    txComponent.setPosition(glm::vec3(tx[3]));
+                }
+                break;
             }
         }
     }

@@ -897,8 +897,6 @@ void CourseState::createUI()
     auto& cam = m_uiScene.getActiveCamera().getComponent<cro::Camera>();
     resize(cam);
     cam.resizeCallback = resize;
-
-    m_uiScene.getActiveCamera().getComponent<cro::Transform>().setPosition({ 0.f, 0.f });
 }
 
 void CourseState::addToHistory(const std::filesystem::path& item)

@@ -58,6 +58,7 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     m_sharedMaterials   (sm),
     m_dayScene          (context.appInstance.getMessageBus()),
     m_nightScene        (context.appInstance.getMessageBus()),
+    m_uiScene           (context.appInstance.getMessageBus()),
     m_scenes            ({&m_dayScene, &m_nightScene}),
     m_sceneIndex        (0),
     m_resources         (sm.sharedResources),
@@ -159,6 +160,7 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
     }
 
     m_scenes[m_sceneIndex]->forwardEvent(evt);
+    m_uiScene.forwardEvent(evt);
     return false;
 }
 
@@ -167,6 +169,7 @@ void SkyboxState::handleMessage(const cro::Message& msg)
     //always handle messages in case we need to resize the camera for example
     m_scenes[0]->forwardMessage(msg);
     m_scenes[1]->forwardMessage(msg);
+    m_uiScene.forwardMessage(msg);
 }
 
 bool SkyboxState::simulate(float dt)
@@ -178,7 +181,12 @@ bool SkyboxState::simulate(float dt)
 
     m_sharedMaterials.windBuffer.setData(windData);
 
+    ResolutionData rd;
+    rd.bufferResolution = glm::vec2(m_sharedMaterials.sceneBuffer.getSize());
+    m_sharedMaterials.resolutionBuffer.setData(rd);
+
     m_scenes[m_sceneIndex]->simulate(dt);
+    m_uiScene.simulate(dt);
     return true;
 }
 
@@ -203,11 +211,23 @@ void SkyboxState::preRender()
 
     cam.setActivePass(cro::Camera::Pass::Final);
     cam.viewport = oldVP;
+
+    //TODO main scene to buffer
+    m_sharedMaterials.sceneBuffer.clear(cro::Colour::Blue);
+    m_scenes[m_sceneIndex]->render();
+    m_sharedMaterials.sceneBuffer.display();
+
+    if (m_sceneIndex == 1)
+    {
+        //TODO update lighting data
+        //TODO do we actually need to do this if there
+        //are no volume lights in the scene?
+    }
 }
 
 void SkyboxState::render()
 {
-    m_scenes[m_sceneIndex]->render();
+    m_uiScene.render();
 }
 
 //private
@@ -227,6 +247,11 @@ void SkyboxState::addSystems()
     m_nightScene.addSystem<cro::CameraSystem>(mb);
     m_nightScene.addSystem<cro::ModelRenderer>(mb);
     m_nightScene.addSystem<SkyboxModelSystem>(mb);
+
+    m_uiScene.addSystem<cro::CallbackSystem>(mb);
+    m_uiScene.addSystem<cro::SpriteSystem2D>(mb);
+    m_uiScene.addSystem<cro::CameraSystem>(mb);
+    m_uiScene.addSystem<cro::RenderSystem2D>(mb);
 }
 
 void SkyboxState::loadAssets()
@@ -312,16 +337,15 @@ void SkyboxState::createScene()
     loadSkyboxFiles();
 
 
-    auto resize = [this](cro::Camera& cam)
-    {
-        const glm::vec2 size(cro::App::getWindow().getSize());
-        const auto viewX = size.x - ProjectPanelWidth;
-        const auto viewY = size.y - (InfoBarHeight + ToolBarSize);
-        cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, viewX / viewY, 0.1f, 50.f);
-        cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), viewY / size.y };
-    };
+    const auto resize = [this](cro::Camera& cam)
+        {
+            m_sharedMaterials.recreateSceneBuffer();
 
-    //const auto tx = glm::inverse(glm::lookAt(glm::vec3(0.f, 1.f, 2.f), glm::vec3(0.f), cro::Transform::Y_AXIS));
+            const glm::vec2 size(m_sharedMaterials.sceneBuffer.getSize());
+            cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, size.x / size.y, 0.1f, 115.f);
+            cam.viewport = { 0.f, 0.f, 1.f, 1.f };
+        };
+
     const auto tx = m_editorSettings.skyboxCameraTransform;
 
     auto& cam = m_dayScene.getActiveCamera().getComponent<cro::Camera>();
@@ -363,6 +387,34 @@ void SkyboxState::createUI()
             drawCameraControls(m_editorSettings, m_scenes[m_sceneIndex]->getActiveCamera().getComponent<cro::Camera>(), &m_editorSettings.drawCameraSettings);
             m_helpWindow.draw();
         });
+
+
+    //scene for rendering the 3D scene buffer as a sprite and overlays such as lens flare
+    auto entity = m_uiScene.createEntity();
+    entity.addComponent<cro::Transform>().setPosition({ ProjectPanelWidth, 0.f, -0.5f });
+    entity.addComponent<cro::Drawable2D>().setShader(&m_resources.shaders.get(ShaderID::Composite));
+    entity.getComponent<cro::Drawable2D>().bindUniform("u_depthTexture", m_sharedMaterials.sceneBuffer.getDepthTexture());
+    entity.getComponent<cro::Drawable2D>().bindUniform("u_lightTexture", cro::TextureID(m_sharedMaterials.lightMap.getTexture()));
+    entity.getComponent<cro::Drawable2D>().bindUniform("u_blurTexture", cro::TextureID(m_sharedMaterials.lightBlurTexture.getTexture()));
+    entity.getComponent<cro::Drawable2D>().bindUniform("u_maskTexture", m_sharedMaterials.sceneBuffer.getTexture(MRTIndex::Normal));
+    entity.addComponent<cro::Sprite>(m_sharedMaterials.sceneBuffer.getTexture());
+
+
+    auto resize = [this, entity](cro::Camera& cam) mutable
+        {
+            const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
+            cam.setOrthographic(0.f, windowSize.x, 0.f, windowSize.y, -2.f, 2.f);
+            cam.viewport = { 0.f, 0.f, 1.f, 1.f };
+
+            //the 3D scene recreates the MRT buffer as it is called before this
+            //one and also needs to know the calculated size for the render output
+
+            //don't forget to do this!!
+            entity.getComponent<cro::Sprite>().setTextureRect({ glm::vec2(0.f), glm::vec2(m_sharedMaterials.sceneBuffer.getSize()) });
+        };
+    auto& cam = m_uiScene.getActiveCamera().getComponent<cro::Camera>();
+    resize(cam);
+    cam.resizeCallback = resize;
 }
 
 void SkyboxState::confirmAndSave()

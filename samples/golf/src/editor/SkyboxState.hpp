@@ -61,6 +61,7 @@ private:
     SharedMaterialData& m_sharedMaterials;
     cro::Scene m_dayScene;
     cro::Scene m_nightScene;
+    cro::Scene m_uiScene;
     std::array<cro::Scene*, 2u> m_scenes = {};
     std::int32_t m_sceneIndex;
 
