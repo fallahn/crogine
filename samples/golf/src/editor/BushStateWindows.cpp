@@ -87,7 +87,7 @@ void BushState::drawMenuBar()
             helpMarker("Save the currently open preset");
 
             ImGui::Separator();
-            if (ImGui::MenuItem("Close Editor", "Ctrl+W "))
+            if (ImGui::MenuItem("Return To Main Window", "Ctrl+W "))
             {
                 menuQuit();
             }

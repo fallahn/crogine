@@ -166,7 +166,7 @@ void HoleState::drawMenuBar()
     {
         if (ImGui::BeginMenu("File"))
         {
-            if (ImGui::MenuItem("Quit"))
+            if (ImGui::MenuItem("Return To Main Window"))
             {
                 if (!cro::FileSystem::showMessageBox("Save Settings", "Do you want to save first?", cro::FileSystem::YesNo))
                 {

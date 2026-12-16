@@ -3657,7 +3657,7 @@ void GolfState::preRender()
     m_skyScene.render();
     glClear(GL_DEPTH_BUFFER_BIT);
 #endif
-#ifndef SDL_PLATFORM_APPLE
+#ifndef __APPLE__
     glCheck(glEnable(GL_LINE_SMOOTH));
 #endif
     //TODO this needs fixed stencil buffers for render targets
@@ -3677,7 +3677,7 @@ void GolfState::preRender()
     //    m_cameraDebugPoints[m_currentCamera].emplace_back(tx.getRotation(), tx.getPosition());
     //}
 #endif
-#ifndef SDL_PLATFORM_APPLE
+#ifndef __APPLE__
     glCheck(glDisable(GL_LINE_SMOOTH));
 #endif
 #ifdef CRO_DEBUG_

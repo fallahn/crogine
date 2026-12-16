@@ -514,7 +514,7 @@ void BushState::createScene()
 
     //placeholder to help visialise player size
     cro::ModelDefinition md(m_resources);
-    if (md.loadFromFile("assets/models/player_box.cmt"))
+    if (md.loadFromFile("assets/editor/models/humanoid.cmt"))
     {
         entity = m_gameScene.createEntity();
         entity.addComponent<cro::Transform>();

@@ -29,9 +29,13 @@ source distribution.
 
 #pragma once
 
+#include "EditorConsts.hpp"
 #include "../golf/GameConsts.hpp" //ShaderID and Uniform buffer structs
 
+#include <crogine/ecs/systems/LightVolumeSystem.hpp>
 #include <crogine/graphics/ModelDefinition.hpp>
+#include <crogine/graphics/MultiRenderTexture.hpp>
+#include <crogine/graphics/SimpleQuad.hpp>
 #include <crogine/graphics/UniformBuffer.hpp>
 
 #include <array>
@@ -68,6 +72,11 @@ struct SharedMaterialData final
 
     cro::ResourceCollection sharedResources;
 
+    cro::MultiRenderTexture sceneBuffer; //used by course preview, skybox editor and hole editor to render the scene
+    cro::RenderTexture lightMap;
+    cro::RenderTexture lightBlurTexture;
+    cro::SimpleQuad lightBlurQuad;
+
     SharedMaterialData()
       : scaleBuffer     ("PixelScale"),
         resolutionBuffer("ScaledResolution"),
@@ -76,5 +85,46 @@ struct SharedMaterialData final
         scaleBuffer.setData(1.f);
 
         std::fill(materialIDs.begin(), materialIDs.end(), -1);
+    }
+
+    void doLightingPass(cro::Scene& scene)
+    {
+        auto& lightVolSystem = *scene.getSystem<cro::LightVolumeSystem>();
+        lightVolSystem.setSourceBuffer(sceneBuffer.getTexture(MRTIndex::Normal), cro::LightVolumeSystem::BufferID::Normal);
+        lightVolSystem.setSourceBuffer(sceneBuffer.getTexture(MRTIndex::Position), cro::LightVolumeSystem::BufferID::Position);
+        lightVolSystem.updateTarget(scene.getActiveCamera(), lightMap);
+
+        lightBlurTexture.clear();
+        lightBlurQuad.draw();
+        lightBlurTexture.display();
+    }
+
+    void recreateSceneBuffer()
+    {
+        //hmm do these need to be set every time? Probably OK as
+        //this is only called on a window resize event...
+        sceneBuffer.setPrecision(MRTIndex::Normal, cro::TexturePrecision::Default);
+        sceneBuffer.setPrecision(MRTIndex::Light, cro::TexturePrecision::Default);
+        sceneBuffer.setChannelCount(MRTIndex::Light, 3);
+        sceneBuffer.setPrecision(MRTIndex::Position, cro::TexturePrecision::Low);
+        sceneBuffer.setChannelCount(MRTIndex::Position, 1);
+
+        const glm::vec2 windowSize = glm::vec2(cro::App::getWindow().getSize());
+        const std::uint32_t buffWidth = static_cast<std::uint32_t>(windowSize.x - ProjectPanelWidth);
+        const std::uint32_t buffHeight = static_cast<std::uint32_t>(windowSize.y - (ToolBarSize + InfoBarHeight));
+        sceneBuffer.create(buffWidth, buffHeight, MRTIndex::Count);
+
+        ResolutionData rd;
+        rd.resolution = glm::vec2(buffWidth, buffHeight);
+        rd.nearFadeDistance = 0.5f;
+        resolutionBuffer.setData(rd);
+
+        
+        lightMap.create(buffWidth, buffHeight, false);
+
+        lightBlurTexture.create(buffWidth / 4u, buffHeight / 4u, false);
+        lightBlurTexture.setSmooth(true);
+        lightBlurQuad.setTexture(sceneBuffer.getTexture(MRTIndex::Light), glm::uvec2(buffWidth, buffHeight) / 4u);
+        lightBlurQuad.setShader(sharedResources.shaders.get(ShaderID::Blur));        
     }
 };

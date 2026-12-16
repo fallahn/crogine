@@ -67,6 +67,8 @@ private:
     SharedMaterialData& m_sharedMaterials;
     cro::Scene m_gameScene;
     cro::Scene m_skyScene;
+    cro::Scene m_uiScene; //used to draw render target output and lens flare
+
     //actually references the sharedData resources so all states can share this TODO remove
     cro::ResourceCollection& m_resources;
 

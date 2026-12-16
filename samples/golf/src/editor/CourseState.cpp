@@ -36,17 +36,22 @@ source distribution.
 #include <crogine/detail/IOStream.hpp>
 
 #include <crogine/ecs/components/Camera.hpp>
-#include <crogine/ecs/components/Transform.hpp>
 #include <crogine/ecs/components/Callback.hpp>
+#include <crogine/ecs/components/Drawable2D.hpp>
+#include <crogine/ecs/components/LightVolume.hpp>
 #include <crogine/ecs/components/Model.hpp>
+#include <crogine/ecs/components/Sprite.hpp>
+#include <crogine/ecs/components/Transform.hpp>
 
+#include <crogine/ecs/systems/AudioSystem.hpp>
 #include <crogine/ecs/systems/BillboardSystem.hpp>
 #include <crogine/ecs/systems/CameraSystem.hpp>
 #include <crogine/ecs/systems/CallbackSystem.hpp>
-#include <crogine/ecs/systems/SkeletalAnimator.hpp>
-#include <crogine/ecs/systems/ShadowMapRenderer.hpp>
 #include <crogine/ecs/systems/ModelRenderer.hpp>
-#include <crogine/ecs/systems/AudioSystem.hpp>
+#include <crogine/ecs/systems/RenderSystem2D.hpp>
+#include <crogine/ecs/systems/ShadowMapRenderer.hpp>
+#include <crogine/ecs/systems/SkeletalAnimator.hpp>
+#include <crogine/ecs/systems/SpriteSystem2D.hpp>
 
 #include <crogine/graphics/CircleMeshBuilder.hpp>
 #include <crogine/graphics/Image.hpp>
@@ -59,6 +64,7 @@ namespace
 #include "../golf/shaders/BillboardShader.inl"
 #include "../golf/shaders/CelShader.inl"
 #include "../golf/shaders/CloudShader.inl"
+#include "../golf/shaders/CompositeShader.inl"
 #include "../golf/shaders/Glass.inl"
 #include "../golf/shaders/ShaderIncludes.inl"
 #include "../golf/shaders/ShadowMapping.inl"
@@ -82,6 +88,7 @@ CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, Sh
     m_sharedMaterials       (sm),
     m_gameScene             (context.appInstance.getMessageBus()),
     m_skyScene              (context.appInstance.getMessageBus()),
+    m_uiScene               (context.appInstance.getMessageBus()),
     m_resources             (sm.sharedResources),
     m_terrainBuffer         (TerrainX * TerrainY),
     m_helpWindow            (ps.helpWindow),
@@ -234,6 +241,7 @@ bool CourseState::handleEvent(const cro::Event& evt)
 
     m_gameScene.forwardEvent(evt);
     m_skyScene.forwardEvent(evt);
+    m_uiScene.forwardEvent(evt);
     return true;
 }
 
@@ -282,6 +290,7 @@ void CourseState::handleMessage(const cro::Message& msg)
 
     m_gameScene.forwardMessage(msg);
     m_skyScene.forwardMessage(msg);
+    m_uiScene.forwardMessage(msg);
 }
 
 bool CourseState::simulate(float dt)
@@ -298,11 +307,12 @@ bool CourseState::simulate(float dt)
         windData.direction[1] = 0.6f;
 
         m_sharedMaterials.windBuffer.setData(windData);
+
+        m_gameScene.simulate(dt);
+        updateSkyboxCamera(dt);
+
+        m_uiScene.simulate(dt);
     }
-
-    m_gameScene.simulate(dt);
-    updateSkyboxCamera(dt);
-
     return true;
 }
 
@@ -314,6 +324,9 @@ void CourseState::preRender()
         m_gameScene.preRender();
 
         glEnable(GL_PROGRAM_POINT_SIZE);
+        m_sharedMaterials.scaleBuffer.bind();
+        m_sharedMaterials.windBuffer.bind();
+        m_sharedMaterials.resolutionBuffer.bind();
 
 
         //water reflections
@@ -340,6 +353,24 @@ void CourseState::preRender()
 
         skyCam.setActivePass(cro::Camera::Pass::Final);
         skyCam.viewport = oldVP;
+
+
+
+        //main scene pass - note that this needs to clear
+        //to black because alpha values are preserved during
+        //the composite pass and clear colour affects the outcome
+        m_sharedMaterials.sceneBuffer.clear(cro::Colour::Black);
+        m_skyScene.render();
+        glClear(GL_DEPTH_BUFFER_BIT);
+        m_gameScene.render();
+        m_sharedMaterials.sceneBuffer.display();
+
+
+        //lighting pass
+        if (m_editorSettings.previewNightMode)
+        {
+            m_sharedMaterials.doLightingPass(m_gameScene);
+        }
     }
 }
 
@@ -348,16 +379,7 @@ void CourseState::render()
     if (getStateCount() == 1
         && !m_projectSettings.id.empty())
     {
-        //TODO this needs to be in the preRender pass if using a buffer
-        m_sharedMaterials.scaleBuffer.bind();
-        m_sharedMaterials.windBuffer.bind();
-        m_sharedMaterials.resolutionBuffer.bind();
-
-        glEnable(GL_PROGRAM_POINT_SIZE); //for HQ trees
-
-        m_skyScene.render();
-        glClear(GL_DEPTH_BUFFER_BIT);
-        m_gameScene.render();
+        m_uiScene.render();
     }
 }
 
@@ -368,6 +390,7 @@ void CourseState::addSystems()
     m_gameScene.addSystem<cro::CallbackSystem>(mb);
     m_gameScene.addSystem<cro::CameraSystem>(mb);
     m_gameScene.addSystem<cro::BillboardSystem>(mb);
+    m_gameScene.addSystem<cro::LightVolumeSystem>(mb, cro::LightVolume::ViewSpace);
     m_gameScene.addSystem<cro::ShadowMapRenderer>(mb);
     m_gameScene.addSystem<cro::ModelRenderer>(mb);
     m_gameScene.addSystem<cro::AudioSystem>(mb);
@@ -376,6 +399,11 @@ void CourseState::addSystems()
     m_skyScene.addSystem<cro::SkeletalAnimator>(mb);
     m_skyScene.addSystem<cro::CameraSystem>(mb);
     m_skyScene.addSystem<cro::ModelRenderer>(mb);
+
+    m_uiScene.addSystem<cro::CallbackSystem>(mb);
+    m_uiScene.addSystem<cro::SpriteSystem2D>(mb);
+    m_uiScene.addSystem<cro::CameraSystem>(mb);
+    m_uiScene.addSystem<cro::RenderSystem2D>(mb);
 }
 
 void CourseState::loadAssets()
@@ -565,11 +593,22 @@ void CourseState::loadAssets()
     glassMat.doubleSided = true;
     glassMat.blendMode = cro::Material::BlendMode::Alpha;
 
+
+
+    //shaders used for compositing the scene
+    m_resources.shaders.loadFromString(ShaderID::Blur, BlurVert, BlurFrag);
+    shader = &m_resources.shaders.get(ShaderID::Blur);
+    m_sharedMaterials.resolutionBuffer.addShader(*shader);
+
+    //not sure how ZFar will affect the default scene, but will need to be
+    //at least this long for the hole editor
+    m_resources.shaders.loadFromString(ShaderID::Composite, CompositeVert, CompositeFrag, "#define ZFAR 320.0\n#define LIGHT_COLOUR\n");
+    //shader = &m_resources.shaders.get(ShaderID::Composite);
 }
 
 void CourseState::createScene()
 {
-    //sets the defaul transform - gets overwritten when the skybox quits
+    //sets the default transform - gets overwritten when the skybox quits
     //so that the view is restored if re-entering the skybox editor
     m_editorSettings.skyboxCameraTransform = glm::inverse(glm::lookAt(glm::vec3(0.f, 1.f, 2.f), glm::vec3(0.f), cro::Transform::Y_AXIS));
 
@@ -665,25 +704,14 @@ void CourseState::createScene()
 
     createTerrain();
 
-
     auto resize =
         [this](cro::Camera& cam)
         {
-            const glm::vec2 size(cro::App::getWindow().getSize());
-            const auto viewX = size.x - ProjectPanelWidth;
-            const auto viewY = size.y - (InfoBarHeight + ToolBarSize);
-            cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, viewX / viewY, 0.1f, 115.f);
-            cam.viewport = { (ProjectPanelWidth / size.x), 0.f, 1.f - (ProjectPanelWidth / size.x), viewY / size.y};
+            m_sharedMaterials.recreateSceneBuffer();
 
-
-            //TODO this doesn't need to be in the camera callback
-            //for every state as they should all have the same values
-            //BUT we will need to change this if we change to rendering
-            //to an off-screen target.
-            ResolutionData rd;
-            rd.resolution = size;
-            rd.nearFadeDistance = 0.5f;
-            m_sharedMaterials.resolutionBuffer.setData(rd);
+            const glm::vec2 size(m_sharedMaterials.sceneBuffer.getSize());
+            cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, size.x / size.y, 0.1f, 115.f);
+            cam.viewport = { 0.f, 0.f, 1.f, 1.f };
 
             glUseProgram(m_resources.shaders.get(ShaderID::TreesetLeaf).getGLHandle());
             glUniform1f(m_resources.shaders.get(ShaderID::TreesetLeaf).getUniformID("u_targetHeight"), size.y);
@@ -770,6 +798,37 @@ void CourseState::createUI()
     m_windowStates[WindowID::ShrubEditor].second = std::bind(&CourseState::drawShrubEditor, this);
     m_windowStates[WindowID::About].second = std::bind(&CourseState::drawAboutBox, this);
     m_windowStates[WindowID::Export].second = std::bind(&CourseState::drawExportWindow, this);
+
+
+
+    //scene for rendering the 3D scene buffer as a sprite and overlays such as lens flare
+    auto entity = m_uiScene.createEntity();
+    entity.addComponent<cro::Transform>().setPosition({ ProjectPanelWidth, 0.f, -0.5f });
+    entity.addComponent<cro::Drawable2D>().setShader(&m_resources.shaders.get(ShaderID::Composite));
+    entity.getComponent<cro::Drawable2D>().bindUniform("u_depthTexture", m_sharedMaterials.sceneBuffer.getDepthTexture());
+    entity.getComponent<cro::Drawable2D>().bindUniform("u_lightTexture", cro::TextureID(m_sharedMaterials.lightMap.getTexture()));
+    entity.getComponent<cro::Drawable2D>().bindUniform("u_blurTexture", cro::TextureID(m_sharedMaterials.lightBlurTexture.getTexture()));
+    entity.getComponent<cro::Drawable2D>().bindUniform("u_maskTexture", m_sharedMaterials.sceneBuffer.getTexture(MRTIndex::Normal));
+    entity.addComponent<cro::Sprite>(m_sharedMaterials.sceneBuffer.getTexture());
+
+
+    auto resize = [this, entity](cro::Camera& cam) mutable
+        {
+            const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
+            cam.setOrthographic(0.f, windowSize.x, 0.f, windowSize.y, -2.f, 2.f);
+            cam.viewport = { 0.f, 0.f, 1.f, 1.f };
+
+            //the 3D scene recreates the MRT buffer as it is called before this
+            //one and also needs to know the calculated size for the render output
+
+            //don't forget to do this!!
+            entity.getComponent<cro::Sprite>().setTextureRect({ glm::vec2(0.f), glm::vec2(m_sharedMaterials.sceneBuffer.getSize()) });
+        };
+    auto& cam = m_uiScene.getActiveCamera().getComponent<cro::Camera>();
+    resize(cam);
+    cam.resizeCallback = resize;
+
+    m_uiScene.getActiveCamera().getComponent<cro::Transform>().setPosition({ 0.f, 0.f });
 }
 
 void CourseState::addToHistory(const std::filesystem::path& item)
