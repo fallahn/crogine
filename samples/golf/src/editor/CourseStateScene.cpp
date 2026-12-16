@@ -253,6 +253,9 @@ void CourseState::toggleNightPreview()
     //clear this to black as we don't update it
     //during the day preview and we don't want
     //old data hanging around...
+    m_sharedMaterials.lightBlurTexture.clear(cro::Colour::Black);
+    m_sharedMaterials.lightBlurTexture.display();
+
     m_sharedMaterials.lightMap.clear(cro::Colour::Black);
     m_sharedMaterials.lightMap.display();
 }

@@ -308,6 +308,13 @@ bool CourseState::simulate(float dt)
 
         m_sharedMaterials.windBuffer.setData(windData);
 
+        //hmm it feels like we shouldn't have to update this every
+        //frame - but the blur buffer gets empty values
+        //if we only update it when the render target is resized
+        ResolutionData rd;
+        rd.bufferResolution = glm::vec2(m_sharedMaterials.sceneBuffer.getSize());
+        m_sharedMaterials.resolutionBuffer.setData(rd);
+
         m_gameScene.simulate(dt);
         updateSkyboxCamera(dt);
 
@@ -862,7 +869,6 @@ void CourseState::createUI()
     m_windowStates[WindowID::ShrubEditor].second = std::bind(&CourseState::drawShrubEditor, this);
     m_windowStates[WindowID::About].second = std::bind(&CourseState::drawAboutBox, this);
     m_windowStates[WindowID::Export].second = std::bind(&CourseState::drawExportWindow, this);
-
 
 
     //scene for rendering the 3D scene buffer as a sprite and overlays such as lens flare
