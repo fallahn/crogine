@@ -92,6 +92,7 @@ private:
     {
         cro::Entity clouds;
         cro::Entity water;
+        cro::Entity lensFlare;
         glm::vec3 lensFlarePosition = glm::vec3(0.f);
         glm::vec3 lensFlareOrientation = glm::vec3(0.f); //used by UI
         glm::vec3 selectedModelOrientation = glm::vec3(0.f);

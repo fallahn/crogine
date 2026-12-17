@@ -66,6 +66,7 @@ namespace
 #include "../golf/shaders/CloudShader.inl"
 #include "../golf/shaders/CompositeShader.inl"
 #include "../golf/shaders/Glass.inl"
+#include "../golf/shaders/LensFlare.inl"
 #include "../golf/shaders/ShaderIncludes.inl"
 #include "../golf/shaders/ShadowMapping.inl"
 #include "../golf/shaders/TerrainShader.inl"
@@ -271,15 +272,15 @@ void CourseState::handleMessage(const cro::Message& msg)
                 break;
             case StateID::EditorSkybox:
                 refreshSkyboxFiles();
-                toggleNightPreview(); //this may have been updated in the skybox editor
-
-                auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
-                cam.resizeCallback(cam); //as may this
 
                 if (m_courseData.skybox.filename() == (m_projectSettings.name + ".sbf"))
                 {
                     loadSkyboxPreview();
                 }
+                toggleNightPreview(); //this may have been updated in the skybox editor
+
+                auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
+                cam.resizeCallback(cam); //as may this
 
                 break;
             }
@@ -619,6 +620,11 @@ void CourseState::loadAssets()
     glassMat.blendMode = cro::Material::BlendMode::Alpha;
 
 
+    //lens flare effect
+    m_resources.shaders.loadFromString(ShaderID::LensFlare, cro::RenderSystem2D::getDefaultVertexShader(), LensFlareFrag, "#define TEXTURED\n");
+    shader = &m_resources.shaders.get(ShaderID::LensFlare);
+    m_sharedMaterials.materialIDs[MaterialID::LensFlare] = m_resources.materials.add(*shader);
+
 
     //shaders used for compositing the scene
     m_resources.shaders.loadFromString(ShaderID::Blur, BlurVert, BlurFrag);
@@ -719,7 +725,7 @@ void CourseState::createScene()
         md.createModel(entity);
 
         entity.addComponent<cro::LightVolume>().radius = LightRadius;
-        entity.getComponent<cro::LightVolume>().colour = TextNormalColour;
+        entity.getComponent<cro::LightVolume>().colour = TextNormalColour / 2.f;
         entity.getComponent<cro::Model>().setHidden(true);
     }
 
@@ -880,9 +886,34 @@ void CourseState::createUI()
     entity.getComponent<cro::Drawable2D>().bindUniform("u_blurTexture", cro::TextureID(m_sharedMaterials.lightBlurTexture.getTexture()));
     entity.getComponent<cro::Drawable2D>().bindUniform("u_maskTexture", m_sharedMaterials.sceneBuffer.getTexture(MRTIndex::Normal));
     entity.addComponent<cro::Sprite>(m_sharedMaterials.sceneBuffer.getTexture());
+    auto sceneEnt = entity;
+
+    //renders the lens flare effect
+    auto& t = m_resources.textures.get("assets/golf/images/lens_flare.png");
+    t.setRepeated(false);
+
+    auto* shader = &m_resources.shaders.get(ShaderID::LensFlare);
+
+    entity = m_uiScene.createEntity();
+    entity.addComponent<cro::Transform>().setPosition({ 0.f, 0.f, 0.01f });
+    entity.addComponent<cro::Drawable2D>().setPrimitiveType(GL_TRIANGLES);
+    entity.getComponent<cro::Drawable2D>().setBlendMode(cro::Material::BlendMode::Additive);
+    entity.getComponent<cro::Drawable2D>().setTexture(&t);
+    entity.getComponent<cro::Drawable2D>().setShader(shader);
+    entity.addComponent<cro::Callback>().active = true;
+    entity.getComponent<cro::Callback>().setUserData<LensFlareData>().visible = false;
+    LensFlareCallback cb = LensFlareCallback(m_skyScene, shader->getGLHandle(), shader->getUniformID("u_sourcePosition"));
+    
+    entity.getComponent<cro::Callback>().function = cb;
+
+    entity.getComponent<cro::Drawable2D>().bindUniform("u_depthTexture", m_sharedMaterials.sceneBuffer.getDepthTexture());
+    m_lensFlare = entity;
+    sceneEnt.getComponent<cro::Transform>().addChild(entity.getComponent<cro::Transform>());
 
 
-    auto resize = [this, entity](cro::Camera& cam) mutable
+
+
+    auto resize = [this, sceneEnt](cro::Camera& cam) mutable
         {
             const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
             cam.setOrthographic(0.f, windowSize.x, 0.f, windowSize.y, -2.f, 2.f);
@@ -892,7 +923,9 @@ void CourseState::createUI()
             //one and also needs to know the calculated size for the render output
 
             //don't forget to do this!!
-            entity.getComponent<cro::Sprite>().setTextureRect({ glm::vec2(0.f), glm::vec2(m_sharedMaterials.sceneBuffer.getSize()) });
+            const auto targetSize = glm::vec2(m_sharedMaterials.sceneBuffer.getSize());
+            sceneEnt.getComponent<cro::Sprite>().setTextureRect({ glm::vec2(0.f), targetSize });
+            m_lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().targetSize = targetSize;
         };
     auto& cam = m_uiScene.getActiveCamera().getComponent<cro::Camera>();
     resize(cam);

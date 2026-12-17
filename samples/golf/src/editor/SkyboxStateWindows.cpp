@@ -111,6 +111,9 @@ void SkyboxState::drawPropertiesPanel()
                 dst.getComponent<cro::Transform>().setLocalTransform(tx);
                 dst.getComponent<CameraController>().correctPitch(dst.getComponent<cro::Transform>().getRotation());
                 dst.getComponent<cro::Camera>().resizeCallback(dst.getComponent<cro::Camera>()); //applies the current FOV
+
+                m_skyProperties[t].lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().visible = m_skyProperties[t].enableLensFlare;
+                m_skyProperties[(t + 1) % 2].lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().visible = false;
             }
 
             if (ImGui::BeginTabItem(TabNames[t].c_str(), nullptr, flags))
@@ -204,7 +207,9 @@ void SkyboxState::drawPropertiesPanel()
 
                     if (ImGui::Checkbox("Enable Lens Flare", &m_skyProperties[m_sceneIndex].enableLensFlare))
                     {
-                        m_wireframeModels[m_sceneIndex][WireframeID::LensFlare].getComponent<cro::Model>().setHidden(!m_skyProperties[m_sceneIndex].enableLensFlare);
+                        const auto visible = m_skyProperties[m_sceneIndex].enableLensFlare;
+                        m_wireframeModels[m_sceneIndex][WireframeID::LensFlare].getComponent<cro::Model>().setHidden(!visible);
+                        m_skyProperties[m_sceneIndex].lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().visible = visible;
                     }
                     if (m_skyProperties[m_sceneIndex].enableLensFlare)
                     {
@@ -218,6 +223,7 @@ void SkyboxState::drawPropertiesPanel()
                                 const auto pos = glm::vec3(orientation * glm::vec4(-cro::Transform::Z_AXIS, 0.f)) * SkyboxExtents;
                                 m_wireframeModels[m_sceneIndex][WireframeID::LensFlare].getComponent<cro::Transform>().setPosition(pos);
                                 m_skyProperties[m_sceneIndex].lensFlarePosition = pos;
+                                m_skyProperties[m_sceneIndex].lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().position = pos;
                             };
 
                         ImGui::Text("Elevation");
@@ -229,7 +235,7 @@ void SkyboxState::drawPropertiesPanel()
                         }
                         ImGui::Text("Rotation");
                         ImGui::SetNextItemWidth(-1.f);
-                        if (ImGui::SliderFloat("##rot", &m_skyProperties[m_sceneIndex].lensFlareOrientation.y, -cro::Util::Const::PI, cro::Util::Const::PI, "%.2f", ImGuiSliderFlags_ClampOnInput))
+                        if (ImGui::SliderFloat("##rot", &m_skyProperties[m_sceneIndex].lensFlareOrientation.y, cro::Util::Const::PI, -cro::Util::Const::PI, "%.2f", ImGuiSliderFlags_ClampOnInput))
                         {
                             updatePos();
                         }
@@ -310,6 +316,7 @@ void SkyboxState::drawPropertiesPanel()
 
                         ImGui::NewLine();
                         ImGui::SeparatorText("Selected Item");
+                        ImGui::Text("%s", entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getLabel().c_str());
                         ImGui::RadioButton("Translate", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::TRANSLATE);
                         toolTip("Shortcut: T");
                         ImGui::SameLine();

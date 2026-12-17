@@ -294,6 +294,7 @@ void CourseState::loadSkyboxPreview()
             };
             std::vector<PropData> propModels;
 
+            dest.showLensFlare = false;
 
             cro::ConfigFile cfg;
             if (cfg.loadFromFile(path))
@@ -321,11 +322,11 @@ void CourseState::loadSkyboxPreview()
                         //materials.sunColour = p.getValue<cro::Colour>();
                     }
 
-                    /*else if (name == "sun_pos")
+                    else if (name == "sun_pos")
                     {
-                        materials.requestLensFlare = true;
-                        materials.sunPos = p.getValue<glm::vec3>();
-                    }*/
+                        dest.showLensFlare = true;
+                        dest.lensFlarePos = p.getValue<glm::vec3>();
+                    }
 
                     else if (name == "clouds")
                     {
@@ -524,6 +525,9 @@ void CourseState::applySkyboxPreview()
         {
             waterScale = 1.f;
         }
+
+        m_lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().position = m_skyboxNight.lensFlarePos;
+        m_lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().visible = m_skyboxNight.showLensFlare;
     }
     else
     {
@@ -540,6 +544,9 @@ void CourseState::applySkyboxPreview()
         {
             waterScale = 1.f;
         }
+
+        m_lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().position = m_skyboxDay.lensFlarePos;
+        m_lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().visible = m_skyboxDay.showLensFlare;
     }
 
     //not sure why we stashed this here, it's the same entity in both...

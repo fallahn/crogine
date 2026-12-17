@@ -212,9 +212,15 @@ void SkyboxState::preRender()
     cam.setActivePass(cro::Camera::Pass::Final);
     cam.viewport = oldVP;
 
-    //TODO main scene to buffer
+    //main scene to buffer
     m_sharedMaterials.sceneBuffer.clear(cro::Colour::Blue);
     m_scenes[m_sceneIndex]->render();
+
+    //normally this is done so we can render the main
+    //scene over the skybox - however the lens flare
+    //also tests against it so we clear it to prevent
+    //incorrect results from the skybox
+    glClear(GL_DEPTH_BUFFER_BIT);
     m_sharedMaterials.sceneBuffer.display();
 
     if (m_sceneIndex == 1)
@@ -399,8 +405,36 @@ void SkyboxState::createUI()
     entity.getComponent<cro::Drawable2D>().bindUniform("u_maskTexture", m_sharedMaterials.sceneBuffer.getTexture(MRTIndex::Normal));
     entity.addComponent<cro::Sprite>(m_sharedMaterials.sceneBuffer.getTexture());
 
+    auto sceneEnt = entity;
 
-    auto resize = [this, entity](cro::Camera& cam) mutable
+    //lens flare
+    for (auto i = 0u; i < m_scenes.size(); ++i)
+    {
+        auto& t = m_resources.textures.get("assets/golf/images/lens_flare.png");
+        t.setRepeated(false);
+
+        auto* shader = &m_resources.shaders.get(ShaderID::LensFlare);
+
+        entity = m_uiScene.createEntity();
+        entity.addComponent<cro::Transform>().setPosition({ 0.f, 0.f, 0.01f });
+        entity.addComponent<cro::Drawable2D>().setPrimitiveType(GL_TRIANGLES);
+        entity.getComponent<cro::Drawable2D>().setBlendMode(cro::Material::BlendMode::Additive);
+        entity.getComponent<cro::Drawable2D>().setTexture(&t);
+        entity.getComponent<cro::Drawable2D>().setShader(shader);
+        entity.addComponent<cro::Callback>().active = true;
+        entity.getComponent<cro::Callback>().setUserData<LensFlareData>().visible = m_skyProperties[i].enableLensFlare;
+        entity.getComponent<cro::Callback>().getUserData<LensFlareData>().position = m_skyProperties[i].lensFlarePosition;
+        LensFlareCallback cb = LensFlareCallback(*m_scenes[i], shader->getGLHandle(), shader->getUniformID("u_sourcePosition"));
+
+        entity.getComponent<cro::Callback>().function = cb;
+
+        entity.getComponent<cro::Drawable2D>().bindUniform("u_depthTexture", m_sharedMaterials.sceneBuffer.getDepthTexture());
+        m_skyProperties[i].lensFlare = entity;
+        sceneEnt.getComponent<cro::Transform>().addChild(entity.getComponent<cro::Transform>());
+    }
+
+
+    auto resize = [this, sceneEnt](cro::Camera& cam) mutable
         {
             const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
             cam.setOrthographic(0.f, windowSize.x, 0.f, windowSize.y, -2.f, 2.f);
@@ -410,7 +444,12 @@ void SkyboxState::createUI()
             //one and also needs to know the calculated size for the render output
 
             //don't forget to do this!!
-            entity.getComponent<cro::Sprite>().setTextureRect({ glm::vec2(0.f), glm::vec2(m_sharedMaterials.sceneBuffer.getSize()) });
+            const auto targetSize = glm::vec2(m_sharedMaterials.sceneBuffer.getSize());
+            sceneEnt.getComponent<cro::Sprite>().setTextureRect({ glm::vec2(0.f), targetSize });
+            for (auto& p : m_skyProperties)
+            {
+                p.lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().targetSize = targetSize;
+            }
         };
     auto& cam = m_uiScene.getActiveCamera().getComponent<cro::Camera>();
     resize(cam);

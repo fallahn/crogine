@@ -699,6 +699,7 @@
     <ClCompile Include="src\editor\GrassProcessing.cpp" />
     <ClCompile Include="src\editor\HelpWindow.cpp" />
     <ClCompile Include="src\editor\HoleState.cpp" />
+    <ClCompile Include="src\editor\LensFlareCallback.cpp" />
     <ClCompile Include="src\editor\SkyboxModelSystem.cpp" />
     <ClCompile Include="src\editor\SkyboxState.cpp" />
     <ClCompile Include="src\editor\SkyboxStateWindows.cpp" />

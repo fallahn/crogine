@@ -68,6 +68,7 @@ private:
     cro::Scene m_gameScene;
     cro::Scene m_skyScene;
     cro::Scene m_uiScene; //used to draw render target output and lens flare
+    cro::Entity m_lensFlare;
 
     //actually references the sharedData resources so all states can share this TODO remove
     cro::ResourceCollection& m_resources;
@@ -149,7 +150,9 @@ private:
         cro::Entity root; //used to hide when toggling day / night
         
         float stars = 0.f;
-        bool showWater;
+        glm::vec3 lensFlarePos = glm::vec3(0.f);
+        bool showLensFlare = false;
+        bool showWater = true;
     };
     cro::Entity m_waterEntity;
     SkyboxPreview m_skyboxDay;

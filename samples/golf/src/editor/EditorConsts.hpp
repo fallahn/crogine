@@ -29,9 +29,9 @@ source distribution.
 
 #pragma once
 
-#include <crogine/gui/detail/imgui.h>
-
 #include <crogine/core/App.hpp>
+#include <crogine/gui/detail/imgui.h>
+#include <crogine/detail/glm/vec3.hpp>
 
 static constexpr float MinPreviewFOV = 10.f;
 static constexpr float MaxPreviewFOV = 90.f;
@@ -48,3 +48,26 @@ static constexpr std::uint32_t TerrainY = 30u;
 static constexpr std::size_t MaxTreesets = 4;
 
 static constexpr float SkyboxExtents = 10.f; //this is +/-
+
+namespace cro
+{
+    class Scene;
+}
+
+struct LensFlareData final
+{
+    glm::vec3 position = glm::vec3(0.f);
+    glm::vec2 targetSize = glm::vec2(0.f); //render target size
+    bool visible = false;
+};
+
+struct LensFlareCallback final
+{
+    LensFlareCallback(cro::Scene& s, std::uint32_t sh, std::int32_t u) 
+        : skyScene(s), shaderID(sh), positionUniform(u) {}
+
+    cro::Scene& skyScene;
+    std::uint32_t shaderID = 0u;
+    std::int32_t positionUniform = -1;
+    void operator()(cro::Entity, float);
+};

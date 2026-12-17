@@ -2449,6 +2449,8 @@ void GolfState::spectateGroup(std::uint8_t group)
 
 void GolfState::updateLensFlare(cro::Entity e, float)
 {
+    //TODO we've basically repeated this for the editor,
+    //so eventually it would be nice to refactor to a single point.
     if (!m_sharedData.useLensFlare)
     {
         e.getComponent<cro::Transform>().setScale(glm::vec2(0.f));
@@ -2456,7 +2458,7 @@ void GolfState::updateLensFlare(cro::Entity e, float)
     }
     e.getComponent<cro::Transform>().setScale(glm::vec2(1.f));
 
-    auto ndc = m_skyScene.getActiveCamera().getComponent<cro::Camera>().getActivePass().viewProjectionMatrix * glm::vec4(m_lensFlare.sunPos, 1.f);
+    const auto ndc = m_skyScene.getActiveCamera().getComponent<cro::Camera>().getActivePass().viewProjectionMatrix * glm::vec4(m_lensFlare.sunPos, 1.f);
 
     bool visible = (ndc.w > 0);
     bool occluded = false;
@@ -2527,7 +2529,7 @@ void GolfState::updateLensFlare(cro::Entity e, float)
             }
 
             //make sure we're still visible in free cam mode/hidden UI
-            float depth = m_courseEnt.getComponent<cro::Transform>().getOrigin().z;
+            const float depth = m_courseEnt.getComponent<cro::Transform>().getOrigin().z;
             e.getComponent<cro::Transform>().setOrigin({ 0.f, 0.f, depth });
         }
     }

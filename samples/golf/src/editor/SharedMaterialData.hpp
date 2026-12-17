@@ -44,13 +44,13 @@ struct MaterialID final
 {
     enum
     {
-        Horizon, HorizonSun, Water, Cloud, CloudRing,
+        Horizon, HorizonSun, LensFlare, Cloud, CloudRing,
         Cel, CelTextured, CelTexturedMasked,
         CelTexturedSkinned, CelTexturedSkinnedMasked,
         Course, Billboard, BillboardShadow,
         Branch, Leaf,
         BranchShadow, LeafShadow,
-        Terrain, TerrainShadow,
+        Terrain, TerrainShadow, Water,
 
         Glass,
 
