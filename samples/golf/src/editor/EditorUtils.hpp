@@ -65,11 +65,13 @@ static inline void toolTip(const std::string& desc)
 {
     if (ImGui::IsItemHovered())
     {
+        ImGui::PushStyleColor(ImGuiCol_Border, { 0.f, 0.f, 0.f, 1.f });
         ImGui::BeginTooltip();
         ImGui::PushTextWrapPos(ImGui::GetFontSize() * 34.f);
         ImGui::TextUnformatted(desc.c_str());
         ImGui::PopTextWrapPos();
         ImGui::EndTooltip();
+        ImGui::PopStyleColor();
     }
 }
 

@@ -168,7 +168,7 @@ bool EditorApp::initialise()
     ImGuiStyle& style = ImGui::GetStyle();
     style.FrameRounding = 1.f;
     style.ScrollbarRounding = 1.f;
-    style.WindowRounding = 0.f;
+    style.WindowRounding = 1.f;
     style.Colors[ImGuiCol_Border] = ImVec4(borderColour.r, borderColour.g, borderColour.b, 1.f);
     
     //ImGui::GetIO().FontDefault = ImGui::GetIO().Fonts->AddFontFromFileTTF("assets/golf/fonts/HP_100LX.ttf", 12.f);
