@@ -86,6 +86,8 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
     {
         if (evt.button.button == SDL_BUTTON_RIGHT)
         {
+            //send it to the system so that it can cancel any active input
+            m_scenes[m_sceneIndex]->getSystem<CameraControllerSystem>()->handleEvent(evt);
             m_scenes[m_sceneIndex]->getActiveCamera().getComponent<CameraController>().active = false;
             cro::App::getWindow().setMouseCaptured(false);
         }

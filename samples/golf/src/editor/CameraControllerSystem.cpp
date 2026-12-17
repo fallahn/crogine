@@ -200,6 +200,13 @@ void CameraControllerSystem::handleEvent(const cro::Event& evt)
         xAvg.addValue(evt.motion.xrel);
         yAvg.addValue(evt.motion.yrel);
         break;
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        //if user lets go of mouse reset all input
+        if (evt.button.button == SDL_BUTTON_RIGHT)
+        {
+            m_input.buttonFlags = 0;
+        }
+        break;
     /*case SDL_EVENT_MOUSE_WHEEL:
         m_input.wheel = evt.wheel.y * WheelZoomMultiplier;
         break;*/
