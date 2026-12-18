@@ -336,8 +336,8 @@ void SkyboxState::drawPropertiesPanel()
                         auto& tx = selectedEnt.getComponent<cro::Transform>();
                         auto pos = tx.getPosition();
                         ImGui::Text("Position");
-                        ImGui::SetNextItemWidth(ProjectPanelWidth - 40.f);
-                        if (ImGui::InputFloat3("##position", &pos[0]))
+                        ImGui::SetNextItemWidth(ProjectPanelWidth - 80.f);
+                        if (ImGui::InputFloat3("##position", &pos[0], "%.2f"))
                         {
                             pos = glm::clamp(pos, glm::vec3(-SkyboxExtents), glm::vec3(SkyboxExtents));
                             tx.setPosition(pos);
@@ -350,10 +350,24 @@ void SkyboxState::drawPropertiesPanel()
                             selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex); //applies the reset trasnform to the gizmo
                         }
                         toolTip("Reset the position");
+                        ImGui::SameLine();
+                        if (ImGui::Button("C##pos", { 14.f, 0.f }))
+                        {
+                            m_transformClipboard.position = pos;
+                            LogI << "Copied position " << pos << std::endl;
+                        }
+                        toolTip("Copy the position to paste on another model");
+                        ImGui::SameLine();
+                        if (ImGui::Button("P##pos", { 14.f, 0.f }))
+                        {
+                            tx.setPosition(m_transformClipboard.position);
+                            selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
+                        }
+                        toolTip("Paste a previously copied position");
 
                         //rotation is a special case...
                         ImGui::Text("Rotation");
-                        ImGui::SetNextItemWidth(ProjectPanelWidth - 40.f);
+                        ImGui::SetNextItemWidth(ProjectPanelWidth - 80.f);
                         //if (ImGui::InputFloat("##rotation", &m_skyProperties[m_sceneIndex].selectedModelOrientation[1]))
                         if (ImGui::SliderFloat("##rotation", &m_skyProperties[m_sceneIndex].selectedModelOrientation[1], 
                             -cro::Util::Const::PI, cro::Util::Const::PI, "%.2f", ImGuiSliderFlags_ClampOnInput))
@@ -370,11 +384,25 @@ void SkyboxState::drawPropertiesPanel()
                             selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
                         }
                         toolTip("Reset the rotation");
+                        ImGui::SameLine();
+                        if (ImGui::Button("C##rot", { 14.f, 0.f }))
+                        {
+                            m_transformClipboard.rotation = tx.getRotation();
+                            LogI << "Copied rotation " << m_skyProperties[m_sceneIndex].selectedModelOrientation[1] << std::endl;
+                        }
+                        toolTip("Copy the rotation to paste on another model");
+                        ImGui::SameLine();
+                        if (ImGui::Button("P##rot", { 14.f, 0.f }))
+                        {
+                            tx.setRotation(m_transformClipboard.rotation);
+                            selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
+                        }
+                        toolTip("Paste a previously copied rotation");
 
 
                         auto scale = tx.getScale();
                         ImGui::Text("Scale");
-                        ImGui::SetNextItemWidth(ProjectPanelWidth - 40.f);
+                        ImGui::SetNextItemWidth(ProjectPanelWidth - 80.f);
                         if (ImGui::SliderFloat("##scale", &scale[0], 0.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
                         {
                             //scale = glm::clamp(scale, glm::vec3(0.f), glm::vec3(10.f));
@@ -390,6 +418,21 @@ void SkyboxState::drawPropertiesPanel()
                             selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
                         }
                         toolTip("Reset the scale");
+                        ImGui::SameLine();
+                        if (ImGui::Button("C##sca", { 14.f, 0.f }))
+                        {
+                            m_transformClipboard.scale = scale;
+                            LogI << "Copied scale " << scale.x << std::endl;
+                        }
+                        toolTip("Copy the scale to paste on another model");
+                        ImGui::SameLine();
+                        if (ImGui::Button("P##sca", { 14.f, 0.f }))
+                        {
+                            tx.setScale(m_transformClipboard.scale);
+                            selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
+                        }
+                        toolTip("Paste a previously copied scale");
+
 
 
                         ImGui::NewLine();

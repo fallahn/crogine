@@ -107,6 +107,13 @@ private:
     glm::mat4 m_gizmoTransform;
     glm::mat4 m_gizmoScale;
 
+    struct TransformClipboard final
+    {
+        glm::quat rotation = cro::Transform::QUAT_IDENTITY;
+        glm::vec3 position = glm::vec3(0.f);
+        glm::vec3 scale = glm::vec3(1.f);
+    }m_transformClipboard;
+
     void addSystems();
     void loadAssets();
     void createScene();
