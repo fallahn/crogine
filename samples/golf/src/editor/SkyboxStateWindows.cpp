@@ -28,7 +28,6 @@ source distribution.
 -----------------------------------------------------------------------*/
 
 #include "CameraControllerSystem.hpp"
-#include "EditorUtils.hpp"
 #include "SharedMaterialData.hpp"
 #include "SharedProjectData.hpp"
 #include "SkyboxModelSystem.hpp"
@@ -105,6 +104,7 @@ void SkyboxState::drawPropertiesPanel()
                 flags = ImGuiTabItemFlags_SetSelected;
 
                 //copy the camera settings from one scene to the other
+                //TODO this needs to be done for bother camera in each scene
                 const auto src = m_scenes[m_sceneIndex]->getActiveCamera();
                 const auto tx = src.getComponent<cro::Transform>().getLocalTransform();
                 auto dst = m_scenes[(m_sceneIndex + 1) % 2]->getActiveCamera();
@@ -120,6 +120,8 @@ void SkyboxState::drawPropertiesPanel()
                 {
                     selectModel(m_skyProperties[t].selectedModelIndex);
                 }
+
+                m_skyProperties[t].requestedCamera = m_editorSettings.skyboxCameraIndices[t];
             }
 
             if (ImGui::BeginTabItem(TabNames[t].c_str(), nullptr, flags))
@@ -544,14 +546,19 @@ void SkyboxState::drawManipulator()
 
 void SkyboxState::drawCameraSelection()
 {
-    const auto camID = drawCameraBar(m_requestedCamera);
-    m_requestedCamera = -1;
+    const auto camID = drawCameraBar(m_skyProperties[m_sceneIndex].requestedCamera);
+    m_skyProperties[m_sceneIndex].requestedCamera = -1;
 
     if (camID != -1)
     {
-        m_editorSettings.skyboxCameraIndex = camID;
+        m_editorSettings.skyboxCameraIndices[m_sceneIndex] = camID;
 
-        //TODO switch camera based on ID
+        //switch camera based on ID
+        auto oldCam = m_scenes[m_sceneIndex]->getActiveCamera();
+        m_skyProperties[m_sceneIndex].cameras[camID].getComponent<cro::Camera>().active = true;
+        m_scenes[m_sceneIndex]->setActiveCamera(m_skyProperties[m_sceneIndex].cameras[camID]);
+
+        oldCam.getComponent<cro::Camera>().active = false;
     }
 }
 

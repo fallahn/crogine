@@ -30,6 +30,7 @@ source distribution.
 #pragma once
 
 #include "../StateIDs.hpp"
+#include "EditorUtils.hpp"
 #include "HelpWindow.hpp"
 
 #include <crogine/core/State.hpp>
@@ -90,6 +91,8 @@ private:
 
     struct SkyProperty final
     {
+        std::array<cro::Entity, CameraIndex::Count> cameras = {};
+
         cro::Entity clouds;
         cro::Entity water;
         cro::Entity lensFlare;
@@ -97,6 +100,8 @@ private:
         glm::vec3 lensFlareOrientation = glm::vec3(0.f); //used by UI
         glm::vec3 selectedModelOrientation = glm::vec3(0.f);
         std::uint32_t selectedModelIndex = 0;
+        std::int32_t requestedCamera = 0;
+
         bool loadClouds = true;
         bool showWater = true;
         bool enableLensFlare = true;
@@ -114,7 +119,7 @@ private:
         glm::vec3 scale = glm::vec3(1.f);
     }m_transformClipboard;
 
-    std::int32_t m_requestedCamera;
+
 
     void addSystems();
     void loadAssets();

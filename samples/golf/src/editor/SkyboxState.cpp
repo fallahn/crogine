@@ -28,7 +28,6 @@ source distribution.
 -----------------------------------------------------------------------*/
 
 #include "CameraControllerSystem.hpp"
-#include "EditorUtils.hpp"
 #include "SharedMaterialData.hpp"
 #include "SharedProjectData.hpp"
 #include "SkyboxModelSystem.hpp"
@@ -67,11 +66,15 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     m_editorSettings    (ps.editorSettings),
     m_gizmoMode         (ImGuizmo::OPERATION::TRANSLATE),
     m_gizmoTransform    (1.f),
-    m_gizmoScale        (1.f),
-    m_requestedCamera   (ps.editorSettings.skyboxCameraIndex)
+    m_gizmoScale        (1.f)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Skybox Editor (" + ps.projectSettings.name + ")");
     cro::App::getInstance().setClearColour(ps.editorSettings.backgroundColour);
+
+    for (auto i = 0u; i < m_skyProperties.size(); ++i)
+    {
+        m_skyProperties[i].requestedCamera = ps.editorSettings.skyboxCameraIndices[i];
+    }
 
     context.mainWindow.loadResources([this]() {
         addSystems();
@@ -142,13 +145,13 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
             case SDLK_TAB:
                 if (evt.key.mod & SDL_KMOD_SHIFT)
                 {
-                    m_requestedCamera = (m_editorSettings.skyboxCameraIndex + (CameraIndex::Count - 1)) % CameraIndex::Count;
+                    m_skyProperties[m_sceneIndex].requestedCamera = (m_editorSettings.skyboxCameraIndices[m_sceneIndex] + (CameraIndex::Count - 1)) % CameraIndex::Count;
                 }
                 else
                 {
-                    m_requestedCamera = (m_editorSettings.skyboxCameraIndex + 1) % CameraIndex::Count;
+                    m_skyProperties[m_sceneIndex].requestedCamera = (m_editorSettings.skyboxCameraIndices[m_sceneIndex] + 1) % CameraIndex::Count;
                 }
-                break;
+                return false;
             case SDLK_T:
                 m_gizmoMode = ImGuizmo::OPERATION::TRANSLATE;
                 break;
@@ -386,6 +389,7 @@ void SkyboxState::createScene()
 
     const auto tx = m_editorSettings.skyboxCameraTransform;
 
+    //3D camera
     auto& cam = m_dayScene.getActiveCamera().getComponent<cro::Camera>();
     cam.reflectionBuffer.create(512, 512);
     cam.resizeCallback = resize;
@@ -393,7 +397,8 @@ void SkyboxState::createScene()
 
     m_dayScene.getActiveCamera().getComponent<cro::Transform>().setLocalTransform(tx);
     m_dayScene.getActiveCamera().addComponent<CameraController>().correctPitch(m_dayScene.getActiveCamera().getComponent<cro::Transform>().getRotation());
-    
+    m_skyProperties[0].cameras[CameraIndex::ThreeDee] = m_dayScene.getActiveCamera();
+
     auto sunEnt = m_dayScene.getSunlight();
     sunEnt.getComponent<cro::Transform>().setRotation(cro::Transform::Y_AXIS, -130.f * cro::Util::Const::degToRad);
     sunEnt.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -75.f * cro::Util::Const::degToRad);
@@ -406,11 +411,51 @@ void SkyboxState::createScene()
 
     m_nightScene.getActiveCamera().getComponent<cro::Transform>().setLocalTransform(tx);
     m_nightScene.getActiveCamera().addComponent<CameraController>().correctPitch(m_nightScene.getActiveCamera().getComponent<cro::Transform>().getRotation());
+    m_skyProperties[1].cameras[CameraIndex::ThreeDee] = m_nightScene.getActiveCamera();
+
 
     sunEnt = m_nightScene.getSunlight();
     sunEnt.getComponent<cro::Transform>().setRotation(cro::Transform::Y_AXIS, -130.f * cro::Util::Const::degToRad);
     sunEnt.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -75.f * cro::Util::Const::degToRad);
     sunEnt.getComponent<cro::Sunlight>().setColour(SkyNight);
+
+
+
+
+    //cameras for top down view
+    const auto resizeOrtho =
+        [](cro::Camera& cam)
+        {
+            //TODO include current zoom
+            const auto winSize = glm::vec2(cro::App::getWindow().getSize()) / 2.f;
+            //TODO this assumes X is wider - it might not be
+            const float ratio = winSize.y / winSize.x;
+
+            cam.setOrthographic(-SkyboxExtents, SkyboxExtents, -SkyboxExtents * ratio, SkyboxExtents * ratio, 0.01f, 20.f);
+            cam.viewport = { 0.f, 0.f, 1.f, 1.f };
+        };
+
+    auto entity = m_dayScene.createEntity();
+    entity.addComponent<cro::Transform>().setPosition({ 0.f, 10.f, 0.f });
+    entity.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -90.f * cro::Util::Const::degToRad);
+    entity.addComponent<CameraController>();
+    auto& topCam1 = entity.addComponent<cro::Camera>();
+    topCam1.active = false;
+    topCam1.reflectionBuffer.create(1, 1); //TODO we don't really need this we can share it with the other camera
+    topCam1.resizeCallback = resizeOrtho;
+    resizeOrtho(topCam1);
+    m_skyProperties[0].cameras[CameraIndex::Top] = entity;
+
+    entity = m_nightScene.createEntity();
+    entity.addComponent<cro::Transform>().setPosition({ 0.f, 10.f, 0.f });
+    entity.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -90.f * cro::Util::Const::degToRad);
+    entity.addComponent<CameraController>(); //TODO we don't want this - just here to stop crashing
+    auto& topCam2 = entity.addComponent<cro::Camera>();
+    topCam2.active = false;
+    topCam2.reflectionBuffer.create(2, 2);
+    topCam2.resizeCallback = resizeOrtho;
+    resizeOrtho(topCam2);
+    m_skyProperties[1].cameras[CameraIndex::Top] = entity;
 }
 
 void SkyboxState::createUI()
