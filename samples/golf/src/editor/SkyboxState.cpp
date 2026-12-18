@@ -65,7 +65,9 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     m_projectSettings   (ps.projectSettings),
     m_helpWindow        (ps.helpWindow),
     m_editorSettings    (ps.editorSettings),
-    m_gizmoMode         (ImGuizmo::OPERATION::TRANSLATE)
+    m_gizmoMode         (ImGuizmo::OPERATION::TRANSLATE),
+    m_gizmoTransform    (1.f),
+    m_gizmoScale        (1.f)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Skybox Editor (" + ps.projectSettings.name + ")");
     cro::App::getInstance().setClearColour(ps.editorSettings.backgroundColour);
@@ -75,6 +77,18 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
         loadAssets();
         createScene();
         createUI();
+
+        //hacky delay to select the first model
+        auto entity = m_dayScene.createEntity();
+        entity.addComponent<cro::Callback>().active = true;
+        entity.getComponent<cro::Callback>().function =
+            [this](cro::Entity e, float)
+            {
+                selectModel(0);
+
+                e.getComponent<cro::Callback>().active = false;
+                m_dayScene.destroyEntity(e);
+            };
     });
 }
 
@@ -131,7 +145,8 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                 m_gizmoMode = ImGuizmo::OPERATION::ROTATE_Y;
                 break;
             case SDLK_S:
-                m_gizmoMode = ImGuizmo::OPERATION::SCALE;
+                //m_gizmoMode = ImGuizmo::OPERATION::SCALE;
+                //scaling with imguizmo is broken - see https://github.com/CedricGuillemet/ImGuizmo/issues
                 break;
             }
         }

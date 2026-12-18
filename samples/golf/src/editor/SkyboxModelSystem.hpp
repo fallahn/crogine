@@ -39,6 +39,8 @@ struct SkyboxModel final
     std::string name;
     float rotation = 0.f; //ie should this model rotate around the centre of the skybox
     bool skylight = false; //gets darker with lack of sunlight else 'self-illuminates'
+
+    bool selected = false;
 };
 
 //provides a way of filtering out scene-specifc entities as well

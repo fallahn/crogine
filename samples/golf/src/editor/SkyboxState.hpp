@@ -104,6 +104,8 @@ private:
     std::array<SkyProperty, 2u> m_skyProperties = {};
 
     ImGuizmo::OPERATION m_gizmoMode;
+    glm::mat4 m_gizmoTransform;
+    glm::mat4 m_gizmoScale;
 
     void addSystems();
     void loadAssets();
@@ -120,4 +122,6 @@ private:
     void drawMenuBar();
     void drawPropertiesPanel();
     void drawManipulator();
+
+    void selectModel(std::uint32_t index); //uses current index from sky properties.
 };
