@@ -277,7 +277,7 @@ void SkyboxState::drawPropertiesPanel()
                         }
 
                         ImGui::NewLine();
-                        if (ImGui::Button("Duplicate Selected", {ProjectPanelWidth - 46.f, 0.f}))
+                        /*if (ImGui::Button("Duplicate Selected", {ProjectPanelWidth - 46.f, 0.f}))
                         {
                             if (duplicateSkyboxModel(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]))
                             {
@@ -304,13 +304,16 @@ void SkyboxState::drawPropertiesPanel()
                                 cro::FileSystem::showMessageBox("Warning", "Some or all models failed to duplicate.\nSee console output for more information");
                             }
                         }
-                        helpMarker("Duplicates all the models into the night scene if this is the day scene and vice versa");
+                        helpMarker("Duplicates all the models into the night scene if this is the day scene and vice versa");*/
                         if (ImGui::Button("Remove Selected", { ProjectPanelWidth - 46.f, 0.f }))
                         {
-                            m_scenes[m_sceneIndex]->destroyEntity(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]);
-                            if (m_skyProperties[m_sceneIndex].selectedModelIndex > 0u)
+                            if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you want to remove this model?", cro::FileSystem::YesNo))
                             {
-                                m_skyProperties[m_sceneIndex].selectedModelIndex--;
+                                m_scenes[m_sceneIndex]->destroyEntity(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]);
+                                if (m_skyProperties[m_sceneIndex].selectedModelIndex > 0u)
+                                {
+                                    m_skyProperties[m_sceneIndex].selectedModelIndex--;
+                                }
                             }
                         }
                         helpMarker("Removes the selected model");
@@ -539,15 +542,30 @@ void SkyboxState::drawManipulator()
     }
 }
 
+void SkyboxState::drawCameraSelection()
+{
+    const auto camID = drawCameraBar(m_requestedCamera);
+    m_requestedCamera = -1;
+
+    if (camID != -1)
+    {
+        m_editorSettings.skyboxCameraIndex = camID;
+
+        //TODO switch camera based on ID
+    }
+}
+
 void SkyboxState::selectModel(std::uint32_t index)
 {
     auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
     if (!entities.empty())
     {
         //unselect old
+        //entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<cro::Model>().setMaterialProperty(0, "u_editorColour", cro::Colour::Black);
         entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().selected = false;
         m_skyProperties[m_sceneIndex].selectedModelIndex = index;
         entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().selected = true;
+        //entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<cro::Model>().setMaterialProperty(0, "u_editorColour", cro::Colour::Red);
 
         //only pick the euler rotation here, once
         //so that we're always applying it from the UI copy

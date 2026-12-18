@@ -130,7 +130,10 @@ namespace cro
         /*!
         \brief Requests the internal MeshBuilder to create a wireframe sub-mesh
         in the final sub-mesh slot. Note that this is only implemented on models
-        loaded via the ModelBinary (*.cmb) format.
+        loaded via the ModelBinary (*.cmb) format. If this particular models is
+        already loaded in the given resource manager *without* a wireframe created
+        then that will be automatically returned instead of a new instance, and
+        this setting will do nothing.
         \param create When set to true all subsequent model loads will attempt
         wireframe creation.
         */

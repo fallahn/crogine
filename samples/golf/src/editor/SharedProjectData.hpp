@@ -63,6 +63,7 @@ struct EditorSettings final
     float invertY = 1.f;
 
     glm::mat4 skyboxCameraTransform = glm::mat4(1.f);
+    std::int32_t skyboxCameraIndex = 0;
 
     bool previewNightMode = false;
     bool audioscapeChanged = true; //updated when selecting a new audioscape so we know if we need to rebuild on play

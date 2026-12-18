@@ -114,6 +114,8 @@ private:
         glm::vec3 scale = glm::vec3(1.f);
     }m_transformClipboard;
 
+    std::int32_t m_requestedCamera;
+
     void addSystems();
     void loadAssets();
     void createScene();
@@ -129,6 +131,7 @@ private:
     void drawMenuBar();
     void drawPropertiesPanel();
     void drawManipulator();
+    void drawCameraSelection();
 
     void selectModel(std::uint32_t index); //uses current index from sky properties.
 };

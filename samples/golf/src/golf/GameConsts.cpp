@@ -640,9 +640,10 @@ cro::Entity loadSkybox(const std::filesystem::path& path, cro::Scene& skyScene, 
     }
 
     cro::ModelDefinition md(resources);
+    //md.createWireframe(true); //Dear Future Me: this won't work if we already cached the models in the resource manager
     for (const auto& model : propModels)
     {
-        if (md.loadFromFile(model.path))
+        if (md.loadFromFile(model.path/*, false, false, true*/))
         {
             auto entity = skyScene.createEntity();
             entity.addComponent<cro::Transform>().setPosition(model.position);

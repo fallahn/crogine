@@ -479,12 +479,12 @@ void CourseState::loadAssets()
 
 
     //materials
-    m_resources.shaders.loadFromString(ShaderID::Horizon, HorizonVert, HorizonFrag, "#define USE_MRT\n");
+    m_resources.shaders.loadFromString(ShaderID::Horizon, HorizonVert, HorizonFrag, "#define USE_MRT\n");/*#define EDITOR_COLOUR\n*/
     auto* shader = &m_resources.shaders.get(ShaderID::Horizon);
     m_sharedMaterials.materialIDs[MaterialID::Horizon] = m_resources.materials.add(*shader);
 
     //this version is affected by the sunlight colour of the scene
-    m_resources.shaders.loadFromString(ShaderID::HorizonSun, HorizonVert, HorizonFrag, "#define SUNLIGHT\n#define USE_MRT\n");
+    m_resources.shaders.loadFromString(ShaderID::HorizonSun, HorizonVert, HorizonFrag, "#define SUNLIGHT\n#define USE_MRT\n");/*#define EDITOR_COLOUR\n*/
     shader = &m_resources.shaders.get(ShaderID::HorizonSun);
     m_sharedMaterials.materialIDs[MaterialID::HorizonSun] = m_resources.materials.add(*shader);
 

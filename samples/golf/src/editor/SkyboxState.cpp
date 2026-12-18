@@ -67,7 +67,8 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     m_editorSettings    (ps.editorSettings),
     m_gizmoMode         (ImGuizmo::OPERATION::TRANSLATE),
     m_gizmoTransform    (1.f),
-    m_gizmoScale        (1.f)
+    m_gizmoScale        (1.f),
+    m_requestedCamera   (ps.editorSettings.skyboxCameraIndex)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Skybox Editor (" + ps.projectSettings.name + ")");
     cro::App::getInstance().setClearColour(ps.editorSettings.backgroundColour);
@@ -138,6 +139,16 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
             switch (evt.key.key)
             {
             default: break;
+            case SDLK_TAB:
+                if (evt.key.mod & SDL_KMOD_SHIFT)
+                {
+                    m_requestedCamera = (m_editorSettings.skyboxCameraIndex + (CameraIndex::Count - 1)) % CameraIndex::Count;
+                }
+                else
+                {
+                    m_requestedCamera = (m_editorSettings.skyboxCameraIndex + 1) % CameraIndex::Count;
+                }
+                break;
             case SDLK_T:
                 m_gizmoMode = ImGuizmo::OPERATION::TRANSLATE;
                 break;
@@ -230,6 +241,10 @@ void SkyboxState::preRender()
     cam.viewport = oldVP;
 
     //main scene to buffer
+#ifndef __APPLE__
+    glEnable(GL_LINE_SMOOTH);
+    glLineWidth(1.5f);
+#endif
     m_sharedMaterials.sceneBuffer.clear(cro::Colour::Blue);
     m_scenes[m_sceneIndex]->render();
 
@@ -322,7 +337,7 @@ void SkyboxState::createScene()
             entity.addComponent<cro::Transform>().setScale(glm::vec3(0.5f));
             md.createModel(entity);
             entity.getComponent<cro::Model>().setMaterialProperty(0, "u_colour", cro::Colour::Magenta);
-            entity.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Pass::Final, 0).blendMode = cro::Material::BlendMode::Additive;
+            //entity.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Pass::Final, 0).blendMode = cro::Material::BlendMode::Additive;
             m_wireframeModels[i][WireframeID::LensFlare] = entity;
         }
     }
@@ -405,6 +420,7 @@ void SkyboxState::createUI()
             drawMenuBar();
             drawInfoBar(m_projectSettings.messageColour);
             drawPropertiesPanel();
+            drawCameraSelection();
             drawManipulator();
             drawMouseControls(m_editorSettings, &m_editorSettings.drawMouseSettings);
             drawCameraControls(m_editorSettings, m_scenes[m_sceneIndex]->getActiveCamera().getComponent<cro::Camera>(), &m_editorSettings.drawCameraSettings);
@@ -561,6 +577,13 @@ void SkyboxState::loadSkyboxFiles()
                 }
                 m_wireframeModels[index][WireframeID::LensFlare].getComponent<cro::Model>().setHidden(!m_skyProperties[index].enableLensFlare);
                 m_wireframeModels[index][WireframeID::LensFlare].getComponent<cro::Transform>().setPosition(m_skyProperties[index].lensFlarePosition);
+
+                /*m_scenes[index]->simulate(0.f);
+                auto& entities = m_scenes[index]->getSystem<SkyboxModelSystem>()->getEntities();
+                for (auto e : entities)
+                {
+                    e.getComponent<cro::Model>().setMaterialProperty(0, "u_editorColour", cro::Colour::Black);
+                }*/
             }
         };
 
@@ -629,6 +652,7 @@ void SkyboxState::addSkyboxModel()
     if (!path.empty())
     {
         cro::ModelDefinition md(m_resources);
+        //md.createWireframe(true);
         if (md.loadFromFile(path))
         {
             auto entity = m_scenes[m_sceneIndex]->createEntity();

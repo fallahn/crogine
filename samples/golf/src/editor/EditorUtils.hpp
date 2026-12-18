@@ -251,3 +251,56 @@ static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam, bool
         }
     }
 }
+
+struct CameraIndex final
+{
+    enum
+    {
+        ThreeDee, Top,
+        //Front, Side,
+        Count
+    };
+};
+
+static const std::array<std::string, CameraIndex::Count> CameraLabels = 
+//{ std::string("3D"), std::string("Top"), std::string("Front"), std::string("Side") };
+{ std::string("3D"), std::string("Top") };
+
+static inline std::int32_t drawCameraBar(std::int32_t selectedIndex)
+{
+    std::int32_t ret = -1;
+
+    const auto DisplaySize = glm::vec2(cro::App::getWindow().getSize());
+    const auto WindowSize = glm::vec2(DisplaySize.x - ProjectPanelWidth, 30.f);
+    const auto WindowPos = glm::vec2(ProjectPanelWidth, InfoBarHeight + ToolBarSize);
+
+    ImGui::SetNextWindowSize(WindowSize);
+    ImGui::SetNextWindowPos(WindowPos);
+    if (ImGui::Begin("##camera_tabs", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoResize))
+    {
+        ImGui::BeginTabBar("##camera_tabbar");
+
+        for (auto i = 0; i < CameraIndex::Count; ++i)
+        {
+            auto flags = 0;
+            if (selectedIndex == i)
+            {
+                flags = ImGuiTabItemFlags_SetSelected;
+                ret = selectedIndex;
+            }
+
+            if (ImGui::BeginTabItem(CameraLabels[i].c_str(), nullptr, flags))
+            {
+                ImGui::EndTabItem();
+            }
+            if (ImGui::IsItemClicked())
+            {
+                ret = i;
+            }
+        }
+        ImGui::EndTabBar();
+    }
+    ImGui::End();
+
+    return ret;
+}

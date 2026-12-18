@@ -723,6 +723,7 @@ void BinaryMeshBuilder::createWireframe(Mesh::Data& meshData, const std::vector<
 {
     if (m_createWireframe)
     {
+        LogI << "Creating wireframe..." << std::endl;
         if (meshData.primitiveType != GL_TRIANGLES)
         {
             LogW << "Requested wireframe creation for model, but primitive type not GL_TRIANGLES" << std::endl;
@@ -740,7 +741,7 @@ void BinaryMeshBuilder::createWireframe(Mesh::Data& meshData, const std::vector<
         std::vector<std::uint32_t> indices;
         for (const auto& data : indexData)
         {
-            assert(data.size() % 3 == 0); //else we have incomplet triangles...
+            assert(data.size() % 3 == 0); //else we have incomplete triangles...
             for (auto i = 0u; i < data.size(); i += 3u)
             {
                 indices.push_back(data[i]);

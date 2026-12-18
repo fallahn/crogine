@@ -274,6 +274,10 @@ uniform sampler2DArray u_depthMap;
     uniform sampler2D u_diffuseMap;
     uniform vec4 u_lightColour = vec4(1.0);
 
+#if defined(EDITOR_COLOUR)
+    uniform vec4 u_editorColour = vec4(0.0);
+#endif
+
     VARYING_IN vec4 v_colour;
     VARYING_IN vec2 v_texCoord;
 
@@ -287,6 +291,10 @@ uniform sampler2DArray u_depthMap;
         vec4 colour = TEXTURE(u_diffuseMap, v_texCoord);
         //colour.rgb *= (1.0 - u_density); //use the fog density to dim items - TODO for some reason the value always reads as >= 1
 #endif
+#if defined (EDITOR_COLOUR)
+        colour.rgb += u_editorColour.rgb;
+#endif
+
         FRAG_OUT = vec4(mix(WaterColour, colour.rgb, v_colour.g), 1.0);
 #if defined(USE_MRT)
         NORM_OUT = vec4(0.5,0.5,0.0,1.0);
