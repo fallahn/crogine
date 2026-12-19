@@ -37,6 +37,40 @@ source distribution.
 
 #include <crogine/util/Constants.hpp>
 
+
+//TODO this is duplicated from FpsCameraSystem
+struct RollingAvg final
+{
+    static constexpr std::size_t AvgSize = 3;
+    std::array<float, AvgSize> vals = {};
+
+    std::int32_t idx = 0;
+    float total = 0.f;
+
+    RollingAvg()
+    {
+        std::fill(vals.begin(), vals.end(), 0.f);
+    }
+
+    float getAvg()
+    {
+        total += vals[idx];
+        auto retVal = total / AvgSize;
+
+
+        idx = (idx + 1) % AvgSize;
+        total -= vals[idx];
+        vals[idx] = 0;
+
+        return retVal;
+    }
+
+    void addValue(std::int8_t v)
+    {
+        vals[idx] += v;
+    }
+};
+
 struct CameraController final
 {
     static constexpr float MaxPitch = 1.4f;
@@ -102,6 +136,9 @@ private:
             Sprint     = 0x400,
             Walk       = 0x800,
         };
+
+        RollingAvg xAvg;
+        RollingAvg yAvg;
 
         std::int32_t wheel = 0;
         std::uint16_t buttonFlags = 0;

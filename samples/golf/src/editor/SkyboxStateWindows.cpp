@@ -104,17 +104,26 @@ void SkyboxState::drawPropertiesPanel()
                 flags = ImGuiTabItemFlags_SetSelected;
 
                 //copy the camera settings from one scene to the other
-                //TODO this needs to be done for bother camera in each scene
-                const auto src = m_scenes[m_sceneIndex]->getActiveCamera();
-                const auto tx = src.getComponent<cro::Transform>().getLocalTransform();
-                auto dst = m_scenes[(m_sceneIndex + 1) % 2]->getActiveCamera();
+                auto src = m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee];
+                auto tx = src.getComponent<cro::Transform>().getLocalTransform();
+
+                auto dst = m_skyProperties[t].cameras[CameraIndex::ThreeDee];
                 dst.getComponent<cro::Transform>().setLocalTransform(tx);
                 dst.getComponent<CameraController>().correctPitch(dst.getComponent<cro::Transform>().getRotation());
                 dst.getComponent<cro::Camera>().resizeCallback(dst.getComponent<cro::Camera>()); //applies the current FOV
 
+                src = m_skyProperties[m_sceneIndex].cameras[CameraIndex::Top];
+                tx = src.getComponent<cro::Transform>().getLocalTransform();
+
+                dst = m_skyProperties[t].cameras[CameraIndex::Top];
+                dst.getComponent<cro::Transform>().setLocalTransform(tx);
+                dst.getComponent<cro::Camera>().resizeCallback(dst.getComponent<cro::Camera>());
+
+                //update lens flare visibility
                 m_skyProperties[t].lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().visible = m_skyProperties[t].enableLensFlare;
                 m_skyProperties[(t + 1) % 2].lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().visible = false;
 
+                //select active model
                 auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
                 if (!entities.empty())
                 {
@@ -555,10 +564,12 @@ void SkyboxState::drawCameraSelection()
 
         //switch camera based on ID
         auto oldCam = m_scenes[m_sceneIndex]->getActiveCamera();
+        oldCam.getComponent<cro::Camera>().active = false;
+        //when starting up this might actually be the same camera
+        //so disable it first just in case we want to enable it again...
         m_skyProperties[m_sceneIndex].cameras[camID].getComponent<cro::Camera>().active = true;
         m_scenes[m_sceneIndex]->setActiveCamera(m_skyProperties[m_sceneIndex].cameras[camID]);
 
-        oldCam.getComponent<cro::Camera>().active = false;
     }
 }
 

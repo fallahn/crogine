@@ -106,12 +106,12 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
         {
             //send it to the system so that it can cancel any active input
             m_scenes[m_sceneIndex]->getSystem<CameraControllerSystem>()->handleEvent(evt);
-            m_scenes[m_sceneIndex]->getActiveCamera().getComponent<CameraController>().active = false;
+            m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<CameraController>().active = false;
             cro::App::getWindow().setMouseCaptured(false);
         }
     }
 
-    if (m_scenes[m_sceneIndex]->getActiveCamera().getComponent<CameraController>().active)
+    if (m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<CameraController>().active)
     {
         m_scenes[m_sceneIndex]->getSystem<CameraControllerSystem>()->handleEvent(evt);
         return true;
@@ -182,7 +182,8 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
         //confirm saving project first
         return true;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        if (evt.button.button == SDL_BUTTON_RIGHT)
+        if (evt.button.button == SDL_BUTTON_RIGHT
+            && m_editorSettings.skyboxCameraIndices[m_sceneIndex] == CameraIndex::ThreeDee)
         {
             m_scenes[m_sceneIndex]->getActiveCamera().getComponent<CameraController>().active = true;
             cro::App::getWindow().setMouseCaptured(true);

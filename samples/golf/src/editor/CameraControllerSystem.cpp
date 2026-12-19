@@ -37,42 +37,6 @@ source distribution.
 namespace
 {
     constexpr float MaxSprintMultiplier = 15.f;
-
-    //TODO this is duplicated from FpsCameraSystem AND
-    //shouldn't be static...
-    struct RollingAvg final
-    {
-        static constexpr std::size_t AvgSize = 3;
-        std::array<float, AvgSize> vals = {};
-
-        std::int32_t idx = 0;
-        float total = 0.f;
-
-        RollingAvg()
-        {
-            std::fill(vals.begin(), vals.end(), 0.f);
-        }
-
-        float getAvg()
-        {
-            total += vals[idx];
-            auto retVal = total / AvgSize;
-
-
-            idx = (idx + 1) % AvgSize;
-            total -= vals[idx];
-            vals[idx] = 0;
-
-            return retVal;
-        }
-
-        void addValue(std::int8_t v)
-        {
-            vals[idx] += v;
-        }
-    };
-    RollingAvg xAvg;
-    RollingAvg yAvg;
 }
 
 CameraControllerSystem::CameraControllerSystem(cro::MessageBus& mb, const EditorSettings& es, cro::Box bounds)
@@ -197,8 +161,8 @@ void CameraControllerSystem::handleEvent(const cro::Event& evt)
         m_input.xMove += evt.motion.xrel;
         m_input.yMove += evt.motion.yrel;
 
-        xAvg.addValue(evt.motion.xrel);
-        yAvg.addValue(evt.motion.yrel);
+        m_input.xAvg.addValue(evt.motion.xrel);
+        m_input.yAvg.addValue(evt.motion.yrel);
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
         //if user lets go of mouse reset all input
@@ -247,8 +211,8 @@ void CameraControllerSystem::process(float dt)
                 auto& tx = entity.getComponent<cro::Transform>();
 
                 //do mouselook if there's any recorded movement
-                auto yMove = -yAvg.getAvg(); //this makes sure to reset and increment the current frame
-                auto xMove = -xAvg.getAvg();
+                auto yMove = -m_input.yAvg.getAvg(); //this makes sure to reset and increment the current frame
+                auto xMove = -m_input.xAvg.getAvg();
 
                 if (m_input.xMove + m_input.yMove != 0)
                 {
