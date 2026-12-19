@@ -94,6 +94,8 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
                 m_dayScene.destroyEntity(e);
             };
     });
+
+    //m_editorSettings.skyboxZoom = 1.f;
 }
 
 //public
@@ -163,6 +165,17 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                 //scaling with imguizmo is broken - see https://github.com/CedricGuillemet/ImGuizmo/issues
                 break;
             }
+        }
+        else if (evt.type == SDL_EVENT_MOUSE_MOTION)
+        {
+            if (evt.motion.state & SDL_BUTTON_MMASK)
+            {
+                panCamera(evt.motion);
+            }
+        }
+        else if (evt.type == SDL_EVENT_MOUSE_WHEEL)
+        {
+            zoomCamera(evt.wheel.y);
         }
     }
 
@@ -425,14 +438,22 @@ void SkyboxState::createScene()
 
     //cameras for top down view
     const auto resizeOrtho =
-        [](cro::Camera& cam)
+        [this](cro::Camera& cam)
         {
-            //TODO include current zoom
-            const auto winSize = glm::vec2(cro::App::getWindow().getSize()) / 2.f;
-            //TODO this assumes X is wider - it might not be
-            const float ratio = winSize.y / winSize.x;
+            const auto winSize = glm::vec2(m_sharedMaterials.sceneBuffer.getSize()) / 2.f;
+            const auto scale = SkyboxExtents * m_editorSettings.skyboxZoom;
+            
+            if (winSize.x > winSize.y)
+            {
+                const auto ratio = winSize.y / winSize.x;
+                cam.setOrthographic(-scale, scale, -scale * ratio, scale * ratio, 0.01f, 20.f);
+            }
+            else
+            {
+                const auto ratio = winSize.x / winSize.y;
+                cam.setOrthographic(-scale * ratio, scale * ratio, -scale, scale, 0.01f, 20.f);
+            }
 
-            cam.setOrthographic(-SkyboxExtents, SkyboxExtents, -SkyboxExtents * ratio, SkyboxExtents * ratio, 0.01f, 20.f);
             cam.viewport = { 0.f, 0.f, 1.f, 1.f };
         };
 
@@ -751,4 +772,41 @@ bool SkyboxState::duplicateSkyboxModel(cro::Entity source)
 
     LogW << "Failed to duplicate " << modelData.name << ": file not found" << std::endl;
     return false;
+}
+
+void SkyboxState::panCamera(const SDL_MouseMotionEvent& evt)
+{
+    if (m_editorSettings.skyboxCameraIndices[m_sceneIndex] == CameraIndex::Top)
+    {
+        auto camEnt = m_skyProperties[m_sceneIndex].cameras[CameraIndex::Top];
+        auto movement = mouseToWorldSpace(glm::vec2(evt.xrel, evt.yrel), camEnt, m_sharedMaterials.sceneBuffer.getSize());
+
+        camEnt.getComponent<cro::Transform>().move(glm::vec3(-movement.x, 0.f, -movement.y));
+    }
+}
+
+void SkyboxState::zoomCamera(float amt)
+{
+    if (m_editorSettings.skyboxCameraIndices[m_sceneIndex] == CameraIndex::Top)
+    {
+        auto camEnt = m_skyProperties[m_sceneIndex].cameras[CameraIndex::Top];
+        const auto camPos = camEnt.getComponent<cro::Transform>().getPosition();
+
+        const auto mousePos = mouseToOrthoCoords(camEnt, m_sharedMaterials.sceneBuffer.getSize());
+        
+        auto scale = m_editorSettings.skyboxZoom;
+        auto relPos = mousePos - camPos;
+        relPos /= scale;
+
+        scale = std::max(0.125f, std::min(2.f, scale - (amt * (scale * 0.1f))));
+        m_editorSettings.skyboxZoom = scale;
+        
+        
+        relPos *= scale;
+        camEnt.getComponent<cro::Transform>().setPosition(mousePos - relPos);
+
+
+        auto& cam = camEnt.getComponent<cro::Camera>();
+        cam.resizeCallback(cam);
+    }
 }

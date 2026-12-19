@@ -305,6 +305,12 @@ namespace cro
 
 
         /*!
+        \brief Returns the orthographic size as left, bottom, width, height
+        */
+        cro::FloatRect getOrthographicSize() const { return m_orthographicView; }
+
+
+        /*!
         \brief Returns true if set to an orthographic projection matrix
         */
         bool isOrthographic() const { return m_orthographic; }

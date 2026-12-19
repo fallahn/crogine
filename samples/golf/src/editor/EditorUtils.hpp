@@ -33,6 +33,7 @@ source distribution.
 #include "SharedProjectData.hpp"
 
 #include <crogine/core/Console.hpp>
+#include <crogine/core/Mouse.hpp>
 #include <crogine/ecs/components/Camera.hpp>
 #include <crogine/graphics/Colour.hpp>
 #include <crogine/gui/detail/imgui.h>
@@ -303,4 +304,28 @@ static inline std::int32_t drawCameraBar(std::int32_t selectedIndex)
     ImGui::End();
 
     return ret;
+}
+
+static inline glm::vec2 mouseToWorldSpace(glm::vec2 mousePos, cro::Entity camEnt, glm::vec2 targetSize)
+{
+    const auto& cam = camEnt.getComponent<cro::Camera>();
+    const auto pixelsPerUnit = targetSize / glm::vec2(cam.getOrthographicSize().width, cam.getOrthographicSize().height);
+    mousePos /= pixelsPerUnit;
+    return mousePos;
+}
+
+static inline glm::vec3 mouseToOrthoCoords(cro::Entity camEnt, glm::vec2 targetSize)
+{
+    auto mousePos = cro::Mouse::getPosition();
+    mousePos.x -= ProjectPanelWidth;
+    mousePos.y = cro::App::getWindow().getSize().y - mousePos.y;
+
+    mousePos -= targetSize / 2.f;
+
+    mousePos = mouseToWorldSpace(mousePos, camEnt, targetSize);
+
+    glm::vec3 worldPos = { mousePos.x, 0.f, -mousePos.y };
+    worldPos += camEnt.getComponent<cro::Transform>().getPosition();
+
+    return worldPos;
 }

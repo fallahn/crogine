@@ -62,7 +62,9 @@ struct EditorSettings final
     float invertX = 1.f;
     float invertY = 1.f;
 
-    glm::mat4 skyboxCameraTransform = glm::mat4(1.f);
+    glm::mat4 skyboxCameraTransform = glm::mat4(1.f); //for 3D
+    glm::vec3 skyboxPan = glm::vec3(0.f); //2D
+    float skyboxZoom = 1.f;
     std::array<std::int32_t, 2u> skyboxCameraIndices = { 0,0 };
 
     bool previewNightMode = false;

@@ -132,6 +132,9 @@ private:
     void addSkyboxModel();
     bool duplicateSkyboxModel(cro::Entity);
 
+    void panCamera(const SDL_MouseMotionEvent&);
+    void zoomCamera(float);
+
     /*---SkyboxStateWindows.cpp*/
     void drawMenuBar();
     void drawPropertiesPanel();

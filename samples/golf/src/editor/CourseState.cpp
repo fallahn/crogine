@@ -1321,6 +1321,22 @@ void CourseState::loadSettings()
             {
                 m_editorSettings.invertY = prop.getValue<bool>() ? -1.f : 1.f;
             }
+            else if (name == "skybox_pan")
+            {
+                m_editorSettings.skyboxPan = glm::clamp(prop.getValue<glm::vec3>(), -glm::vec3(SkyboxExtents), glm::vec3(SkyboxExtents));
+            }
+            else if (name == "skybox_zoom")
+            {
+                m_editorSettings.skyboxZoom = std::clamp(prop.getValue<float>(), 0.125f, 2.f);
+            }
+            else if (name == "skybox_day_index")
+            {
+                m_editorSettings.skyboxCameraIndices[0] = std::clamp(prop.getValue<std::int32_t>(), 0, CameraIndex::Count - 1);
+            }
+            else if (name == "skybox_night_index")
+            {
+                m_editorSettings.skyboxCameraIndices[1] = std::clamp(prop.getValue<std::int32_t>(), 0, CameraIndex::Count - 1);
+            }
         }
     }
 }
@@ -1337,6 +1353,10 @@ void CourseState::saveSettings() const
     cfg.addProperty("mouse_speed").setValue(m_editorSettings.mouseSpeed);
     cfg.addProperty("invert_x").setValue(m_editorSettings.invertX < 0);
     cfg.addProperty("invert_y").setValue(m_editorSettings.invertY < 0);
+    cfg.addProperty("skybox_pan").setValue(m_editorSettings.skyboxPan);
+    cfg.addProperty("skybox_zoom").setValue(m_editorSettings.skyboxZoom);
+    cfg.addProperty("skybox_day_index").setValue(m_editorSettings.skyboxCameraIndices[0]);
+    cfg.addProperty("skybox_night_index").setValue(m_editorSettings.skyboxCameraIndices[1]);
 
     for (const auto& item : m_history)
     {
