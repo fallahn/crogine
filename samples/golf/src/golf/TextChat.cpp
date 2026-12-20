@@ -55,9 +55,6 @@ source distribution.
 namespace
 {
 #include <crogine/gui/Codepoints.inl>
-    //this is static so the preference is remember between
-    //instances
-    bool closeOnSend = false;
 
     static void showToolTip(const char* desc)
     {
@@ -466,7 +463,7 @@ TextChat::TextChat(cro::Scene& s, SharedStateData& sd)
                             sendTextChat();
                         }
                         ImGui::SameLine();
-                        ImGui::Checkbox("Close On Send", &closeOnSend);
+                        ImGui::Checkbox("Close On Send", &m_sharedData.textChatCloseOnSend);
 
                         //emoji keypad popout
                         if (ImGui::BeginPopup("emote_popup"))
@@ -966,7 +963,7 @@ void TextChat::sendTextChat()
 
         //m_visible = false;
         
-        if (closeOnSend /*|| Social::isSteamdeck()*/)
+        if (m_sharedData.textChatCloseOnSend /*|| Social::isSteamdeck()*/)
         {
             m_animDir = 0;
         }

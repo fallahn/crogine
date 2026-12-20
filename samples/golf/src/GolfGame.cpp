@@ -1991,6 +1991,10 @@ void GolfGame::loadPreferences()
                         //I gave up trying to read anything from windows TTS
                         m_sharedData.ttsVoice = prop.getValue<std::int32_t>() % 3;
                     }
+                    else if (name == "close_text_on_send")
+                    {
+                        m_sharedData.textChatCloseOnSend = prop.getValue<bool>();
+                    }
                 }
             }
 
@@ -2215,6 +2219,7 @@ void GolfGame::savePreferences()
     cfg.addProperty("random_weather").setValue(m_sharedData.randomQuickplayWeather);
     cfg.addProperty("daily_streak").setValue(m_sharedData.enableDailyStreak);
     cfg.addProperty("tts_voice").setValue(m_sharedData.ttsVoice);
+    cfg.addProperty("close_text_on_send").setValue(m_sharedData.textChatCloseOnSend);
     //cfg.addProperty("filter_assist").setValue(Social::getLeaderboardFilter(Social::LeaderboardFilterValue::NoAssist));
     cfg.saveToFile(path);
 
