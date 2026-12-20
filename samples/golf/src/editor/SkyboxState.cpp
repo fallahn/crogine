@@ -148,6 +148,12 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                     //reset the transform of the selected model
                     resetCurrentTransform();
                     break;
+                case SDLK_C:
+                    if (evt.key.mod & SDL_KMOD_SHIFT)
+                    {
+                        m_editorSettings.drawCameraSettings = !m_editorSettings.drawCameraSettings;
+                    }
+                    break;
                 }
             }
             else
@@ -412,7 +418,7 @@ void SkyboxState::createScene()
 
     const auto resize = [this](cro::Camera& cam)
         {
-            m_sharedMaterials.recreateSceneBuffer();
+            m_sharedMaterials.recreateSceneBuffer(true);
 
             const glm::vec2 size(m_sharedMaterials.sceneBuffer.getSize());
             cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, size.x / size.y, 0.1f, 115.f);
@@ -500,6 +506,8 @@ void SkyboxState::createScene()
 
 void SkyboxState::createUI()
 {
+    refreshModelLists();
+
     registerWindow([this]()
         {
             drawMenuBar();
@@ -507,6 +515,9 @@ void SkyboxState::createUI()
             drawPropertiesPanel();
             drawCameraSelection();
             drawManipulator();
+            drawModelBrowser(m_modelLists);
+            checkModelDragDrop();
+
             drawMouseControls(m_editorSettings, &m_editorSettings.drawMouseSettings);
             drawCameraControls(m_editorSettings, m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<cro::Camera>(), &m_editorSettings.drawCameraSettings);
             m_helpWindow.draw();
@@ -515,7 +526,7 @@ void SkyboxState::createUI()
 
     //scene for rendering the 3D scene buffer as a sprite and overlays such as lens flare
     auto entity = m_uiScene.createEntity();
-    entity.addComponent<cro::Transform>().setPosition({ ProjectPanelWidth, 0.f, -0.5f });
+    entity.addComponent<cro::Transform>().setPosition({ ProjectPanelWidth, getBrowserHeight(static_cast<float>(cro::App::getWindow().getSize().y)), -0.5f});
     entity.addComponent<cro::Drawable2D>().setShader(&m_resources.shaders.get(ShaderID::Composite));
     entity.getComponent<cro::Drawable2D>().bindUniform("u_depthTexture", m_sharedMaterials.sceneBuffer.getDepthTexture());
     entity.getComponent<cro::Drawable2D>().bindUniform("u_lightTexture", cro::TextureID(m_sharedMaterials.lightMap.getTexture()));
@@ -523,7 +534,7 @@ void SkyboxState::createUI()
     entity.getComponent<cro::Drawable2D>().bindUniform("u_maskTexture", m_sharedMaterials.sceneBuffer.getTexture(MRTIndex::Normal));
     entity.addComponent<cro::Sprite>(m_sharedMaterials.sceneBuffer.getTexture());
 
-    auto sceneEnt = entity;
+    m_renderTargetNode = entity;
 
     //lens flare
     for (auto i = 0u; i < m_scenes.size(); ++i)
@@ -548,11 +559,11 @@ void SkyboxState::createUI()
 
         entity.getComponent<cro::Drawable2D>().bindUniform("u_depthTexture", m_sharedMaterials.sceneBuffer.getDepthTexture());
         m_skyProperties[i].lensFlare = entity;
-        sceneEnt.getComponent<cro::Transform>().addChild(entity.getComponent<cro::Transform>());
+        m_renderTargetNode.getComponent<cro::Transform>().addChild(entity.getComponent<cro::Transform>());
     }
 
 
-    auto resize = [this, sceneEnt](cro::Camera& cam) mutable
+    auto resize = [this](cro::Camera& cam) mutable
         {
             const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
             cam.setOrthographic(0.f, windowSize.x, 0.f, windowSize.y, -2.f, 2.f);
@@ -563,11 +574,13 @@ void SkyboxState::createUI()
 
             //don't forget to do this!!
             const auto targetSize = glm::vec2(m_sharedMaterials.sceneBuffer.getSize());
-            sceneEnt.getComponent<cro::Sprite>().setTextureRect({ glm::vec2(0.f), targetSize });
+            m_renderTargetNode.getComponent<cro::Sprite>().setTextureRect({ glm::vec2(0.f), targetSize });
             for (auto& p : m_skyProperties)
             {
                 p.lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().targetSize = targetSize;
             }
+
+            m_renderTargetNode.getComponent<cro::Transform>().setPosition({ ProjectPanelWidth, getBrowserHeight(static_cast<float>(cro::App::getWindow().getSize().y)), -0.5f });
         };
     auto& cam = m_uiScene.getActiveCamera().getComponent<cro::Camera>();
     resize(cam);
@@ -810,7 +823,7 @@ void SkyboxState::zoomCamera(float amt)
         auto camEnt = m_skyProperties[m_sceneIndex].cameras[CameraIndex::Top];
         const auto camPos = camEnt.getComponent<cro::Transform>().getPosition();
 
-        const auto mousePos = mouseToOrthoCoords(camEnt, m_sharedMaterials.sceneBuffer.getSize());
+        const auto mousePos = mouseToOrthoCoords(camEnt, m_sharedMaterials.sceneBuffer.getSize(), m_renderTargetNode.getComponent<cro::Transform>().getPosition());
         
         auto scale = m_editorSettings.skyboxZoom;
         auto relPos = mousePos - camPos;
@@ -825,6 +838,14 @@ void SkyboxState::zoomCamera(float amt)
 
 
         auto& cam = camEnt.getComponent<cro::Camera>();
+        cam.resizeCallback(cam);
+    }
+    else if (m_editorSettings.skyboxCameraIndices[m_sceneIndex] == CameraIndex::ThreeDee)
+    {
+        m_editorSettings.fov -= (amt * 2.5f);
+        m_editorSettings.fov = std::clamp(m_editorSettings.fov, MinPreviewFOV, MaxPreviewFOV);
+        
+        auto& cam = m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<cro::Camera>();
         cam.resizeCallback(cam);
     }
 }

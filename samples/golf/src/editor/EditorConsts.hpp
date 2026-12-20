@@ -50,6 +50,11 @@ static constexpr std::size_t MaxTreesets = 4;
 
 static constexpr float SkyboxExtents = 10.f; //this is +/-
 
+static inline float getBrowserHeight(float windowHeight)
+{
+    return std::floor(windowHeight * 0.2f);
+}
+
 namespace cro
 {
     class Scene;

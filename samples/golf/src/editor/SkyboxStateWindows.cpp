@@ -78,7 +78,7 @@ void SkyboxState::drawMenuBar()
             }
             helpMarker("View documentation for this window");
 
-            ImGui::MenuItem("Show Controls", nullptr, &m_editorSettings.drawCameraSettings);
+            ImGui::MenuItem("Show Controls", "Ctrl+Shift+C", &m_editorSettings.drawCameraSettings);
 
             ImGui::EndMenu();
         }
@@ -510,9 +510,10 @@ void SkyboxState::drawPropertiesPanel()
 void SkyboxState::drawManipulator()
 {
     ImGuizmo::SetOrthographic(m_editorSettings.skyboxCameraIndices[m_sceneIndex] == CameraIndex::Top);
+    const auto BrowserHeight = getBrowserHeight(static_cast<float>(cro::App::getWindow().getSize().y));
 
     ImGuiIO& io = ImGui::GetIO();
-    ImGuizmo::SetRect(ProjectPanelWidth, InfoBarHeight + ToolBarHeight, io.DisplaySize.x - ProjectPanelWidth, io.DisplaySize.y - (InfoBarHeight + ToolBarHeight));
+    ImGuizmo::SetRect(ProjectPanelWidth, InfoBarHeight + ToolBarHeight , io.DisplaySize.x - ProjectPanelWidth, io.DisplaySize.y - (InfoBarHeight + ToolBarHeight + BrowserHeight));
     
     const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
 
@@ -595,5 +596,80 @@ void SkyboxState::selectModel(std::uint32_t index)
         //we keep the scale separate (as it isin the component anyway) to make it easier
         //to extract and apply to the model when the gizmo has rotation
         m_gizmoScale = glm::scale(glm::mat4(1.f), entities[index].getComponent<cro::Transform>().getScale());
+    }
+}
+
+void SkyboxState::refreshModelLists()
+{
+    const std::array<std::filesystem::path, ModelInfo::Count> BasePaths =
+    {
+        "assets/golf/models/skybox",
+        m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id
+    };
+
+    for (auto i = 0; i < ModelInfo::Count; ++i)
+    {
+        m_modelLists[i].clear();
+
+        auto files = cro::FileSystem::listFiles(BasePaths[i]);
+        files.erase(std::remove_if(files.begin(), files.end(), 
+            [](const std::filesystem::path& p)
+            {
+                return p.extension() != ".cmt";
+            }), files.end());
+
+        std::sort(files.begin(), files.end());
+
+        for (const auto f : files)
+        {
+            auto& info = m_modelLists[i].emplace_back();
+            info.path = f;
+            info.thumbnail = &m_resources.textures.get("assets/editor/images/no_thumb.png"); //TODO generate thumbnails somewhere along the line...
+            info.type = i; //hmm not sure if t his is necessary, we could infer from the vector index
+        }
+    }
+}
+
+void SkyboxState::checkModelDragDrop()
+{
+    auto* vp = ImGui::GetMainViewport();
+    if (ImGui::BeginDragDropTargetViewport(vp))
+    {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MODEL"))
+        {
+            const auto sceneRect = cro::FloatRect(m_renderTargetNode.getComponent<cro::Transform>().getPosition(), glm::vec2(m_sharedMaterials.sceneBuffer.getSize()));
+            auto mousePos = cro::Mouse::getPosition();
+            mousePos.y = cro::App::getWindow().getSize().y - mousePos.y;
+
+            if (sceneRect.contains(mousePos))
+            {
+                glm::vec3 worldPos = glm::vec3(0.f);
+                switch (m_editorSettings.skyboxCameraIndices[m_sceneIndex])
+                {
+                default: return;
+                case CameraIndex::ThreeDee:
+                {
+                    //const auto previewPos = m_renderTargetNode.getComponent<cro::Transform>().getPosition();
+                    //worldPos = m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<cro::Camera>().pixelToCoords(cro::Mouse::getPosition()/* - previewPos*/, m_sharedMaterials.sceneBuffer.getSize());
+
+                    //hmmm two problems: one is that we clear the depth buffer that pixelToCoords relies on, the other is that, in what is technically a bug, the function only reads the depth
+                    //buffer from the default render buffer, not the one we're actually using on the MRT
+                }
+                break;
+                case CameraIndex::Top:
+                    worldPos = mouseToOrthoCoords(m_skyProperties[m_sceneIndex].cameras[CameraIndex::Top], m_sharedMaterials.sceneBuffer.getSize(), m_renderTargetNode.getComponent<cro::Transform>().getPosition());
+                    break;
+                }
+                worldPos.y = 0.f;
+
+                CRO_ASSERT(payload->DataSize == sizeof(ModelInfo), "");
+                const auto* data = reinterpret_cast<ModelInfo*>(payload->Data);
+                LogI << worldPos << ", " << data->path << std::endl;
+
+                //TODO prepend the source path based on model type eg built in or project
+                //TODO add the file to the scene at the location
+            }
+        }
+        ImGui::EndDragDropTarget();
     }
 }

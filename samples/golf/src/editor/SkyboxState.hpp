@@ -63,6 +63,7 @@ private:
     cro::Scene m_dayScene;
     cro::Scene m_nightScene;
     cro::Scene m_uiScene;
+    cro::Entity m_renderTargetNode;
     std::array<cro::Scene*, 2u> m_scenes = {};
     std::int32_t m_sceneIndex;
 
@@ -120,6 +121,7 @@ private:
     }m_transformClipboard;
 
 
+    std::array<std::vector<ModelInfo>, ModelInfo::Count> m_modelLists = {};
 
     void addSystems();
     void loadAssets();
@@ -143,4 +145,6 @@ private:
     void drawCameraSelection();
 
     void selectModel(std::uint32_t index); //uses current index from sky properties.
+    void refreshModelLists();
+    void checkModelDragDrop();
 };

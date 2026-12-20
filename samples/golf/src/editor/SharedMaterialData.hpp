@@ -100,7 +100,7 @@ struct SharedMaterialData final
         lightBlurTexture.display();
     }
 
-    void recreateSceneBuffer()
+    void recreateSceneBuffer(bool browserVisible)
     {
         //hmm do these need to be set every time? Probably OK as
         //this is only called on a window resize event...
@@ -112,7 +112,12 @@ struct SharedMaterialData final
 
         const glm::vec2 windowSize = glm::vec2(cro::App::getWindow().getSize());
         const std::uint32_t buffWidth = static_cast<std::uint32_t>(windowSize.x - ProjectPanelWidth);
-        const std::uint32_t buffHeight = static_cast<std::uint32_t>(windowSize.y - (ToolBarHeight + InfoBarHeight));
+        std::uint32_t buffHeight = static_cast<std::uint32_t>(windowSize.y - (ToolBarHeight + InfoBarHeight));
+        if (browserVisible)
+        {
+            buffHeight -= static_cast<std::uint32_t>(getBrowserHeight(windowSize.y));
+        }
+
         sceneBuffer.create(buffWidth, buffHeight, MRTIndex::Count);
 
         ResolutionData rd;

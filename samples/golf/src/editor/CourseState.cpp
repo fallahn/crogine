@@ -784,7 +784,7 @@ void CourseState::createScene()
     auto resize =
         [this](cro::Camera& cam)
         {
-            m_sharedMaterials.recreateSceneBuffer();
+            m_sharedMaterials.recreateSceneBuffer(false);
 
             const glm::vec2 size(m_sharedMaterials.sceneBuffer.getSize());
             cam.setPerspective(m_editorSettings.fov * cro::Util::Const::degToRad, size.x / size.y, 0.1f, 115.f);
@@ -1291,7 +1291,11 @@ void CourseState::loadSettings()
             }
             else if (name == "history_item")
             {
-                addToHistory(prop.getValue<std::filesystem::path>());
+                const auto path = prop.getValue<std::filesystem::path>();
+                if (cro::FileSystem::directoryExists(path))
+                {
+                    addToHistory(prop.getValue<std::filesystem::path>());
+                }
             }
             else if (name == "night_mode")
             {

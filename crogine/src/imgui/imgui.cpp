@@ -15238,6 +15238,10 @@ bool ImGui::BeginDragDropTargetCustom(const ImRect& bb, ImGuiID id)
     return true;
 }
 
+bool ImGui::BeginDragDropTargetViewport(ImGuiViewport* viewport)
+{
+    return BeginDragDropTargetViewport(viewport, nullptr);
+}
 // Typical usage would be:
 //   if (!ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
 //       if (ImGui::BeginDragDropTargetViewport(ImGui::GetMainViewport(), NULL))

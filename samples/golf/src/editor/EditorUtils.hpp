@@ -43,6 +43,8 @@ namespace
     std::string popupMessage;
 }
 
+
+//----- Util Windows-----//
 static inline void showMessage(const std::string& msg)
 {
     popupMessage = msg;
@@ -151,6 +153,9 @@ static inline void drawBackgroundColour(cro::Colour& dst, bool* visible)
     }
 }
 
+
+//-----Input configuration------//
+
 static inline void drawMouseControls(EditorSettings& editorSettings, bool* visible)
 {
     if (*visible)
@@ -196,7 +201,7 @@ static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam, bool
     {
         const auto WindowSize = glm::vec2(cro::App::getWindow().getSize());
 
-        const auto DisplaySize = glm::vec2(ProjectPanelWidth, WindowSize.y - (InfoBarHeight + ToolBarHeight + CameraBarHeight));
+        const auto DisplaySize = glm::vec2(ProjectPanelWidth, WindowSize.y - (InfoBarHeight + ToolBarHeight + CameraBarHeight + getBrowserHeight(WindowSize.y)));
         const auto DisplayPos = glm::vec2(WindowSize.x - DisplaySize.x, InfoBarHeight + ToolBarHeight + CameraBarHeight);
 
         ImGui::SetNextWindowSize(DisplaySize);
@@ -232,6 +237,7 @@ static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam, bool
             static const auto d = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_D, SDL_KMOD_NONE, false));
 
             ImGui::Text(" %s: Up\n %s: Down\n %s: Left\n %s: Right\n %s: Forwards\n %s: Backwards", q, e, a, d, w, s);
+            ImGui::NewLine();
             ImGui::Text("Shift (Toggle): Increase move speed\nMouse Move: Look around");
             ImGui::NewLine();
 
@@ -251,7 +257,7 @@ static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam, bool
 
             ImGui::NewLine();
             ImGui::SeparatorText("Shortcuts");
-            ImGui::Text("T: Translate Model\nR: Rotate Model");
+            ImGui::Text("T: Translate Model\nR: Rotate Model\nTab: Next View\nShift+Tab: Previous view");
             ImGui::Text("Ctrl + R: Reset current transform.");
             helpMarker("This resets the currently active transform (eg rotation or translation) to zero for the active model.");
 
@@ -259,6 +265,9 @@ static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam, bool
         ImGui::End();
     }
 }
+
+
+//-----3D scene navigation-----//
 
 struct CameraIndex final
 {
@@ -321,18 +330,117 @@ static inline glm::vec2 mouseToWorldSpace(glm::vec2 mousePos, cro::Entity camEnt
     return mousePos;
 }
 
-static inline glm::vec3 mouseToOrthoCoords(cro::Entity camEnt, glm::vec2 targetSize)
+static inline glm::vec3 mouseToOrthoCoords(cro::Entity camEnt, glm::vec2 targetSize, glm::vec2 targetPosition)
 {
     auto mousePos = cro::Mouse::getPosition();
-    mousePos.x -= ProjectPanelWidth;
     mousePos.y = cro::App::getWindow().getSize().y - mousePos.y;
+    mousePos -= targetPosition;
 
     mousePos -= targetSize / 2.f;
-
     mousePos = mouseToWorldSpace(mousePos, camEnt, targetSize);
 
     glm::vec3 worldPos = { mousePos.x, 0.f, -mousePos.y };
     worldPos += camEnt.getComponent<cro::Transform>().getPosition();
 
     return worldPos;
+}
+
+
+//----Model browsing and input-----//
+
+struct ModelInfo final
+{
+    std::filesystem::path path;
+    cro::Texture* thumbnail = nullptr;
+
+    enum
+    {
+        //whether this is a model shipped with the game
+        //or with the project - just so we know where to
+        //look for the files on load.
+        Core, Project,
+        Count
+    };
+    std::int32_t type = Core;
+};
+
+static inline void drawModelBrowser(const std::array<std::vector<ModelInfo>, ModelInfo::Count>& modelLists)
+{
+    static constexpr float ThumbWidth = 132.f;
+
+    static const std::array<std::string, ModelInfo::Count> TabNames =
+    {
+        std::string("Default"), "Project"
+    };
+
+    const auto WindowSize = glm::vec2(cro::App::getWindow().getSize());
+    const auto DisplaySize = glm::vec2(WindowSize.x - ProjectPanelWidth, getBrowserHeight(WindowSize.y));
+    const auto DisplayPos = glm::vec2(ProjectPanelWidth, WindowSize.y - DisplaySize.y);
+
+    const std::int32_t ColumnCount = static_cast<std::int32_t>(DisplaySize.x / ThumbWidth) - 1;
+
+    ImGui::SetNextWindowSize(DisplaySize);
+    ImGui::SetNextWindowPos(DisplayPos);
+
+    ImGui::Begin("Model Browser", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoBringToFrontOnFocus);
+    if (ImGui::BeginTabBar("##model_tabs"))
+    {
+        std::int32_t i = 0;
+        for (const auto& models : modelLists)
+        {
+            if (ImGui::BeginTabItem(TabNames[i++].c_str()))
+            {
+                std::int32_t j = 0;
+                for (const auto& info : models)
+                {
+                    const std::string uid = std::to_string(j++);
+
+                    //hmmm seems there's not way to hide the scrollbar for children
+                    ImGui::BeginChild(("##" + uid).c_str(), { ThumbWidth, ThumbWidth }, ImGuiChildFlags_Borders);
+                    ImGui::Text("%s", U8PATH_CAST(info.path.filename()));
+                    if (info.thumbnail)
+                    {
+                        ImGui::Image(*info.thumbnail, { 96.f, 96.f }, { 0.f, 1.f }, { 1.f, 0.f });
+                    }
+
+                    if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID))
+                    {
+                        //set payload to carry the model info
+                        ImGui::SetDragDropPayload("MODEL", &info, sizeof(ModelInfo));
+
+                        //display preview
+                        ImGui::Text("%s", U8PATH_CAST(info.path.filename()));
+                        if (info.thumbnail)
+                        {
+                            ImGui::Image(*info.thumbnail, { 64.f, 64.f }, { 0.f, 1.f }, { 1.f, 0.f });
+                        }
+                        ImGui::EndDragDropSource();
+                    }
+
+                    ImGui::EndChild();
+                    toolTip(info.path.filename().string());
+                    ImGui::SameLine();
+                    if ((j % ColumnCount) == 0)
+                    {
+                        ImGui::NewLine();
+                    }
+                }
+
+                ImGui::EndTabItem();
+            }
+        }
+
+        ImGui::EndTabBar();
+    }
+
+    //to get drag/drop result use ImGui::BeginDragDropTargetViewport()
+    //which isn't checked here as the result may be state-specific eg,
+    //different between the hole editor and skybox editor
+    
+    ImGui::End();
+}
+
+static inline void importModel()
+{
+    //TODO
 }
