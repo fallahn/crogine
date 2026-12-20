@@ -109,7 +109,13 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
             //send it to the system so that it can cancel any active input
             m_scenes[m_sceneIndex]->getSystem<CameraControllerSystem>()->handleEvent(evt);
             m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<CameraController>().active = false;
-            cro::App::getWindow().setMouseCaptured(false);
+            
+            //only do this if the mouse is captured else we get the cursor hopping to the
+            //centre of the screen on random right clicks
+            if (cro::App::getWindow().getMouseCaptured())
+            {
+                cro::App::getWindow().setMouseCaptured(false);
+            }
         }
     }
 
@@ -138,45 +144,54 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                 case SDLK_H:
                     m_helpWindow.show(HelpWindow::TabIndex::SkyboxEditor);
                     break;
+                case SDLK_R:
+                    //reset the transform of the selected model
+                    resetCurrentTransform();
+                    break;
                 }
             }
-
-            switch (evt.key.key)
+            else
             {
-            default: break;
-            case SDLK_TAB:
-                if (evt.key.mod & SDL_KMOD_SHIFT)
+                switch (evt.key.key)
                 {
-                    m_skyProperties[m_sceneIndex].requestedCamera = (m_editorSettings.skyboxCameraIndices[m_sceneIndex] + (CameraIndex::Count - 1)) % CameraIndex::Count;
+                default: break;
+                case SDLK_TAB:
+                    if (evt.key.mod & SDL_KMOD_SHIFT)
+                    {
+                        m_skyProperties[m_sceneIndex].requestedCamera = (m_editorSettings.skyboxCameraIndices[m_sceneIndex] + (CameraIndex::Count - 1)) % CameraIndex::Count;
+                    }
+                    else
+                    {
+                        m_skyProperties[m_sceneIndex].requestedCamera = (m_editorSettings.skyboxCameraIndices[m_sceneIndex] + 1) % CameraIndex::Count;
+                    }
+                    return false;
+                case SDLK_T:
+                    m_gizmoMode = ImGuizmo::OPERATION::TRANSLATE;
+                    break;
+                case SDLK_R:
+                    m_gizmoMode = ImGuizmo::OPERATION::ROTATE_Y;
+                    break;
+                case SDLK_S:
+                    //m_gizmoMode = ImGuizmo::OPERATION::SCALE;
+                    //scaling with imguizmo is broken - see https://github.com/CedricGuillemet/ImGuizmo/issues
+                    break;
                 }
-                else
-                {
-                    m_skyProperties[m_sceneIndex].requestedCamera = (m_editorSettings.skyboxCameraIndices[m_sceneIndex] + 1) % CameraIndex::Count;
-                }
-                return false;
-            case SDLK_T:
-                m_gizmoMode = ImGuizmo::OPERATION::TRANSLATE;
-                break;
-            case SDLK_R:
-                m_gizmoMode = ImGuizmo::OPERATION::ROTATE_Y;
-                break;
-            case SDLK_S:
-                //m_gizmoMode = ImGuizmo::OPERATION::SCALE;
-                //scaling with imguizmo is broken - see https://github.com/CedricGuillemet/ImGuizmo/issues
-                break;
             }
         }
         else if (evt.type == SDL_EVENT_MOUSE_MOTION)
         {
+            //hmm we want to test when the button down event occurs
+            //so that we only start this if we didn't press the button
+            //when the cursor was over the UI
             if (evt.motion.state & SDL_BUTTON_MMASK)
             {
                 panCamera(evt.motion);
             }
         }
-        else if (evt.type == SDL_EVENT_MOUSE_WHEEL)
+        /*else if (evt.type == SDL_EVENT_MOUSE_WHEEL)
         {
-            zoomCamera(evt.wheel.y);
-        }
+           //this is done after we check for ImGui blocking input, below 
+        }*/
     }
 
 
@@ -201,6 +216,9 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
             m_scenes[m_sceneIndex]->getActiveCamera().getComponent<CameraController>().active = true;
             cro::App::getWindow().setMouseCaptured(true);
         }
+        break;
+    case SDL_EVENT_MOUSE_WHEEL:
+        zoomCamera(evt.wheel.y);
         break;
     }
 
@@ -490,7 +508,7 @@ void SkyboxState::createUI()
             drawCameraSelection();
             drawManipulator();
             drawMouseControls(m_editorSettings, &m_editorSettings.drawMouseSettings);
-            drawCameraControls(m_editorSettings, m_scenes[m_sceneIndex]->getActiveCamera().getComponent<cro::Camera>(), &m_editorSettings.drawCameraSettings);
+            drawCameraControls(m_editorSettings, m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<cro::Camera>(), &m_editorSettings.drawCameraSettings);
             m_helpWindow.draw();
         });
 
@@ -808,5 +826,28 @@ void SkyboxState::zoomCamera(float amt)
 
         auto& cam = camEnt.getComponent<cro::Camera>();
         cam.resizeCallback(cam);
+    }
+}
+
+void SkyboxState::resetCurrentTransform()
+{
+    const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+    if (!entities.empty())
+    {
+        auto entity = entities[m_skyProperties[m_sceneIndex].selectedModelIndex];
+
+        switch (m_gizmoMode)
+        {
+        default: break;
+        case ImGuizmo::OPERATION::ROTATE_Y:
+            entity.getComponent<cro::Transform>().setRotation(cro::Transform::QUAT_IDENTITY);
+            break;
+        case ImGuizmo::OPERATION::TRANSLATE:
+            entity.getComponent<cro::Transform>().setPosition(glm::vec3(0.f));
+            break;
+        }
+
+        //updates the UI display
+        selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
     }
 }

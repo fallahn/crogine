@@ -66,7 +66,7 @@ void HelpWindow::draw()
         }
 
         const auto WindowSize = glm::vec2(cro::App::getWindow().getSize());
-        static constexpr glm::vec2 DisplayOffset(ToolBarSize * 2.f, ((ToolBarSize * 2.f)+ InfoBarHeight) * 2.f);
+        static constexpr glm::vec2 DisplayOffset(ToolBarHeight * 2.f, ((ToolBarHeight * 2.f)+ InfoBarHeight) * 2.f);
         setModalSizeAndPos(WindowSize - DisplayOffset);
         if (ImGui::BeginPopupModal("Documentation", &m_visible, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
         {

@@ -78,7 +78,7 @@ void SkyboxState::drawMenuBar()
             }
             helpMarker("View documentation for this window");
 
-            ImGui::MenuItem("Controls", nullptr, &m_editorSettings.drawCameraSettings);
+            ImGui::MenuItem("Show Controls", nullptr, &m_editorSettings.drawCameraSettings);
 
             ImGui::EndMenu();
         }
@@ -509,8 +509,10 @@ void SkyboxState::drawPropertiesPanel()
 
 void SkyboxState::drawManipulator()
 {
+    ImGuizmo::SetOrthographic(m_editorSettings.skyboxCameraIndices[m_sceneIndex] == CameraIndex::Top);
+
     ImGuiIO& io = ImGui::GetIO();
-    ImGuizmo::SetRect(ProjectPanelWidth, InfoBarHeight + ToolBarSize, io.DisplaySize.x - ProjectPanelWidth, io.DisplaySize.y - (InfoBarHeight + ToolBarSize));
+    ImGuizmo::SetRect(ProjectPanelWidth, InfoBarHeight + ToolBarHeight, io.DisplaySize.x - ProjectPanelWidth, io.DisplaySize.y - (InfoBarHeight + ToolBarHeight));
     
     const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
 

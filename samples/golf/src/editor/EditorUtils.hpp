@@ -99,7 +99,7 @@ static inline void drawInfoBar(ImVec4 colour)
     const auto winSize = glm::vec2(cro::App::getWindow().getSize());
 
     ImGui::SetNextWindowSize({ winSize.x, InfoBarHeight });
-    ImGui::SetNextWindowPos({ 0.f, ToolBarSize });
+    ImGui::SetNextWindowPos({ 0.f, ToolBarHeight });
     ImGui::Begin("##infoBar", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove);
     const auto& str = cro::Console::getLastOutput();
     ImGui::Text("Console Message:");
@@ -117,8 +117,8 @@ static inline void drawInfoBar(ImVec4 colour)
 static inline void beginPropertiesPanel(const std::string& title)
 {
     const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
-    ImGui::SetNextWindowPos({ 0.f, ToolBarSize + InfoBarHeight });
-    ImGui::SetNextWindowSize({ ProjectPanelWidth, windowSize.y - ToolBarSize - InfoBarHeight });
+    ImGui::SetNextWindowPos({ 0.f, ToolBarHeight + InfoBarHeight });
+    ImGui::SetNextWindowSize({ ProjectPanelWidth, windowSize.y - ToolBarHeight - InfoBarHeight });
     ImGui::Begin(title.c_str(), nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration);
 }
 
@@ -196,45 +196,16 @@ static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam, bool
     {
         const auto WindowSize = glm::vec2(cro::App::getWindow().getSize());
 
-        constexpr auto DisplaySize = glm::vec2(ProjectPanelWidth, 276.f);
-        const auto DisplayPos = glm::vec2(WindowSize.x - DisplaySize.x, InfoBarHeight + ToolBarSize);
+        const auto DisplaySize = glm::vec2(ProjectPanelWidth, WindowSize.y - (InfoBarHeight + ToolBarHeight + CameraBarHeight));
+        const auto DisplayPos = glm::vec2(WindowSize.x - DisplaySize.x, InfoBarHeight + ToolBarHeight + CameraBarHeight);
 
         ImGui::SetNextWindowSize(DisplaySize);
         ImGui::SetNextWindowPos(DisplayPos);
 
-        if (ImGui::Begin("Camera Controls", visible, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize))
+        if (ImGui::Begin("Controls", visible, ImGuiWindowFlags_NoResize))
         {
+            ImGui::SeparatorText("3D Camera");
             ImGui::Text("Hold Right Mouse Button To Activate");
-            ImGui::NewLine();
-
-            //TODO it's unlikely the keyboard layout will change in the middle
-            //of using the editor so we could do this once on construction...
-            static const auto q = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_Q, SDL_KMOD_NONE, false));
-            static const auto w = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_W, SDL_KMOD_NONE, false));
-            static const auto e = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_E, SDL_KMOD_NONE, false));
-            static const auto a = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_A, SDL_KMOD_NONE, false));
-            static const auto s = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_S, SDL_KMOD_NONE, false));
-            static const auto d = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_D, SDL_KMOD_NONE, false));
-
-            ImGui::Text(" %s: Up\n %s: Down\n %s: Left\n %s: Right\n %s: Forwards\n %s: Backwards", q, e, a, d, w, s);
-            ImGui::Text("Shift (Toggle): Increase move speed\nMouse Move: Look around");
-
-            ImGui::NewLine();
-            ImGui::Text("FOV");
-            ImGui::SetNextItemWidth(-1.f);
-            if (ImGui::SliderFloat("##fov", &es.fov, MinPreviewFOV, MaxPreviewFOV))
-            {
-                es.fov = std::clamp(es.fov, MinPreviewFOV, MaxPreviewFOV);
-
-                /*for (auto* scene : m_scenes)
-                {
-                    auto& cam = scene->getActiveCamera().getComponent<cro::Camera>();
-                    cam.resizeCallback(cam);
-                }*/
-                cam.resizeCallback(cam);
-            }
-
-            ImGui::NewLine();
             //TODO this needs to read the real ACTIVE state as we might
             //not always toggle this on mouse click, eg when we're over a menu
             if (cro::App::getWindow().getMouseCaptured())
@@ -248,8 +219,44 @@ static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam, bool
                 ImGui::Text("Not Active");
             }
             ImGui::PopStyleColor();
-            ImGui::End();
+
+            ImGui::NewLine();
+
+            //TODO it's unlikely the keyboard layout will change in the middle
+            //of using the editor so we could do this once on construction...
+            static const auto q = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_Q, SDL_KMOD_NONE, false));
+            static const auto w = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_W, SDL_KMOD_NONE, false));
+            static const auto e = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_E, SDL_KMOD_NONE, false));
+            static const auto a = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_A, SDL_KMOD_NONE, false));
+            static const auto s = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_S, SDL_KMOD_NONE, false));
+            static const auto d = SDL_GetKeyName(SDL_GetKeyFromScancode(SDL_SCANCODE_D, SDL_KMOD_NONE, false));
+
+            ImGui::Text(" %s: Up\n %s: Down\n %s: Left\n %s: Right\n %s: Forwards\n %s: Backwards", q, e, a, d, w, s);
+            ImGui::Text("Shift (Toggle): Increase move speed\nMouse Move: Look around");
+            ImGui::NewLine();
+
+            ImGui::Text("FOV");
+            ImGui::SetNextItemWidth(-1.f);
+            if (ImGui::SliderFloat("##fov", &es.fov, MinPreviewFOV, MaxPreviewFOV))
+            {
+                es.fov = std::clamp(es.fov, MinPreviewFOV, MaxPreviewFOV);
+                cam.resizeCallback(cam);
+            }
+
+            ImGui::NewLine();
+            ImGui::NewLine();
+            ImGui::SeparatorText("Top Down Camera");
+            ImGui::Text("Middle Mouse: Pan\nMouse Wheel: Zoom");
+
+
+            ImGui::NewLine();
+            ImGui::SeparatorText("Shortcuts");
+            ImGui::Text("T: Translate Model\nR: Rotate Model");
+            ImGui::Text("Ctrl + R: Reset current transform.");
+            helpMarker("This resets the currently active transform (eg rotation or translation) to zero for the active model.");
+
         }
+        ImGui::End();
     }
 }
 
@@ -272,8 +279,8 @@ static inline std::int32_t drawCameraBar(std::int32_t selectedIndex)
     std::int32_t ret = -1;
 
     const auto DisplaySize = glm::vec2(cro::App::getWindow().getSize());
-    const auto WindowSize = glm::vec2(DisplaySize.x - ProjectPanelWidth, 30.f);
-    const auto WindowPos = glm::vec2(ProjectPanelWidth, InfoBarHeight + ToolBarSize);
+    const auto WindowSize = glm::vec2(DisplaySize.x - ProjectPanelWidth, CameraBarHeight);
+    const auto WindowPos = glm::vec2(ProjectPanelWidth, InfoBarHeight + ToolBarHeight);
 
     ImGui::SetNextWindowSize(WindowSize);
     ImGui::SetNextWindowPos(WindowPos);

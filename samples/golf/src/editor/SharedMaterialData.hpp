@@ -112,7 +112,7 @@ struct SharedMaterialData final
 
         const glm::vec2 windowSize = glm::vec2(cro::App::getWindow().getSize());
         const std::uint32_t buffWidth = static_cast<std::uint32_t>(windowSize.x - ProjectPanelWidth);
-        const std::uint32_t buffHeight = static_cast<std::uint32_t>(windowSize.y - (ToolBarSize + InfoBarHeight));
+        const std::uint32_t buffHeight = static_cast<std::uint32_t>(windowSize.y - (ToolBarHeight + InfoBarHeight));
         sceneBuffer.create(buffWidth, buffHeight, MRTIndex::Count);
 
         ResolutionData rd;
