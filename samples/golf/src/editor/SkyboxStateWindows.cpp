@@ -468,7 +468,10 @@ void SkyboxState::drawPropertiesPanel()
                                 auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[matID]);
 
                                 auto oldMat = selectedEnt.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Pass::Final, idx);
-                                material.properties = oldMat.properties; //hmm is this safe?
+                                if (oldMat.properties.count("u_diffuseMap"))
+                                {
+                                    material.setProperty("u_diffuseMap", cro::TextureID(oldMat.properties.at("u_diffuseMap").second.textureID));
+                                }
                                 selectedEnt.getComponent<cro::Model>().setMaterial(idx, material);
                             }
                         }

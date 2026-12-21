@@ -42,14 +42,40 @@ void SkyboxState::addSkyboxModel(const std::filesystem::path& path, glm::vec3 po
             entity.addComponent<SkyboxModel>().name = entity.getLabel();
             md.createModel(entity);
 
-            auto mat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::HorizonSun]);
-            applyMaterialData(md, mat);
-            entity.getComponent<cro::Model>().setMaterial(0, mat);
 
-            //TODO when implementing fully we need to parse special materials / shaders
-            //TODO also add a rotation callback for wind rotation preview
+            auto matID = m_sharedMaterials.materialIDs[MaterialID::HorizonSun];
+            if (md.hasSkeleton())
+            {
+                matID = m_sharedMaterials.materialIDs[MaterialID::CelTexturedSkinned];
+                entity.getComponent<cro::Skeleton>().play(0);
+            }
+            auto material = m_resources.materials.get(matID);
 
+            for (auto i = 0u; i < entity.getComponent<cro::Model>().getMeshData().submeshCount; ++i)
+            {
+                if (md.hasTag(i, "glass"))
+                {
+                    auto glassMat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Glass]);
+                    applyMaterialData(md, glassMat, i);
+                    entity.getComponent<cro::Model>().setMaterial(i, glassMat);
+                }
+                else
+                {
+                    //don't apply this material if a custom one was loaded with the model
+                    if (!entity.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Final, i).customShader)
+                    {
+                        applyMaterialData(md, material, i);
+                        entity.getComponent<cro::Model>().setMaterial(i, material);
 
+                        //track the indices if this is for the editor
+                        if (matID == m_sharedMaterials.materialIDs[MaterialID::HorizonSun])
+                        {
+                            entity.getComponent<SkyboxModel>().materialIndices.push_back(i);
+                            entity.getComponent<SkyboxModel>().skylight = true;
+                        }
+                    }
+                }
+            }
 
             //updates the indices, but relies on the active tab
             //calling selectModel() when done (below)

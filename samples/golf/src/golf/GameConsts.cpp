@@ -707,16 +707,16 @@ cro::Entity loadSkybox(const std::filesystem::path& path, cro::Scene& skyScene, 
                         {
                             applyMaterialData(md, material, i);
                             entity.getComponent<cro::Model>().setMaterial(i, material);
-                        }
-                    }
 
-                    //track the indices if this is for the editor
-                    if (materials.isEditorPreview)
-                    {
-                        if (matID == materials.horizon
-                            || matID == materials.horizonSun)
-                        {
-                            entity.getComponent<SkyboxModel>().materialIndices.push_back(i);
+                            //track the indices if this is for the editor
+                            if (materials.isEditorPreview)
+                            {
+                                if (matID == materials.horizon
+                                    || matID == materials.horizonSun)
+                                {
+                                    entity.getComponent<SkyboxModel>().materialIndices.push_back(i);
+                                }
+                            }
                         }
                     }
                 }
