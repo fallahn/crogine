@@ -80,7 +80,8 @@ private:
     {
         enum
         {
-            Bounds, LensFlare, WorldCentre,
+            SkyBounds, ModelBounds,
+            LensFlare, WorldCentre,
 
             Count
         };

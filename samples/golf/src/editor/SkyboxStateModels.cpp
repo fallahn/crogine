@@ -143,18 +143,25 @@ void SkyboxState::selectModel(std::uint32_t index)
     if (!entities.empty())
     {
         //unselect old
-        //entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<cro::Model>().setMaterialProperty(0, "u_editorColour", cro::Colour::Black);
         entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().selected = false;
         m_skyProperties[m_sceneIndex].selectedModelIndex = index;
         entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().selected = true;
-        //entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<cro::Model>().setMaterialProperty(0, "u_editorColour", cro::Colour::Red);
+
+        auto bb = entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<cro::Model>().getMeshData().boundingBox;
+        //TODO offset for non-central origin
+
+        auto& sourceTx = entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<cro::Transform>();
+        sourceTx.addChild(m_wireframeModels[m_sceneIndex][WireframeID::ModelBounds].getComponent<cro::Transform>());
+        m_wireframeModels[m_sceneIndex][WireframeID::ModelBounds].getComponent<cro::Transform>().setScale(((bb[1] - bb[0]) / 2.f));
+        m_wireframeModels[m_sceneIndex][WireframeID::ModelBounds].getComponent<cro::Transform>().setPosition(bb.getCentre());
+
 
         //only pick the euler rotation here, once
         //so that we're always applying it from the UI copy
         m_skyProperties[m_sceneIndex].selectedModelOrientation = glm::eulerAngles(entities[index].getComponent<cro::Transform>().getRotation());
         m_gizmoTransform = entities[index].getComponent<cro::Transform>().getLocalTransform();
 
-        //we keep the scale separate (as it isin the component anyway) to make it easier
+        //we keep the scale separate (as it is in the component anyway) to make it easier
         //to extract and apply to the model when the gizmo has rotation
         m_gizmoScale = glm::scale(glm::mat4(1.f), entities[index].getComponent<cro::Transform>().getScale());
     }

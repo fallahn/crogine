@@ -363,9 +363,15 @@ void SkyboxState::createScene()
         for (auto i = 0u; i < m_scenes.size(); ++i)
         {
             auto entity = m_scenes[i]->createEntity();
-            entity.addComponent<cro::Transform>();
+            entity.addComponent<cro::Transform>().setScale(glm::vec3(SkyboxExtents));
             md.createModel(entity);
-            m_wireframeModels[i][WireframeID::Bounds] = entity;
+            m_wireframeModels[i][WireframeID::SkyBounds] = entity;
+
+            entity = m_scenes[i]->createEntity();
+            entity.addComponent<cro::Transform>().setScale(glm::vec3(0.f));
+            md.createModel(entity);
+            entity.getComponent<cro::Model>().setMaterialProperty(0, "u_colour", cro::Colour::Magenta);
+            m_wireframeModels[i][WireframeID::ModelBounds] = entity;
         }
     }
     
