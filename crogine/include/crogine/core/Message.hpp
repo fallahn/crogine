@@ -70,6 +70,7 @@ namespace cro
             Count
         };
 
+
         /*!
         \brief Audio event message data
         */
@@ -83,6 +84,24 @@ namespace cro
                 ChannelVolumeChanged
             }action;
         };
+
+
+        /*!
+        \brief Raised for ImGui events.
+        Note that this is not automatically called
+        for any reason and exists here as a convenience
+        eg. when wanting to raise start/stop events for
+        gizmo manipulation
+        */
+        struct UIEvent final
+        {
+            enum
+            {
+                GizmoBegin, GizmoEnd
+            }type = GizmoBegin;
+        };
+
+
         /*!
         \brief Window event message. These
         repeat windows events from the event
@@ -98,6 +117,7 @@ namespace cro
             std::int32_t data1 = 0;
         };
 
+
         struct SceneEvent final
         {
             enum
@@ -106,6 +126,7 @@ namespace cro
             }event = EntityDestroyed;
             std::uint32_t entityID = std::numeric_limits<std::uint32_t>::max();
         };
+
 
         /*!
         \brief Raised when there is a State
@@ -121,6 +142,7 @@ namespace cro
             }action = Pushed;
             std::int32_t id = -1;
         };
+
 
         /*!
         \brief Raised when the Console is opened,
@@ -144,6 +166,7 @@ namespace cro
             ConfigObject* convar = nullptr;
         };
 
+
         /*!
         \brief Raised on system events such as full screen toggle
         TODO full screen or resolution updates *ought* to be
@@ -162,6 +185,11 @@ namespace cro
             }type = FullScreenToggled;
         };
 
+
+        /*!
+        \brief Raised by SkeletalAnimationSystem when the frame
+        of the active animation has an event ID
+        */
         struct SkeletalAnimationEvent final
         {
             std::int32_t animationID = -1; //! animation which was playing when this event was raised
@@ -172,6 +200,7 @@ namespace cro
             static constexpr std::int32_t Stopped = std::numeric_limits<std::int32_t>::max();
         };
 
+
         /*!
         \brief Raised when a Sprite animation frame is
         set that has an event ID > -1 assigned to it.
@@ -181,6 +210,7 @@ namespace cro
             std::int32_t userType = -1; //! < User assigned event ID
             Entity entity; //! < Entity which raised the event
         };
+
 
         /*!
         \brief Raised when a user interacts with the on-screen keyboard.
@@ -197,6 +227,7 @@ namespace cro
             }type = KeyEntered;
             SDL_Scancode scancode = SDL_SCANCODE_UNKNOWN;
         };
+
 
         /*!
         \brief Generated when handling events from connected PS4 and PS5 controllers
@@ -217,6 +248,7 @@ namespace cro
         };
 
         ID id = -1;
+
 
         /*!
         \brief Returns the actual data contained in the message

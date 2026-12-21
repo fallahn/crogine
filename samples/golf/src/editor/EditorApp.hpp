@@ -51,6 +51,8 @@ private:
     std::unique_ptr<SharedMaterialData> m_sharedMaterials;
     std::unique_ptr<SharedProjectData> m_projectData;
 
+    bool m_gizmoPreviousState;
+
     void handleEvent(const cro::Event&) override;
     void handleMessage(const cro::Message&) override;
     void simulate(float) override;

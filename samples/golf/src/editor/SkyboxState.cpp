@@ -245,6 +245,19 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
 
 void SkyboxState::handleMessage(const cro::Message& msg)
 {
+    if (msg.id == cro::Message::UIMessage)
+    {
+        const auto& data = msg.getData<cro::Message::UIEvent>();
+        if (data.type == cro::Message::UIEvent::GizmoBegin)
+        {
+            LogI << "Gizmo start" << std::endl;
+        }
+        else
+        {
+            LogI << "Gizmo end" << std::endl;
+        }
+    }
+
     //always handle messages in case we need to resize the camera for example
     m_scenes[0]->forwardMessage(msg);
     m_scenes[1]->forwardMessage(msg);

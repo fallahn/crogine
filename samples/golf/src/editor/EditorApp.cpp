@@ -48,7 +48,8 @@ namespace
 
 EditorApp::EditorApp()
     : cro::App  (SDL_WINDOW_RESIZABLE),
-    m_stateStack({*this, getWindow()})
+    m_stateStack        ({*this, getWindow()}),
+    m_gizmoPreviousState(false)
 {
     setApplicationStrings("Trederia", "golf_editor");
 }
@@ -110,6 +111,18 @@ void EditorApp::simulate(float dt)
     m_projectData->projectSettings.messageColour.x = std::min(m_projectData->projectSettings.messageColour.x + dt, 1.f);
     m_projectData->projectSettings.messageColour.y = std::min(m_projectData->projectSettings.messageColour.y + dt, 1.f);
     m_projectData->projectSettings.messageColour.z = std::min(m_projectData->projectSettings.messageColour.z + dt, 1.f);
+
+    //tracks begin / end events for gizmo so we can track things like undo stack
+    if (!m_gizmoPreviousState && ImGuizmo::IsUsing())
+    {
+        postMessage<cro::Message::UIEvent>(cro::Message::UIMessage)->type = cro::Message::UIEvent::GizmoBegin;
+        m_gizmoPreviousState = true;
+    }
+    else if (m_gizmoPreviousState && !ImGuizmo::IsUsing())
+    {
+        postMessage<cro::Message::UIEvent>(cro::Message::UIMessage)->type = cro::Message::UIEvent::GizmoEnd;
+        m_gizmoPreviousState = false;
+    }
 
     m_stateStack.simulate(dt);
 }
