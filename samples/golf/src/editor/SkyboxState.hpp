@@ -120,7 +120,6 @@ private:
         glm::vec3 scale = glm::vec3(1.f);
     }m_transformClipboard;
 
-
     std::array<std::vector<ModelInfo>, ModelInfo::Count> m_modelLists = {};
 
     void addSystems();
@@ -131,19 +130,19 @@ private:
     void confirmAndSave();
     void loadSkyboxFiles();
     void saveSkyboxFiles();
-    void addSkyboxModel();
-    bool duplicateSkyboxModel(cro::Entity);
-
     void panCamera(const SDL_MouseMotionEvent&);
     void zoomCamera(float);
     void resetCurrentTransform();
 
-    /*---SkyboxStateWindows.cpp*/
+    /*---SkyboxStateWindows.cpp---*/
     void drawMenuBar();
     void drawPropertiesPanel();
     void drawManipulator();
     void drawCameraSelection();
 
+    /*---SkyboxStateModels.cpp---*/
+    void addSkyboxModel(const std::filesystem::path&, glm::vec3 position);
+    bool duplicateSkyboxModel(cro::Entity);
     void selectModel(std::uint32_t index); //uses current index from sky properties.
     void refreshModelLists();
     void checkModelDragDrop();

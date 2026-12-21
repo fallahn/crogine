@@ -2652,6 +2652,8 @@ void GolfState::loadMaterials()
     //test card for broken camera
     m_resources.shaders.loadFromString(ShaderID::TestCard, MinimapVertex, TestCardFragment);
     shader = &m_resources.shaders.get(ShaderID::TestCard);
+    m_scaleBuffer.addShader(*shader);
+    m_windBuffer.addShader(*shader);
 
     m_postProcesses[PostID::Noise].shader = shader;
 

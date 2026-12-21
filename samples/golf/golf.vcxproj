@@ -702,6 +702,7 @@
     <ClCompile Include="src\editor\LensFlareCallback.cpp" />
     <ClCompile Include="src\editor\SkyboxModelSystem.cpp" />
     <ClCompile Include="src\editor\SkyboxState.cpp" />
+    <ClCompile Include="src\editor\SkyboxStateModels.cpp" />
     <ClCompile Include="src\editor\SkyboxStateWindows.cpp" />
     <ClCompile Include="src\editor\EditorTheme.cpp" />
     <ClCompile Include="src\golf\BallAnimationSystem.cpp" />

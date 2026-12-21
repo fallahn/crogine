@@ -17,4 +17,5 @@ set(EDITOR_SRC
   ${PROJECT_DIR}/editor/LensFlareCallback.cpp
   ${PROJECT_DIR}/editor/SkyboxModelSystem.cpp
   ${PROJECT_DIR}/editor/SkyboxState.cpp
+  ${PROJECT_DIR}/editor/SkyboxStateModels.cpp
   ${PROJECT_DIR}/editor/SkyboxStateWindows.cpp)

@@ -364,7 +364,7 @@ struct ModelInfo final
     std::int32_t type = Core;
 };
 
-static inline void drawModelBrowser(const std::array<std::vector<ModelInfo>, ModelInfo::Count>& modelLists)
+static inline void drawModelBrowser(const std::array<std::vector<ModelInfo>, ModelInfo::Count>& modelLists, bool* duplicate)
 {
     static constexpr float ThumbWidth = 132.f;
 
@@ -383,6 +383,12 @@ static inline void drawModelBrowser(const std::array<std::vector<ModelInfo>, Mod
     ImGui::SetNextWindowPos(DisplayPos);
 
     ImGui::Begin("Model Browser", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoBringToFrontOnFocus);
+    if (duplicate)
+    {
+        ImGui::Checkbox("Duplicate to both scenes", duplicate);
+        helpMarker("Add models to both day and night skyboxes. If unchecked models will only be added to the active view");
+    }
+
     if (ImGui::BeginTabBar("##model_tabs"))
     {
         std::int32_t i = 0;

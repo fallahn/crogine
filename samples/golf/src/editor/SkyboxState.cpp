@@ -515,7 +515,7 @@ void SkyboxState::createUI()
             drawPropertiesPanel();
             drawCameraSelection();
             drawManipulator();
-            drawModelBrowser(m_modelLists);
+            drawModelBrowser(m_modelLists, &m_editorSettings.duplicateSkyboxModels);
             checkModelDragDrop();
 
             drawMouseControls(m_editorSettings, &m_editorSettings.drawMouseSettings);
@@ -742,67 +742,6 @@ void SkyboxState::saveSkyboxFiles()
 
     path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + "_n.sbf");
     writeFile(path, m_nightScene.getSystem<cro::ModelRenderer>()->getEntities(), 1);
-}
-
-void SkyboxState::addSkyboxModel()
-{
-    const auto path = cro::FileSystem::openFileDialogue("", "cmt");
-    if (!path.empty())
-    {
-        cro::ModelDefinition md(m_resources);
-        //md.createWireframe(true);
-        if (md.loadFromFile(path))
-        {
-            auto entity = m_scenes[m_sceneIndex]->createEntity();
-            entity.addComponent<cro::Transform>();
-            entity.setLabel(U8PATH_CAST(path.filename())); //this is important! we need this to export the model to the sbf file!!
-            entity.addComponent<SkyboxModel>().name = entity.getLabel();
-            md.createModel(entity);
-
-            auto mat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::HorizonSun]);
-            applyMaterialData(md, mat);
-            entity.getComponent<cro::Model>().setMaterial(0, mat);
-
-            //TODO when implementing fully we need to parse special materials / shaders
-            //TODO also add a rotation callback for wind rotation preview
-        }
-    }
-}
-
-bool SkyboxState::duplicateSkyboxModel(cro::Entity source)
-{
-    const auto& modelData = source.getComponent<SkyboxModel>();
-    auto path = m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id / modelData.name;
-    if (!cro::FileSystem::fileExists(path))
-    {
-        //fall back to default model path
-        path = "assets/golf/models/skybox/" + modelData.name;
-    }
-
-    if (cro::FileSystem::fileExists(path))
-    {
-        cro::ModelDefinition md(m_resources);
-        if (md.loadFromFile(path))
-        {
-            auto entity = m_scenes[(m_sceneIndex + 1) % 2]->createEntity();
-            entity.addComponent<cro::Transform>();
-            entity.setLabel(modelData.name);
-            entity.addComponent<SkyboxModel>() = modelData;
-            md.createModel(entity);
-
-            const auto meshCount = source.getComponent<cro::Model>().getMeshData().submeshCount;
-            for (auto i = 0u; i < meshCount; ++i)
-            {
-                const auto& matData = source.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Pass::Final, i);
-                entity.getComponent<cro::Model>().setMaterial(i, matData);
-            }
-
-            return true;
-        }
-    }
-
-    LogW << "Failed to duplicate " << modelData.name << ": file not found" << std::endl;
-    return false;
 }
 
 void SkyboxState::panCamera(const SDL_MouseMotionEvent& evt)

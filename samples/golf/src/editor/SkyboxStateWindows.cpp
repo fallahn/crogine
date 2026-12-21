@@ -124,7 +124,8 @@ void SkyboxState::drawPropertiesPanel()
                 m_skyProperties[(t + 1) % 2].lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().visible = false;
 
                 //select active model
-                auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+                m_sceneIndex = static_cast<std::int32_t>(t);
+                auto& entities = m_scenes[t]->getSystem<SkyboxModelSystem>()->getEntities();
                 if (!entities.empty())
                 {
                     selectModel(m_skyProperties[t].selectedModelIndex);
@@ -135,8 +136,6 @@ void SkyboxState::drawPropertiesPanel()
 
             if (ImGui::BeginTabItem(TabNames[t].c_str(), nullptr, flags))
             {
-                m_sceneIndex = static_cast<std::int32_t>(t);
-
                 std::int32_t invokeCount = 0;
                 const auto drawPaletteChooser =
                     [this, &invokeCount](cro::Colour& dst, const std::string& title)
@@ -495,15 +494,6 @@ void SkyboxState::drawPropertiesPanel()
         ImGui::EndTabBar();
     }
 
-    //TODO this should only browse available models
-    //or only be done through drag / drop
-    ImGui::NewLine();
-    if (ImGui::Button("Add Model", {-1.f, 0.f}))
-    {
-        addSkyboxModel();
-    }
-
-
     ImGui::End();
 }
 
@@ -573,103 +563,5 @@ void SkyboxState::drawCameraSelection()
         m_skyProperties[m_sceneIndex].cameras[camID].getComponent<cro::Camera>().active = true;
         m_scenes[m_sceneIndex]->setActiveCamera(m_skyProperties[m_sceneIndex].cameras[camID]);
 
-    }
-}
-
-void SkyboxState::selectModel(std::uint32_t index)
-{
-    auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
-    if (!entities.empty())
-    {
-        //unselect old
-        //entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<cro::Model>().setMaterialProperty(0, "u_editorColour", cro::Colour::Black);
-        entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().selected = false;
-        m_skyProperties[m_sceneIndex].selectedModelIndex = index;
-        entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().selected = true;
-        //entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<cro::Model>().setMaterialProperty(0, "u_editorColour", cro::Colour::Red);
-
-        //only pick the euler rotation here, once
-        //so that we're always applying it from the UI copy
-        m_skyProperties[m_sceneIndex].selectedModelOrientation = glm::eulerAngles(entities[index].getComponent<cro::Transform>().getRotation());
-        m_gizmoTransform = entities[index].getComponent<cro::Transform>().getLocalTransform();
-
-        //we keep the scale separate (as it isin the component anyway) to make it easier
-        //to extract and apply to the model when the gizmo has rotation
-        m_gizmoScale = glm::scale(glm::mat4(1.f), entities[index].getComponent<cro::Transform>().getScale());
-    }
-}
-
-void SkyboxState::refreshModelLists()
-{
-    const std::array<std::filesystem::path, ModelInfo::Count> BasePaths =
-    {
-        "assets/golf/models/skybox",
-        m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id
-    };
-
-    for (auto i = 0; i < ModelInfo::Count; ++i)
-    {
-        m_modelLists[i].clear();
-
-        auto files = cro::FileSystem::listFiles(BasePaths[i]);
-        files.erase(std::remove_if(files.begin(), files.end(), 
-            [](const std::filesystem::path& p)
-            {
-                return p.extension() != ".cmt";
-            }), files.end());
-
-        std::sort(files.begin(), files.end());
-
-        for (const auto f : files)
-        {
-            auto& info = m_modelLists[i].emplace_back();
-            info.path = f;
-            info.thumbnail = &m_resources.textures.get("assets/editor/images/no_thumb.png"); //TODO generate thumbnails somewhere along the line...
-            info.type = i; //hmm not sure if t his is necessary, we could infer from the vector index
-        }
-    }
-}
-
-void SkyboxState::checkModelDragDrop()
-{
-    auto* vp = ImGui::GetMainViewport();
-    if (ImGui::BeginDragDropTargetViewport(vp))
-    {
-        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MODEL"))
-        {
-            const auto sceneRect = cro::FloatRect(m_renderTargetNode.getComponent<cro::Transform>().getPosition(), glm::vec2(m_sharedMaterials.sceneBuffer.getSize()));
-            auto mousePos = cro::Mouse::getPosition();
-            mousePos.y = cro::App::getWindow().getSize().y - mousePos.y;
-
-            if (sceneRect.contains(mousePos))
-            {
-                glm::vec3 worldPos = glm::vec3(0.f);
-                switch (m_editorSettings.skyboxCameraIndices[m_sceneIndex])
-                {
-                default: return;
-                case CameraIndex::ThreeDee:
-                {
-                    //const auto previewPos = m_renderTargetNode.getComponent<cro::Transform>().getPosition();
-                    //worldPos = m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<cro::Camera>().pixelToCoords(cro::Mouse::getPosition()/* - previewPos*/, m_sharedMaterials.sceneBuffer.getSize());
-
-                    //hmmm two problems: one is that we clear the depth buffer that pixelToCoords relies on, the other is that, in what is technically a bug, the function only reads the depth
-                    //buffer from the default render buffer, not the one we're actually using on the MRT
-                }
-                break;
-                case CameraIndex::Top:
-                    worldPos = mouseToOrthoCoords(m_skyProperties[m_sceneIndex].cameras[CameraIndex::Top], m_sharedMaterials.sceneBuffer.getSize(), m_renderTargetNode.getComponent<cro::Transform>().getPosition());
-                    break;
-                }
-                worldPos.y = 0.f;
-
-                CRO_ASSERT(payload->DataSize == sizeof(ModelInfo), "");
-                const auto* data = reinterpret_cast<ModelInfo*>(payload->Data);
-                LogI << worldPos << ", " << data->path << std::endl;
-
-                //TODO prepend the source path based on model type eg built in or project
-                //TODO add the file to the scene at the location
-            }
-        }
-        ImGui::EndDragDropTarget();
     }
 }

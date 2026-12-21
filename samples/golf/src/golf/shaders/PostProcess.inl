@@ -458,10 +458,18 @@ static inline const std::string TestCardFragment =
 R"(
 uniform sampler2D u_texture;
 
+#include WIND_BUFFER
+#include SCALE_BUFFER
+
 in vec2 v_texCoord;
 in vec4 v_colour;
 
 OUTPUT
+
+float rand(vec2 position)
+{
+    return fract(sin(dot(position, vec2(12.9898, 4.1414)) + u_windData.w) * 43758.5453);
+}
 
 vec3 hue2rgb(float h)
 {
@@ -508,5 +516,8 @@ void main(void)
     //big circle line
     c2 = mix(c2, vec3(1.0), clamp(2.0 - abs(max(circle, corner)) / scale, 0.0, 1.0));
 
-    FRAG_OUT = vec4(c2, 1.0);
+    float scanline = (0.15 * (1.0 - mod((gl_FragCoord.y / u_pixelScale), 2.0))) + 0.85;
+    float noise = (0.2 * rand(floor((v_texCoord * resolution) / u_pixelScale))) + 0.8;
+
+    FRAG_OUT = vec4(c2 * scanline * noise, 1.0);
 })";

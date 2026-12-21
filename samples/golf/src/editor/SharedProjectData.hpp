@@ -74,6 +74,8 @@ struct EditorSettings final
     bool drawBackgroundPicker = false;
     bool drawMouseSettings = false;
     bool drawCameraSettings = false;
+
+    bool duplicateSkyboxModels = true; //when loading skybox models from browser these are duplicated to both day and night
 };
 
 struct SharedProjectData final

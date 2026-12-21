@@ -952,6 +952,7 @@ bool GolfState::handleEvent(const cro::Event& evt)
             //{
             //    retargetMinimap(false);
             //}
+
             break;
 
         case SDLK_F10:

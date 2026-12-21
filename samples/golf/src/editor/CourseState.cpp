@@ -1341,6 +1341,10 @@ void CourseState::loadSettings()
             {
                 m_editorSettings.skyboxCameraIndices[1] = std::clamp(prop.getValue<std::int32_t>(), 0, CameraIndex::Count - 1);
             }
+            else if (name == "skybox_duplicate_models")
+            {
+                m_editorSettings.duplicateSkyboxModels = prop.getValue<bool>();
+            }
             else if (name == "show_camera_settings")
             {
                 m_editorSettings.drawCameraSettings = prop.getValue<bool>();
@@ -1365,6 +1369,7 @@ void CourseState::saveSettings() const
     cfg.addProperty("skybox_zoom").setValue(m_editorSettings.skyboxZoom);
     cfg.addProperty("skybox_day_index").setValue(m_editorSettings.skyboxCameraIndices[0]);
     cfg.addProperty("skybox_night_index").setValue(m_editorSettings.skyboxCameraIndices[1]);
+    cfg.addProperty("skybox_duplicate_models").setValue(m_editorSettings.duplicateSkyboxModels);
     cfg.addProperty("show_camera_settings").setValue(m_editorSettings.drawCameraSettings);
 
     for (const auto& item : m_history)
