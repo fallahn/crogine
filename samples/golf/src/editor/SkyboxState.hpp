@@ -134,6 +134,8 @@ private:
     void panCamera(const SDL_MouseMotionEvent&);
     void zoomCamera(float);
     void resetCurrentTransform();
+    void copyTransform();
+    void pasteTransform();
 
     /*---SkyboxStateWindows.cpp---*/
     void drawMenuBar();

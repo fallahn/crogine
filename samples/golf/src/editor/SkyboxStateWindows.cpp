@@ -61,6 +61,23 @@ void SkyboxState::drawMenuBar()
             ImGui::EndMenu();
         }
 
+        if (ImGui::BeginMenu("Edit"))
+        {
+            const bool available = !m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities().empty();
+            if (ImGui::MenuItem("Copy Transform", "Ctrl+C ", nullptr, available))
+            {
+                copyTransform();
+            }
+            helpMarker("Copies the transform of the selected model");
+            if (ImGui::MenuItem("Paste Transform", "Ctrl+V ", nullptr, available))
+            {
+                pasteTransform();
+            }
+            helpMarker("Pastes the last copied transform to the selected model");
+
+            ImGui::EndMenu();
+        }
+
         if (ImGui::BeginMenu("Options"))
         {
             if (ImGui::MenuItem("Mouse Settings"))
@@ -367,7 +384,7 @@ void SkyboxState::drawPropertiesPanel()
                         if (ImGui::Button("C##pos", { 14.f, 0.f }))
                         {
                             m_transformClipboard.position = pos;
-                            LogI << "Copied position " << pos << std::endl;
+                            LogI << "Copied position " << pos << " from " << selectedEnt.getLabel() << std::endl;
                         }
                         toolTip("Copy the position to paste on another model");
                         ImGui::SameLine();
@@ -401,7 +418,7 @@ void SkyboxState::drawPropertiesPanel()
                         if (ImGui::Button("C##rot", { 14.f, 0.f }))
                         {
                             m_transformClipboard.rotation = tx.getRotation();
-                            LogI << "Copied rotation " << m_skyProperties[m_sceneIndex].selectedModelOrientation[1] << std::endl;
+                            LogI << "Copied rotation " << m_skyProperties[m_sceneIndex].selectedModelOrientation[1] << " from " << selectedEnt.getLabel() << std::endl;
                         }
                         toolTip("Copy the rotation to paste on another model");
                         ImGui::SameLine();
@@ -435,7 +452,7 @@ void SkyboxState::drawPropertiesPanel()
                         if (ImGui::Button("C##sca", { 14.f, 0.f }))
                         {
                             m_transformClipboard.scale = scale;
-                            LogI << "Copied scale " << scale.x << std::endl;
+                            LogI << "Copied scale " << scale.x << " from " << selectedEnt.getLabel() << std::endl;
                         }
                         toolTip("Copy the scale to paste on another model");
                         ImGui::SameLine();

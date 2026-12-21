@@ -153,6 +153,16 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                     {
                         m_editorSettings.drawCameraSettings = !m_editorSettings.drawCameraSettings;
                     }
+                    else
+                    {
+                        copyTransform();
+                    }
+                    break;
+                case SDLK_V:
+                    if ((evt.key.mod & SDL_KMOD_SHIFT) == 0)
+                    {
+                        pasteTransform();
+                    }
                     break;
                 }
             }
@@ -815,5 +825,38 @@ void SkyboxState::resetCurrentTransform()
 
         //updates the UI display
         selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
+    }
+}
+
+void SkyboxState::copyTransform()
+{
+    const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+    if (!entities.empty())
+    {
+        auto entity = entities[m_skyProperties[m_sceneIndex].selectedModelIndex];
+        const auto& tx = entity.getComponent<cro::Transform>();
+        m_transformClipboard.position = tx.getPosition();
+        m_transformClipboard.rotation = tx.getRotation();
+        m_transformClipboard.scale = tx.getScale();
+
+        cro::Console::print("Copied transform from " + entity.getLabel());
+    }
+}
+
+void SkyboxState::pasteTransform()
+{
+    const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+    if (!entities.empty())
+    {
+        auto entity = entities[m_skyProperties[m_sceneIndex].selectedModelIndex];
+        auto& tx = entity.getComponent<cro::Transform>();
+        tx.setPosition(m_transformClipboard.position);
+        tx.setRotation(m_transformClipboard.rotation);
+        tx.setScale(m_transformClipboard.scale);
+
+        //updates the UI display
+        selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
+
+        cro::Console::print("Pasted transform to " + entity.getLabel());
     }
 }

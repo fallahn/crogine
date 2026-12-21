@@ -250,18 +250,33 @@ uniform sampler2DArray u_depthMap;
     static inline const std::string HorizonVert = 
         R"(
     ATTRIBUTE vec4 a_position;
+#if defined (EDITOR_COLOUR)
+    ATTRIBUTE vec3 a_normal;
+#endif
     ATTRIBUTE vec4 a_colour;
     ATTRIBUTE vec2 a_texCoord0;
 
     uniform mat4 u_worldMatrix;
     uniform mat4 u_viewProjectionMatrix;
 
+#if defined (EDITOR_COLOUR)
+    uniform mat3 u_normalMatrix;
+    VARYING_OUT vec3 v_normal;
+    VARYING_OUT vec3 v_worldPosition;
+#endif
+
     VARYING_OUT vec4 v_colour;
     VARYING_OUT vec2 v_texCoord;
 
     void main()
     {
-        gl_Position = u_viewProjectionMatrix * u_worldMatrix * a_position;
+        vec4 worldPos = u_worldMatrix * a_position;
+        gl_Position = u_viewProjectionMatrix * worldPos;
+
+#if defined (EDITOR_COLOUR)
+        v_worldPosition = worldPos.xyz;
+        v_normal = u_normalMatrix * a_normal;
+#endif
 
         v_colour = a_colour;
         v_texCoord = a_texCoord0;
@@ -269,13 +284,16 @@ uniform sampler2DArray u_depthMap;
 
     static inline const std::string HorizonFrag = 
         R"(
-    #include OUTPUT_LOCATION
+#include OUTPUT_LOCATION
 
     uniform sampler2D u_diffuseMap;
     uniform vec4 u_lightColour = vec4(1.0);
 
 #if defined(EDITOR_COLOUR)
-    uniform vec4 u_editorColour = vec4(0.0);
+#include CAMERA_UBO
+    uniform float u_editorColour = 0.0;
+    VARYING_IN vec3 v_normal;
+    VARYING_IN vec3 v_worldPosition;
 #endif
 
     VARYING_IN vec4 v_colour;
@@ -292,7 +310,12 @@ uniform sampler2DArray u_depthMap;
         //colour.rgb *= (1.0 - u_density); //use the fog density to dim items - TODO for some reason the value always reads as >= 1
 #endif
 #if defined (EDITOR_COLOUR)
-        colour.rgb += u_editorColour.rgb;
+        vec3 eyeDirection = normalize(u_cameraWorldPosition - v_worldPosition);
+        vec3 normal = normalize(v_normal);
+
+        float rim = 1.0 - dot(normal, eyeDirection);
+        rim = step(0.1, rim);
+        colour.rgb = mix(colour.rgb, vec3(1.0, 0.0, 1.0), rim * u_editorColour);
 #endif
 
         FRAG_OUT = vec4(mix(WaterColour, colour.rgb, v_colour.g), 1.0);
