@@ -429,6 +429,7 @@ struct ShaderID final
         Target,
         Bow,
         Noise,
+        TestCard,
         BoxBlur,
         TreesetLeaf,
         TreesetBranch,

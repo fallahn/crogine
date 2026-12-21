@@ -1785,8 +1785,7 @@ void GolfState::handleMessage(const cro::Message& msg)
                 if (glm::dot(camVec, ballDir) < -0.9f && glm::dot(camVec, playerVec) > 0.f
                     && !Achievements::getAchievement(AchievementStrings[AchievementID::BadSport])->achieved)
                 {
-                    auto* shader = &m_resources.shaders.get(ShaderID::Noise);
-                    m_courseEnt.getComponent<cro::Drawable2D>().setShader(shader);
+                    m_courseEnt.getComponent<cro::Drawable2D>().setShader(m_postProcesses[PostID::Noise].shader);
                     for (auto& cam : m_cameras)
                     {
                         cam.getComponent<TargetInfo>().postProcess = &m_postProcesses[PostID::Noise];
@@ -2533,7 +2532,7 @@ void GolfState::handleMessage(const cro::Message& msg)
             if (m_currentCamera == CameraID::Sky
                 || m_currentCamera == CameraID::Drone) //although you shouldn't be able to switch to this with the ball moving
             {
-                m_courseEnt.getComponent<cro::Drawable2D>().setShader(&m_resources.shaders.get(ShaderID::Noise));
+                m_courseEnt.getComponent<cro::Drawable2D>().setShader(m_postProcesses[PostID::Noise].shader);
             }
 
             auto entity = m_uiScene.createEntity();
