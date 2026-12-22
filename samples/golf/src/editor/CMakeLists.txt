@@ -15,6 +15,7 @@ set(EDITOR_SRC
   ${PROJECT_DIR}/editor/HelpWindow.cpp
   ${PROJECT_DIR}/editor/HoleState.cpp
   ${PROJECT_DIR}/editor/LensFlareCallback.cpp
+  ${PROJECT_DIR}/editor/Memento.cpp
   ${PROJECT_DIR}/editor/SkyboxModelSystem.cpp
   ${PROJECT_DIR}/editor/SkyboxState.cpp
   ${PROJECT_DIR}/editor/SkyboxStateModels.cpp

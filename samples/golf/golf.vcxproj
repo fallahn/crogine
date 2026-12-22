@@ -700,6 +700,7 @@
     <ClCompile Include="src\editor\HelpWindow.cpp" />
     <ClCompile Include="src\editor\HoleState.cpp" />
     <ClCompile Include="src\editor\LensFlareCallback.cpp" />
+    <ClCompile Include="src\editor\Memento.cpp" />
     <ClCompile Include="src\editor\SkyboxModelSystem.cpp" />
     <ClCompile Include="src\editor\SkyboxState.cpp" />
     <ClCompile Include="src\editor\SkyboxStateModels.cpp" />
@@ -924,6 +925,7 @@
     <ClInclude Include="src\editor\GrassProcessing.hpp" />
     <ClInclude Include="src\editor\HelpWindow.hpp" />
     <ClInclude Include="src\editor\HoleState.hpp" />
+    <ClInclude Include="src\editor\Memento.hpp" />
     <ClInclude Include="src\editor\SharedMaterialData.hpp" />
     <ClInclude Include="src\editor\SharedProjectData.hpp" />
     <ClInclude Include="src\editor\SkyboxModelSystem.hpp" />

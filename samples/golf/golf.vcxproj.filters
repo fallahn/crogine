@@ -807,6 +807,9 @@
     <ClCompile Include="src\editor\SkyboxStateModels.cpp">
       <Filter>Source Files\editor</Filter>
     </ClCompile>
+    <ClCompile Include="src\editor\Memento.cpp">
+      <Filter>Source Files\editor</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\ErrorCheck.hpp">
@@ -1650,6 +1653,9 @@
       <Filter>Header Files\editor</Filter>
     </ClInclude>
     <ClInclude Include="src\editor\CameraControllerSystem.hpp">
+      <Filter>Header Files\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="src\editor\Memento.hpp">
       <Filter>Header Files\editor</Filter>
     </ClInclude>
   </ItemGroup>

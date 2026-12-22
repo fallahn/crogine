@@ -32,6 +32,7 @@ source distribution.
 #include "../StateIDs.hpp"
 #include "EditorUtils.hpp"
 #include "HelpWindow.hpp"
+#include "Memento.hpp"
 
 #include <crogine/core/State.hpp>
 #include <crogine/ecs/Scene.hpp>
@@ -66,6 +67,32 @@ private:
     cro::Entity m_renderTargetNode;
     std::array<cro::Scene*, 2u> m_scenes = {};
     std::int32_t m_sceneIndex;
+
+    struct MementoID final
+    {
+        enum
+        {
+            Transform, //model was transformed
+            Deleted,   //model deleted
+            Added,     //model was added
+
+
+            Count
+        };
+    };
+    MementoStack m_undoHistory;
+
+    struct MementoTransform final
+    {
+        //hmm is this safe? If this is deleted then 'restored' via undo it'll actually be a different entity...
+        //perhaps rather than delete we need to quarantine entities until all references are pushed completely
+        //off the other end of the stack
+        cro::Entity entity;
+        glm::quat rotation = cro::Transform::QUAT_IDENTITY;
+        glm::vec3 position = glm::vec3(0.f);
+        glm::vec3 scale = glm::vec3(1.f);
+        std::int32_t sceneIndex = -1;
+    };
 
     cro::ResourceCollection& m_resources;
     const ProjectSettings& m_projectSettings;
@@ -136,6 +163,8 @@ private:
     void resetCurrentTransform();
     void copyTransform();
     void pasteTransform();
+    void pushTransform(); //store the transform on the Memento stack
+    void undo();
 
     /*---SkyboxStateWindows.cpp---*/
     void drawMenuBar();
@@ -149,4 +178,5 @@ private:
     void selectModel(std::uint32_t index); //uses current index from sky properties.
     void refreshModelLists();
     void checkModelDragDrop();
+
 };

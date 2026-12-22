@@ -75,6 +75,11 @@ void SkyboxState::drawMenuBar()
             }
             helpMarker("Pastes the last copied transform to the selected model");
 
+            if (ImGui::MenuItem("Undo Transform", "Ctrl+Z "))
+            {
+                undo();
+            }
+            helpMarker("Undoes the last transform operation");
             ImGui::EndMenu();
         }
 
@@ -304,34 +309,6 @@ void SkyboxState::drawPropertiesPanel()
                         }
 
                         ImGui::NewLine();
-                        /*if (ImGui::Button("Duplicate Selected", {ProjectPanelWidth - 46.f, 0.f}))
-                        {
-                            if (duplicateSkyboxModel(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]))
-                            {
-                                cro::FileSystem::showMessageBox("Success", "Duplicated Model Successfully");
-                            }
-                        }
-                        helpMarker("Duplicates the selected model into the night scene if this is the day scene and vice versa");
-                        if (ImGui::Button("Duplicate All", { ProjectPanelWidth - 46.f, 0.f }))
-                        {
-                            bool success = true;
-                            for (auto e : entities)
-                            {
-                                if (!duplicateSkyboxModel(e))
-                                {
-                                    success = false;
-                                }
-                            }
-                            if (success)
-                            {
-                                cro::FileSystem::showMessageBox("Success", "All Models Duplicated");
-                            }
-                            else
-                            {
-                                cro::FileSystem::showMessageBox("Warning", "Some or all models failed to duplicate.\nSee console output for more information");
-                            }
-                        }
-                        helpMarker("Duplicates all the models into the night scene if this is the day scene and vice versa");*/
                         if (ImGui::Button("Remove Selected", { ProjectPanelWidth - 46.f, 0.f }))
                         {
                             if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you want to remove this model?", cro::FileSystem::YesNo))
@@ -371,6 +348,12 @@ void SkyboxState::drawPropertiesPanel()
                         {
                             pos = glm::clamp(pos, glm::vec3(-SkyboxExtents), glm::vec3(SkyboxExtents));
                             tx.setPosition(pos);
+                            m_gizmoTransform = tx.getLocalTransform();
+                        }
+                        if (ImGui::IsItemActivated())
+                        {
+                            pushTransform();
+                            m_gizmoMode = ImGuizmo::OPERATION::TRANSLATE;
                         }
                         ImGui::SameLine();
                         if (ImGui::Button("R##pos", {14.f, 0.f}))
@@ -405,6 +388,11 @@ void SkyboxState::drawPropertiesPanel()
                             tx.setRotation(glm::quat(m_skyProperties[m_sceneIndex].selectedModelOrientation));
                             m_gizmoTransform = tx.getLocalTransform();
                         }
+                        if (ImGui::IsItemActivated())
+                        {
+                            pushTransform();
+                            m_gizmoMode = ImGuizmo::OPERATION::ROTATE_Y;
+                        }
                         toolTip("NOTE: this is +/- PI radians. Ctrl+Click for manual input");
                         ImGui::SameLine();
                         if (ImGui::Button("R##rot", { 14.f, 0.f }))
@@ -435,9 +423,12 @@ void SkyboxState::drawPropertiesPanel()
                         ImGui::SetNextItemWidth(ProjectPanelWidth - 80.f);
                         if (ImGui::SliderFloat("##scale", &scale[0], 0.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
                         {
-                            //scale = glm::clamp(scale, glm::vec3(0.f), glm::vec3(10.f));
                             scale = glm::vec3(scale[0]);
                             tx.setScale(scale);
+                        }
+                        if (ImGui::IsItemActivated())
+                        {
+                            pushTransform();
                         }
                         toolTip("Ctrl+Click for manual input");
                         ImGui::SameLine();

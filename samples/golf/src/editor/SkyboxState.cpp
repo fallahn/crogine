@@ -164,6 +164,9 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                         pasteTransform();
                     }
                     break;
+                case SDLK_Z:
+                    undo();
+                    break;
                 }
             }
             else
@@ -250,7 +253,7 @@ void SkyboxState::handleMessage(const cro::Message& msg)
         const auto& data = msg.getData<cro::Message::UIEvent>();
         if (data.type == cro::Message::UIEvent::GizmoBegin)
         {
-            LogI << "Gizmo start" << std::endl;
+            pushTransform();
         }
         else
         {
@@ -871,5 +874,55 @@ void SkyboxState::pasteTransform()
         selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
 
         cro::Console::print("Pasted transform to " + entity.getLabel());
+    }
+}
+
+void SkyboxState::pushTransform()
+{
+    const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+    if (!entities.empty())
+    {
+        auto entity = entities[m_skyProperties[m_sceneIndex].selectedModelIndex];
+
+        MementoTransform tx;
+        tx.entity = entity;
+        tx.position = entity.getComponent<cro::Transform>().getPosition();
+        tx.rotation = entity.getComponent<cro::Transform>().getRotation();
+        tx.scale = entity.getComponent<cro::Transform>().getScale();
+        tx.sceneIndex = m_sceneIndex;
+
+        m_undoHistory.push({ MementoID::Transform, tx });
+    }
+}
+
+void SkyboxState::undo()
+{
+    auto m = m_undoHistory.pull();
+    switch (m.id)
+    {
+    default: return;
+    case MementoID::Transform:
+    {
+        auto tx = std::any_cast<MementoTransform>(m.state);
+        if (!tx.entity.destroyed() &&
+            tx.entity.isValid())
+        {
+            tx.entity.getComponent<cro::Transform>().setPosition(tx.position);
+            tx.entity.getComponent<cro::Transform>().setRotation(tx.rotation);
+            tx.entity.getComponent<cro::Transform>().setScale(tx.scale);
+            if (m_sceneIndex != tx.sceneIndex)
+            {
+                LogW << "Undo operation modified other skybox" << std::endl;
+            }
+            else
+            {
+                const auto& entities = m_scenes[tx.sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+                const auto res = std::find(entities.cbegin(), entities.cend(), tx.entity);
+                CRO_ASSERT(res != entities.cend(), "Something is REALLY wrong if this triggered");
+                selectModel(static_cast<std::uint32_t>(std::distance(entities.cbegin(), res)));
+            }
+        }
+    }
+        break;
     }
 }
