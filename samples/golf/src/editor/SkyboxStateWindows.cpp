@@ -298,7 +298,7 @@ void SkyboxState::drawPropertiesPanel()
                         {
                             for (auto i = 0u; i < entities.size(); ++i)
                             {
-                                const auto& name = entities[i].getLabel();
+                                const auto& name = entities[i].getComponent<SkyboxModel>().name;
                                 if (!name.empty())
                                 {
                                     const auto label = name + "##" + std::to_string(i);
@@ -322,6 +322,7 @@ void SkyboxState::drawPropertiesPanel()
                                 {
                                     m_skyProperties[m_sceneIndex].selectedModelIndex--;
                                 }
+                                selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
                             }
                         }
                         helpMarker("Removes the selected model");
@@ -329,7 +330,7 @@ void SkyboxState::drawPropertiesPanel()
 
                         ImGui::NewLine();
                         ImGui::SeparatorText("Selected Item");
-                        ImGui::Text("%s", entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getLabel().c_str());
+                        ImGui::Text("%s", entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().name.c_str());
                         ImGui::RadioButton("Translate", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::TRANSLATE);
                         toolTip("Shortcut: T");
                         ImGui::SameLine();
@@ -371,7 +372,7 @@ void SkyboxState::drawPropertiesPanel()
                         if (ImGui::Button("C##pos", { 14.f, 0.f }))
                         {
                             m_transformClipboard.position = pos;
-                            LogI << "Copied position " << pos << " from " << selectedEnt.getLabel() << std::endl;
+                            LogI << "Copied position " << pos << " from " << selectedEnt.getComponent<SkyboxModel>().name << std::endl;
                         }
                         toolTip("Copy the position to paste on another model");
                         ImGui::SameLine();
@@ -410,7 +411,7 @@ void SkyboxState::drawPropertiesPanel()
                         if (ImGui::Button("C##rot", { 14.f, 0.f }))
                         {
                             m_transformClipboard.rotation = tx.getRotation();
-                            LogI << "Copied rotation " << m_skyProperties[m_sceneIndex].selectedModelOrientation[1] << " from " << selectedEnt.getLabel() << std::endl;
+                            LogI << "Copied rotation " << m_skyProperties[m_sceneIndex].selectedModelOrientation[1] << " from " << selectedEnt.getComponent<SkyboxModel>().name << std::endl;
                         }
                         toolTip("Copy the rotation to paste on another model");
                         ImGui::SameLine();
@@ -447,7 +448,7 @@ void SkyboxState::drawPropertiesPanel()
                         if (ImGui::Button("C##sca", { 14.f, 0.f }))
                         {
                             m_transformClipboard.scale = scale;
-                            LogI << "Copied scale " << scale.x << " from " << selectedEnt.getLabel() << std::endl;
+                            LogI << "Copied scale " << scale.x << " from " << selectedEnt.getComponent<SkyboxModel>().name << std::endl;
                         }
                         toolTip("Copy the scale to paste on another model");
                         ImGui::SameLine();

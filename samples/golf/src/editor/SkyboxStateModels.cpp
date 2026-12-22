@@ -38,8 +38,7 @@ void SkyboxState::addSkyboxModel(const std::filesystem::path& path, glm::vec3 po
         {
             auto entity = m_scenes[sceneIndex]->createEntity();
             entity.addComponent<cro::Transform>().setPosition(position);
-            entity.setLabel(U8PATH_CAST(path.filename())); //TODO we can probably remove this in favour of using SkyboxModel::name directly
-            entity.addComponent<SkyboxModel>().name = entity.getLabel();
+            entity.addComponent<SkyboxModel>().name = U8PATH_CAST(path.filename());
             entity.getComponent<SkyboxModel>().path = path.parent_path();
             md.createModel(entity);
 
@@ -119,7 +118,6 @@ bool SkyboxState::duplicateSkyboxModel(cro::Entity source)
         {
             auto entity = m_scenes[(m_sceneIndex + 1) % 2]->createEntity();
             entity.addComponent<cro::Transform>();
-            entity.setLabel(modelData.name);
             entity.addComponent<SkyboxModel>() = modelData;
             md.createModel(entity);
 

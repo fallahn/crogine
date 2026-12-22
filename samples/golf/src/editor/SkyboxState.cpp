@@ -753,7 +753,7 @@ void SkyboxState::saveSkyboxFiles()
 
             for (auto e : ents)
             {
-                if (!e.getLabel().empty())
+                //if (!e.getLabel().empty())
                 {
                     const auto& properties = e.getComponent<SkyboxModel>();
 
@@ -777,10 +777,10 @@ void SkyboxState::saveSkyboxFiles()
         };
 
     auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + ".sbf");
-    writeFile(path, m_dayScene.getSystem<cro::ModelRenderer>()->getEntities(), 0);
+    writeFile(path, m_dayScene.getSystem</*cro::ModelRenderer*/SkyboxModelSystem>()->getEntities(), 0);
 
     path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + "_n.sbf");
-    writeFile(path, m_nightScene.getSystem<cro::ModelRenderer>()->getEntities(), 1);
+    writeFile(path, m_nightScene.getSystem</*cro::ModelRenderer*/SkyboxModelSystem>()->getEntities(), 1);
 }
 
 void SkyboxState::panCamera(const SDL_MouseMotionEvent& evt)
@@ -862,7 +862,7 @@ void SkyboxState::copyTransform()
         m_transformClipboard.rotation = tx.getRotation();
         m_transformClipboard.scale = tx.getScale();
 
-        cro::Console::print("Copied transform from " + entity.getLabel());
+        cro::Console::print("Copied transform from " + entity.getComponent<SkyboxModel>().name);
     }
 }
 
@@ -880,7 +880,7 @@ void SkyboxState::pasteTransform()
         //updates the UI display
         selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
 
-        cro::Console::print("Pasted transform to " + entity.getLabel());
+        cro::Console::print("Pasted transform to " + entity.getComponent<SkyboxModel>().name);
     }
 }
 

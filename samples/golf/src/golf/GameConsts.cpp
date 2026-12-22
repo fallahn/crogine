@@ -649,10 +649,10 @@ cro::Entity loadSkybox(const std::filesystem::path& path, cro::Scene& skyScene, 
             entity.addComponent<cro::Transform>().setPosition(model.position);
             entity.getComponent<cro::Transform>().rotate(cro::Transform::Y_AXIS, model.rotation * cro::Util::Const::degToRad);
             entity.getComponent<cro::Transform>().setScale(model.scale);
-            entity.setLabel(U8PATH_CAST(cro::FileSystem::getFileName(model.path)));
+
             if (materials.isEditorPreview)
             {
-                entity.addComponent<SkyboxModel>().name = entity.getLabel();
+                entity.addComponent<SkyboxModel>().name = U8PATH_CAST(cro::FileSystem::getFileName(model.path));
                 entity.getComponent<SkyboxModel>().path = std::filesystem::path(model.path).parent_path();
                 entity.getComponent<SkyboxModel>().rotation = std::max(0.f, model.rotation - 360.f);
                 entity.getComponent<SkyboxModel>().skylight = model.useSunlight;
