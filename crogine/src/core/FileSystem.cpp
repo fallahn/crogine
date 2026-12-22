@@ -217,7 +217,10 @@ std::vector<std::filesystem::path> FileSystem::listFiles(const std::filesystem::
 
         if (ec)
         {
-            LogW << "List files: " << path << " " << ec.message() << " at " << location.file_name() << ", line " << location.line() << std::endl;
+#ifdef CRO_DEBUG_
+            //nice inconsistency in the meaning of filename here...
+            LogW << "List files: " << path << " " << ec.message() << " at " << std::filesystem::path(location.file_name()).filename() << ", line " << location.line() << std::endl;
+#endif
             return results;
         }
 

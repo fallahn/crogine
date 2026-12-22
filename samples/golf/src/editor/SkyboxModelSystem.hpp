@@ -31,12 +31,14 @@ source distribution.
 
 #include <crogine/ecs/System.hpp>
 
+#include <filesystem>
 #include <string>
 
 struct SkyboxModel final
 {
     std::vector<std::uint32_t> materialIndices; //tracks submesh indices which have Horizon type materals, ie not custom
     std::string name;
+    std::filesystem::path path;
     float rotation = 0.f; //ie should this model rotate around the centre of the skybox
     bool skylight = false; //gets darker with lack of sunlight else 'self-illuminates'
 

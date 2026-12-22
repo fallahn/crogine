@@ -38,8 +38,9 @@ void SkyboxState::addSkyboxModel(const std::filesystem::path& path, glm::vec3 po
         {
             auto entity = m_scenes[sceneIndex]->createEntity();
             entity.addComponent<cro::Transform>().setPosition(position);
-            entity.setLabel(U8PATH_CAST(path.filename())); //this is important! we need this to export the model to the sbf file!!
+            entity.setLabel(U8PATH_CAST(path.filename())); //TODO we can probably remove this in favour of using SkyboxModel::name directly
             entity.addComponent<SkyboxModel>().name = entity.getLabel();
+            entity.getComponent<SkyboxModel>().path = path.parent_path();
             md.createModel(entity);
 
 
@@ -171,30 +172,52 @@ void SkyboxState::refreshModelLists()
 {
     const std::array<std::filesystem::path, ModelInfo::Count> BasePaths =
     {
-        "assets/golf/models/skybox",
+        "assets/golf/models",
         m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id
     };
+
+    const auto processFileList = 
+        [this](std::vector<std::filesystem::path>& files, const std::filesystem::path& subdir, std::int32_t i)
+        {
+            if (files.empty())
+            {
+                return;
+            }
+
+            files.erase(std::remove_if(files.begin(), files.end(),
+                [](const std::filesystem::path& p)
+                {
+                    return p.extension() != ".cmt";
+                }), files.end());
+
+            //TODO generate thumbs
+            for (const auto& f : files)
+            {
+                auto& info = m_modelLists[i].emplace_back();
+                info.path = subdir / f;
+                info.thumbnail = &m_resources.textures.get("assets/editor/images/no_thumb.png");
+                info.type = i;
+            }
+        
+        };
 
     for (auto i = 0; i < ModelInfo::Count; ++i)
     {
         m_modelLists[i].clear();
 
+        //so for the first path it should do the models dir and skybox dir
+        //the second path should only be the project files
         auto files = cro::FileSystem::listFiles(BasePaths[i]);
-        files.erase(std::remove_if(files.begin(), files.end(),
-            [](const std::filesystem::path& p)
+        processFileList(files, {}, i);
+
+        files = cro::FileSystem::listFiles(BasePaths[i] / "skybox");
+        processFileList(files, "skybox", i);
+
+        std::sort(m_modelLists[i].begin(), m_modelLists[i].end(), 
+            [](const ModelInfo& a, const ModelInfo& b)
             {
-                return p.extension() != ".cmt";
-            }), files.end());
-
-        std::sort(files.begin(), files.end());
-
-        for (const auto f : files)
-        {
-            auto& info = m_modelLists[i].emplace_back();
-            info.path = f;
-            info.thumbnail = &m_resources.textures.get("assets/editor/images/no_thumb.png"); //TODO generate thumbnails somewhere along the line...
-            info.type = i; //hmm not sure if t his is necessary, we could infer from the vector index
-        }
+                return a.path < b.path;
+            });
     }
 }
 
@@ -236,7 +259,7 @@ void SkyboxState::checkModelDragDrop()
                 std::filesystem::path modelPath;
                 if (data->type == ModelInfo::Core)
                 {
-                    modelPath = "assets/golf/models/skybox" / data->path;
+                    modelPath = "assets/golf/models" / data->path;
                 }
                 else
                 {

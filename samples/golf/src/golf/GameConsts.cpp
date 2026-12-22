@@ -653,6 +653,7 @@ cro::Entity loadSkybox(const std::filesystem::path& path, cro::Scene& skyScene, 
             if (materials.isEditorPreview)
             {
                 entity.addComponent<SkyboxModel>().name = entity.getLabel();
+                entity.getComponent<SkyboxModel>().path = std::filesystem::path(model.path).parent_path();
                 entity.getComponent<SkyboxModel>().rotation = std::max(0.f, model.rotation - 360.f);
                 entity.getComponent<SkyboxModel>().skylight = model.useSunlight;
             }

@@ -52,7 +52,7 @@ static constexpr float SkyboxExtents = 10.f; //this is +/-
 
 static inline float getBrowserHeight(float windowHeight)
 {
-    return std::floor(windowHeight * 0.2f);
+    return std::floor(windowHeight * 0.24f);
 }
 
 namespace cro

@@ -282,6 +282,9 @@ void CourseState::handleMessage(const cro::Message& msg)
                 auto& cam = m_gameScene.getActiveCamera().getComponent<cro::Camera>();
                 cam.resizeCallback(cam); //as may this
 
+                auto& cam2 = m_uiScene.getActiveCamera().getComponent<cro::Camera>();
+                cam2.resizeCallback(cam2);
+
                 break;
             }
         }
@@ -533,13 +536,13 @@ void CourseState::loadAssets()
     m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CelTexturedMasked]).setProperty("u_noiseTexture", noiseTex);
     m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::CelTexturedMasked]).setProperty("u_reflectMap", cro::CubemapID(m_reflectionMap));
 
-    m_resources.shaders.loadFromString(ShaderID::CelTexturedSkinned, CelVertexShader, CelFragmentShader, "#define TEXTURED\n#define DITHERED\n#define SKINNED\n#define SUBRECT\n#define USE_MRT\n#define VIEW_POS\n");
+    m_resources.shaders.loadFromString(ShaderID::CelTexturedSkinned, CelVertexShader, CelFragmentShader, "#define TEXTURED\n#define SKINNED\n#define SUBRECT\n#define USE_MRT\n#define VIEW_POS\n");//#define DITHERED\n
     shader = &m_resources.shaders.get(ShaderID::CelTexturedSkinned);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
     m_sharedMaterials.materialIDs[MaterialID::CelTexturedSkinned] = m_resources.materials.add(*shader);
 
-    m_resources.shaders.loadFromString(ShaderID::CelTexturedSkinnedMasked, CelVertexShader, CelFragmentShader, "#define MASK_MAP\n#define TEXTURED\n#define DITHERED\n#define SKINNED\n#define SUBRECT\n#define USE_MRT\n#define VIEW_POS\n");
+    m_resources.shaders.loadFromString(ShaderID::CelTexturedSkinnedMasked, CelVertexShader, CelFragmentShader, "#define MASK_MAP\n#define TEXTURED\n#define SKINNED\n#define SUBRECT\n#define USE_MRT\n#define VIEW_POS\n");//#define DITHERED\n
     shader = &m_resources.shaders.get(ShaderID::CelTexturedSkinnedMasked);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.resolutionBuffer.addShader(*shader);

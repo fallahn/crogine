@@ -40,16 +40,20 @@ source distribution.
 #include <crogine/ecs/systems/ModelRenderer.hpp>
 #include <crogine/gui/Gui.hpp>
 
-
 void SkyboxState::drawMenuBar()
 {
     if (ImGui::BeginMainMenuBar())
     {
         if (ImGui::BeginMenu("File"))
         {
-            if (ImGui::MenuItem("Save", "Ctrl+S"))
+            if (ImGui::MenuItem("Save Skybox", "Ctrl+S"))
             {
                 saveSkyboxFiles();
+            }
+
+            if (ImGui::MenuItem("Import Model", "Ctrl+I", &m_showImportModel))
+            {
+                //m_showImportModel = true;
             }
 
             if (ImGui::MenuItem("Return To Main Window", "Ctrl+W"))
@@ -574,5 +578,24 @@ void SkyboxState::drawCameraSelection()
         m_skyProperties[m_sceneIndex].cameras[camID].getComponent<cro::Camera>().active = true;
         m_scenes[m_sceneIndex]->setActiveCamera(m_skyProperties[m_sceneIndex].cameras[camID]);
 
+    }
+}
+
+void SkyboxState::drawModelImporter()
+{
+    if (m_showImportModel)
+    {
+        ImGui::OpenPopup("Import Model");
+
+        const auto WindowSize = glm::vec2(cro::App::getWindow().getSize());
+        static constexpr glm::vec2 DisplayOffset(ToolBarHeight * 2.f, ((ToolBarHeight * 2.f) + InfoBarHeight) * 2.f);
+
+        setModalSizeAndPos(WindowSize - DisplayOffset);
+        if (ImGui::BeginPopupModal("Import Model", &m_showImportModel, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse))
+        {
+
+            //ImGui::Checkbox("Add to scene after Import");
+            ImGui::EndPopup();
+        }
     }
 }

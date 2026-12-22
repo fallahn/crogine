@@ -396,6 +396,7 @@ static inline void drawModelBrowser(const std::array<std::vector<ModelInfo>, Mod
         {
             if (ImGui::BeginTabItem(TabNames[i++].c_str()))
             {
+                ImGui::BeginChild("##child", { -1.f, 0.f });
                 std::int32_t j = 0;
                 for (const auto& info : models)
                 {
@@ -432,6 +433,7 @@ static inline void drawModelBrowser(const std::array<std::vector<ModelInfo>, Mod
                     }
                 }
 
+                ImGui::EndChild();
                 ImGui::EndTabItem();
             }
         }

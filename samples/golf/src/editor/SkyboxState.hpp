@@ -150,6 +150,8 @@ private:
 
     std::array<std::vector<ModelInfo>, ModelInfo::Count> m_modelLists = {};
 
+    bool m_showImportModel;
+
     void addSystems();
     void loadAssets();
     void createScene();
@@ -171,9 +173,11 @@ private:
     void drawPropertiesPanel();
     void drawManipulator();
     void drawCameraSelection();
+    void drawModelImporter();
 
     /*---SkyboxStateModels.cpp---*/
     void addSkyboxModel(const std::filesystem::path&, glm::vec3 position);
+    [[deprecated]]
     bool duplicateSkyboxModel(cro::Entity);
     void selectModel(std::uint32_t index); //uses current index from sky properties.
     void refreshModelLists();

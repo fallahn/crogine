@@ -45,6 +45,7 @@ source distribution.
 #include <crogine/ecs/systems/CameraSystem.hpp>
 #include <crogine/ecs/systems/ModelRenderer.hpp>
 #include <crogine/ecs/systems/RenderSystem2D.hpp>
+#include <crogine/ecs/systems/SkeletalAnimator.hpp>
 #include <crogine/ecs/systems/SpriteSystem2D.hpp>
 
 #include <crogine/graphics/CircleMeshBuilder.hpp>
@@ -66,7 +67,8 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     m_editorSettings    (ps.editorSettings),
     m_gizmoMode         (ImGuizmo::OPERATION::TRANSLATE),
     m_gizmoTransform    (1.f),
-    m_gizmoScale        (1.f)
+    m_gizmoScale        (1.f),
+    m_showImportModel   (false)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Skybox Editor (" + ps.projectSettings.name + ")");
     cro::App::getInstance().setClearColour(ps.editorSettings.backgroundColour);
@@ -166,6 +168,9 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                     break;
                 case SDLK_Z:
                     undo();
+                    break;
+                case SDLK_I:
+                    m_showImportModel = true;
                     break;
                 }
             }
@@ -342,12 +347,14 @@ void SkyboxState::addSystems()
 
     auto& mb = getContext().appInstance.getMessageBus();
     m_dayScene.addSystem<cro::CallbackSystem>(mb);
+    m_dayScene.addSystem<cro::SkeletalAnimator>(mb);
     m_dayScene.addSystem<CameraControllerSystem>(mb, m_editorSettings, CameraBounds);
     m_dayScene.addSystem<cro::CameraSystem>(mb);
     m_dayScene.addSystem<cro::ModelRenderer>(mb);
     m_dayScene.addSystem<SkyboxModelSystem>(mb);
 
     m_nightScene.addSystem<cro::CallbackSystem>(mb);
+    m_nightScene.addSystem<cro::SkeletalAnimator>(mb);
     m_nightScene.addSystem<CameraControllerSystem>(mb, m_editorSettings, CameraBounds);
     m_nightScene.addSystem<cro::CameraSystem>(mb);
     m_nightScene.addSystem<cro::ModelRenderer>(mb);
@@ -549,6 +556,7 @@ void SkyboxState::createUI()
             drawManipulator();
             drawModelBrowser(m_modelLists, &m_editorSettings.duplicateSkyboxModels);
             checkModelDragDrop();
+            drawModelImporter();
 
             drawMouseControls(m_editorSettings, &m_editorSettings.drawMouseSettings);
             drawCameraControls(m_editorSettings, m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<cro::Camera>(), &m_editorSettings.drawCameraSettings);
@@ -743,7 +751,6 @@ void SkyboxState::saveSkyboxFiles()
                 cfg.addProperty("sun_pos").setValue(m_skyProperties[index].lensFlarePosition);
             }
 
-            const std::filesystem::path modelPath = "assets/golf/models/skybox/";
             for (auto e : ents)
             {
                 if (!e.getLabel().empty())
@@ -756,7 +763,7 @@ void SkyboxState::saveSkyboxFiles()
                     const glm::vec3 scale = e.getComponent<cro::Transform>().getScale();
 
                     auto* prop = cfg.addObject("prop");
-                    prop->addProperty("model").setValue((modelPath / e.getLabel()));
+                    prop->addProperty("model").setValue((properties.path / properties.name));
                     prop->addProperty("position").setValue(pos);
                     prop->addProperty("rotation").setValue(rotation);
                     prop->addProperty("scale").setValue(scale);
