@@ -192,7 +192,7 @@ private:
             Properties, Billboard,
             ImportModel, OpenModel,
             SavePreset, OpenPreset,
-            Thumbnails, //TODO move this to other parts of editor
+            //Thumbnails, //TODO move this to other parts of editor
             Help,
             Count
         };
@@ -247,7 +247,7 @@ private:
     void importBranchTexture(const std::filesystem::path&);
 
 
-    void createThumbnails();
+    //void createThumbnails();
 
     struct UIWindow final
     {
@@ -298,7 +298,7 @@ private:
     void drawProperties(bool*);
     void drawCollisionPanel();
     void drawBillboard(bool*);
-    void drawThumbnail(bool*);
+    //void drawThumbnail(bool*);
     void drawHelp(bool*);
 
     void selectCollisionObject(std::size_t);

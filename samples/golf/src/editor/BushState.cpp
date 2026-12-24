@@ -642,9 +642,9 @@ void BushState::registerWindows()
     auto& billboard = m_windows.emplace_back();
     billboard.draw = std::bind(&BushState::drawBillboard, this, std::placeholders::_1);
 
-    m_windowIndices[WindowIndex::Thumbnails] = static_cast<std::int32_t>(m_windows.size());
+    /*m_windowIndices[WindowIndex::Thumbnails] = static_cast<std::int32_t>(m_windows.size());
     auto& thumbnail = m_windows.emplace_back();
-    thumbnail.draw = std::bind(&BushState::drawThumbnail, this, std::placeholders::_1);
+    thumbnail.draw = std::bind(&BushState::drawThumbnail, this, std::placeholders::_1);*/
 
     m_windowIndices[WindowIndex::Help] = static_cast<std::int32_t>(m_windows.size());
     auto& help = m_windows.emplace_back();
@@ -765,7 +765,7 @@ void BushState::loadModel(const std::filesystem::path& path)
 
 
     cro::ModelDefinition md(m_resources);
-    if (md.loadFromFile(path))
+    if (md.loadFromFile(path, false, false, true))
     {
         //base model on left
         cro::Entity entity = m_gameScene.createEntity();
@@ -781,7 +781,7 @@ void BushState::loadModel(const std::filesystem::path& path)
         m_materials.resize(entity.getComponent<cro::Model>().getMeshData().submeshCount);
 
         //same model with bush shader (instanced)
-        md.loadFromFile(path, true);
+        md.loadFromFile(path, true/*, false, true*/); //don't force reload  here as we actually want to recycle the model loaded above...
 
         for (auto i = 1u; i < m_models.size(); ++i)
         {
@@ -1077,17 +1077,41 @@ void BushState::savePreset(const std::filesystem::path& path)
         m_lastTreeset = path;
         m_editorMode.mode = EditorMode::Preset;
 
+        const auto exportDefaultTexture = 
+            [](const std::filesystem::path& dst)
+            {
+                const std::filesystem::path src = "assets/editor/treesets/default_leaf.png";
+                cro::IOStream file;
+                if (file.open(src, "rb"))
+                {
+                    const auto size = SDL_GetIOSize(file.filePtr());
+                    std::vector<std::byte> buffer(size);
+                    SDL_ReadIO(file.filePtr(), buffer.data(), size);
+
+                    file.close();
+
+                    if (file.open(dst, "wb"))
+                    {
+                        SDL_WriteIO(file.filePtr(), buffer.data(), size);
+                        LogI << "Treeset: Copied default texture" << std::endl;
+                    }
+                }
+            };
+
         //copy the leaf texture to the output
         std::filesystem::path src;
-        const auto dst = path.parent_path() / dstTexture;
+        auto dst = path.parent_path() / dstTexture;
 
         if (!m_textureSourcePath.empty())
         {
             src = m_textureSourcePath / m_treeset.texturePath;
             if (!cro::FileSystem::fileExists(src))
             {
-                //use the default
-                src = std::filesystem::current_path() / "assets/editor/treesets/default_leaf.png";
+                //use the default - as this is packed in the assets
+                //data we can't do a straight filesystem copy...
+                src.clear();
+                dst.replace_extension(".png");
+                exportDefaultTexture(dst);
             }
         }
         else
@@ -1095,7 +1119,9 @@ void BushState::savePreset(const std::filesystem::path& path)
             //copy default (though this might be empty if it was previously copied)
             if (!cro::FileSystem::fileExists(dst))
             {
-                src = std::filesystem::current_path() / "assets/editor/treesets/default_leaf.png";
+                src.clear();
+                dst.replace_extension(".png");
+                exportDefaultTexture(dst);
             }
         }
 
@@ -1194,183 +1220,183 @@ void BushState::importBranchTexture(const std::filesystem::path& path)
     }
 }
 
-void BushState::createThumbnails()
-{
-    if (!cro::FileSystem::directoryExists("assets/golf/thumbs"))
-    {
-        LogI << "creating directory..." << std::endl;
-        cro::FileSystem::createDirectory("assets/golf/thumbs");
-    }
-
-    std::vector<std::filesystem::path> inPaths;
-    std::vector<std::filesystem::path> outPaths;
-
-    //TODO a better predicate than converting to string
-    auto dirs = cro::FileSystem::listDirectories("assets/golf/courses");
-    dirs.erase(std::remove_if(dirs.begin(), dirs.end(), [](const std::filesystem::path& s) {return s.u8string().find(u8"course_") == std::u8string::npos; }), dirs.end());
-
-    for (const auto& dir : dirs)
-    {
-        auto path = "assets/golf/courses/" / dir / "course.data";
-        if (cro::FileSystem::fileExists(path))
-        {
-            inPaths.push_back(path);
-
-            path = "assets/golf/thumbs" / dir;
-            if (!cro::FileSystem::directoryExists(path))
-            {
-                LogI << "creating directory " << dir << "..." << std::endl;
-                cro::FileSystem::createDirectory(path);
-            }
-            outPaths.push_back(path);
-
-            path += "hires/";
-            if (!cro::FileSystem::directoryExists(path))
-            {
-                LogI << "creating directory " << dir << "..." << std::endl;
-                cro::FileSystem::createDirectory(path);
-            }
-        }
-    }
-
-    std::array<std::uint32_t, 3*6> flagBytes =
-    {
-        0xfff8e1ff, 0x00000000, 0x00000000,
-        0xfff8e1ff, 0x00000000, 0x00000000,
-        0xfff8e1ff, 0x00000000, 0x00000000,
-        0xfff8e1ff, 0x00000000, 0x00000000,
-        0xfff8e1ff, 0xb83530ff, 0xb83530ff,
-        0xfff8e1ff, 0xb83530ff, 0xb83530ff,
-    };
-    cro::Image img;
-    img.loadFromMemory(reinterpret_cast<const uint8_t*>(flagBytes.data()), 3, 6, cro::ImageFormat::RGBA);
-    cro::Texture tex;
-    tex.loadFromImage(img);
-    cro::SimpleQuad flagQuad(tex);
-
-    cro::RenderTexture bufferTexture;
-    bufferTexture.create(ThumbnailSize.x, ThumbnailSize.y);
-    cro::SimpleQuad bufferQuad(bufferTexture.getTexture());
-
-    cro::RenderTexture bufferTextureHigh;
-    bufferTextureHigh.create(ThumbnailSize.x * 8, ThumbnailSize.y * 8);
-
-    auto unlitShader = m_resources.shaders.loadBuiltIn(cro::ShaderResource::BuiltIn::Unlit, cro::ShaderResource::BuiltInFlags::DiffuseMap);
-    auto matID = m_resources.materials.add(m_resources.shaders.get(unlitShader));
-    auto material = m_resources.materials.get(matID);
-
-    static constexpr glm::vec3 MapCentre(MapSizeFloat.x / 2.f, 0.f, -MapSizeFloat.y / 2.f);
-
-    cro::ModelDefinition md(m_resources);
-    auto oldCam = m_gameScene.setActiveCamera(m_thumbnailCamera);
-    for(auto i = 0u; i < inPaths.size(); ++i)
-    {
-        const auto& inPath = inPaths[i];
-        const auto& outPath = outPaths[i];
-
-        cro::ConfigFile cfg;
-        if (cfg.loadFromFile(inPath))
-        {
-            std::vector<std::string> holes;
-            const auto& props = cfg.getProperties();
-            for (const auto& p : props)
-            {
-                if (p.getName() == "hole")
-                {
-                    holes.push_back(p.getValue<std::string>());
-                }
-            }
-
-            for (const auto& hole : holes)
-            {
-                cro::ConfigFile holeFile;
-                holeFile.loadFromFile(hole);
-
-                if (auto* model = holeFile.findProperty("model"); model != nullptr)
-                {
-                    auto modelPath = model->getValue<std::string>();
-
-                    if (md.loadFromFile(modelPath))
-                    {
-                        auto entity = m_gameScene.createEntity();
-                        entity.addComponent<cro::Transform>().setPosition(MapCentre);
-                        md.createModel(entity);
-                        entity.getComponent<cro::Model>().setRenderFlags(RenderFlagsThumbnail);
-
-                        //because we've started using material colours to affect
-                        //the in-game material properties, we need to reset the
-                        //material to the default unlit.
-                        for (auto j = 0u; j < entity.getComponent<cro::Model>().getMeshData().submeshCount; ++j)
-                        {
-                            applyMaterialData(md, material, j);
-                            entity.getComponent<cro::Model>().setMaterial(j, material);
-                        }
-
-
-                        const auto& bounds = entity.getComponent<cro::Model>().getMeshData().boundingBox;
-                        auto o = bounds.getCentre();
-                        o.y = 0.f;
-                        entity.getComponent<cro::Transform>().setOrigin(o);
-
-                        auto size = bounds[1] - bounds[0];
-                        //size.z *= -1.f;
-
-                        const float scaleX = /*std::max(1.f, std::floor*/(MapSizeFloat.x / size.x);//);
-                        const float scaleY = /*std::max(1.f, std::floor*/(MapSizeFloat.y / size.z);//);
-
-                        const float scale = std::min(scaleX, scaleY);
-                        entity.getComponent<cro::Transform>().setScale(glm::vec3(scale));
-
-                        glm::vec3 flagPos = glm::vec3(0.f);
-                        auto* flag = holeFile.findProperty("pin");
-                        if (flag)
-                        {
-                            flagPos = flag->getValue<glm::vec3>();
-
-                            flagPos *= scale;
-                            flagPos -= o * scale;
-                            flagPos += MapCentre;
-
-                            flagQuad.setPosition({ flagPos.x / (MapSizeFloat.x / ThumbnailSize.x), -flagPos.z / (MapSizeFloat.y / ThumbnailSize.y)});
-                        }
-
-
-
-                        m_gameScene.simulate(0.f);
-
-                        bufferTexture.clear(cro::Colour::Transparent);
-                        m_gameScene.render();
-                        bufferTexture.display();
-
-                        bufferTextureHigh.clear(WaterColour);
-                        m_gameScene.render();
-                        bufferTextureHigh.display();
-
-                        m_thumbnailTexture.clear(/*cro::Colour(std::uint8_t(39), 56, 153)*/cro::Colour::Transparent);
-                        bufferQuad.setPosition({ 2.f, -2.f });
-                        bufferQuad.setColour(DropShadowColour); //constify this - same as minimap in GolfStateUI.cpp
-                        bufferQuad.draw();
-                        bufferQuad.setPosition({ 0.f, 0.f });
-                        bufferQuad.setColour(cro::Colour::White);
-                        bufferQuad.draw();
-                        flagQuad.draw();
-                        m_thumbnailTexture.display();
-
-                        std::string fileName = U8PATH_CAST(cro::FileSystem::getFileName(hole));
-                        fileName = fileName.substr(0, fileName.find_last_of('.'));
-                        m_thumbnailTexture.saveToFile(outPath / fileName / ".png");
-
-                        bufferTextureHigh.saveToFile(outPath / "hires" / fileName / ".png");
-
-                        m_gameScene.destroyEntity(entity);
-                        m_gameScene.simulate(0.f);
-                    }
-                }
-            }
-        }
-
-    }
-    m_gameScene.setActiveCamera(oldCam);
-
-    cro::App::getInstance().resetFrameTime();
-}
+//void BushState::createThumbnails()
+//{
+//    if (!cro::FileSystem::directoryExists("assets/golf/thumbs"))
+//    {
+//        LogI << "creating directory..." << std::endl;
+//        cro::FileSystem::createDirectory("assets/golf/thumbs");
+//    }
+//
+//    std::vector<std::filesystem::path> inPaths;
+//    std::vector<std::filesystem::path> outPaths;
+//
+//    //TODO a better predicate than converting to string
+//    auto dirs = cro::FileSystem::listDirectories("assets/golf/courses");
+//    dirs.erase(std::remove_if(dirs.begin(), dirs.end(), [](const std::filesystem::path& s) {return s.u8string().find(u8"course_") == std::u8string::npos; }), dirs.end());
+//
+//    for (const auto& dir : dirs)
+//    {
+//        auto path = "assets/golf/courses/" / dir / "course.data";
+//        if (cro::FileSystem::fileExists(path))
+//        {
+//            inPaths.push_back(path);
+//
+//            path = "assets/golf/thumbs" / dir;
+//            if (!cro::FileSystem::directoryExists(path))
+//            {
+//                LogI << "creating directory " << dir << "..." << std::endl;
+//                cro::FileSystem::createDirectory(path);
+//            }
+//            outPaths.push_back(path);
+//
+//            path += "hires/";
+//            if (!cro::FileSystem::directoryExists(path))
+//            {
+//                LogI << "creating directory " << dir << "..." << std::endl;
+//                cro::FileSystem::createDirectory(path);
+//            }
+//        }
+//    }
+//
+//    std::array<std::uint32_t, 3*6> flagBytes =
+//    {
+//        0xfff8e1ff, 0x00000000, 0x00000000,
+//        0xfff8e1ff, 0x00000000, 0x00000000,
+//        0xfff8e1ff, 0x00000000, 0x00000000,
+//        0xfff8e1ff, 0x00000000, 0x00000000,
+//        0xfff8e1ff, 0xb83530ff, 0xb83530ff,
+//        0xfff8e1ff, 0xb83530ff, 0xb83530ff,
+//    };
+//    cro::Image img;
+//    img.loadFromMemory(reinterpret_cast<const uint8_t*>(flagBytes.data()), 3, 6, cro::ImageFormat::RGBA);
+//    cro::Texture tex;
+//    tex.loadFromImage(img);
+//    cro::SimpleQuad flagQuad(tex);
+//
+//    cro::RenderTexture bufferTexture;
+//    bufferTexture.create(ThumbnailSize.x, ThumbnailSize.y);
+//    cro::SimpleQuad bufferQuad(bufferTexture.getTexture());
+//
+//    cro::RenderTexture bufferTextureHigh;
+//    bufferTextureHigh.create(ThumbnailSize.x * 8, ThumbnailSize.y * 8);
+//
+//    auto unlitShader = m_resources.shaders.loadBuiltIn(cro::ShaderResource::BuiltIn::Unlit, cro::ShaderResource::BuiltInFlags::DiffuseMap);
+//    auto matID = m_resources.materials.add(m_resources.shaders.get(unlitShader));
+//    auto material = m_resources.materials.get(matID);
+//
+//    static constexpr glm::vec3 MapCentre(MapSizeFloat.x / 2.f, 0.f, -MapSizeFloat.y / 2.f);
+//
+//    cro::ModelDefinition md(m_resources);
+//    auto oldCam = m_gameScene.setActiveCamera(m_thumbnailCamera);
+//    for(auto i = 0u; i < inPaths.size(); ++i)
+//    {
+//        const auto& inPath = inPaths[i];
+//        const auto& outPath = outPaths[i];
+//
+//        cro::ConfigFile cfg;
+//        if (cfg.loadFromFile(inPath))
+//        {
+//            std::vector<std::string> holes;
+//            const auto& props = cfg.getProperties();
+//            for (const auto& p : props)
+//            {
+//                if (p.getName() == "hole")
+//                {
+//                    holes.push_back(p.getValue<std::string>());
+//                }
+//            }
+//
+//            for (const auto& hole : holes)
+//            {
+//                cro::ConfigFile holeFile;
+//                holeFile.loadFromFile(hole);
+//
+//                if (auto* model = holeFile.findProperty("model"); model != nullptr)
+//                {
+//                    auto modelPath = model->getValue<std::string>();
+//
+//                    if (md.loadFromFile(modelPath))
+//                    {
+//                        auto entity = m_gameScene.createEntity();
+//                        entity.addComponent<cro::Transform>().setPosition(MapCentre);
+//                        md.createModel(entity);
+//                        entity.getComponent<cro::Model>().setRenderFlags(RenderFlagsThumbnail);
+//
+//                        //because we've started using material colours to affect
+//                        //the in-game material properties, we need to reset the
+//                        //material to the default unlit.
+//                        for (auto j = 0u; j < entity.getComponent<cro::Model>().getMeshData().submeshCount; ++j)
+//                        {
+//                            applyMaterialData(md, material, j);
+//                            entity.getComponent<cro::Model>().setMaterial(j, material);
+//                        }
+//
+//
+//                        const auto& bounds = entity.getComponent<cro::Model>().getMeshData().boundingBox;
+//                        auto o = bounds.getCentre();
+//                        o.y = 0.f;
+//                        entity.getComponent<cro::Transform>().setOrigin(o);
+//
+//                        auto size = bounds[1] - bounds[0];
+//                        //size.z *= -1.f;
+//
+//                        const float scaleX = /*std::max(1.f, std::floor*/(MapSizeFloat.x / size.x);//);
+//                        const float scaleY = /*std::max(1.f, std::floor*/(MapSizeFloat.y / size.z);//);
+//
+//                        const float scale = std::min(scaleX, scaleY);
+//                        entity.getComponent<cro::Transform>().setScale(glm::vec3(scale));
+//
+//                        glm::vec3 flagPos = glm::vec3(0.f);
+//                        auto* flag = holeFile.findProperty("pin");
+//                        if (flag)
+//                        {
+//                            flagPos = flag->getValue<glm::vec3>();
+//
+//                            flagPos *= scale;
+//                            flagPos -= o * scale;
+//                            flagPos += MapCentre;
+//
+//                            flagQuad.setPosition({ flagPos.x / (MapSizeFloat.x / ThumbnailSize.x), -flagPos.z / (MapSizeFloat.y / ThumbnailSize.y)});
+//                        }
+//
+//
+//
+//                        m_gameScene.simulate(0.f);
+//
+//                        bufferTexture.clear(cro::Colour::Transparent);
+//                        m_gameScene.render();
+//                        bufferTexture.display();
+//
+//                        bufferTextureHigh.clear(WaterColour);
+//                        m_gameScene.render();
+//                        bufferTextureHigh.display();
+//
+//                        m_thumbnailTexture.clear(/*cro::Colour(std::uint8_t(39), 56, 153)*/cro::Colour::Transparent);
+//                        bufferQuad.setPosition({ 2.f, -2.f });
+//                        bufferQuad.setColour(DropShadowColour); //constify this - same as minimap in GolfStateUI.cpp
+//                        bufferQuad.draw();
+//                        bufferQuad.setPosition({ 0.f, 0.f });
+//                        bufferQuad.setColour(cro::Colour::White);
+//                        bufferQuad.draw();
+//                        flagQuad.draw();
+//                        m_thumbnailTexture.display();
+//
+//                        std::string fileName = U8PATH_CAST(cro::FileSystem::getFileName(hole));
+//                        fileName = fileName.substr(0, fileName.find_last_of('.'));
+//                        m_thumbnailTexture.saveToFile(outPath / fileName / ".png");
+//
+//                        bufferTextureHigh.saveToFile(outPath / "hires" / fileName / ".png");
+//
+//                        m_gameScene.destroyEntity(entity);
+//                        m_gameScene.simulate(0.f);
+//                    }
+//                }
+//            }
+//        }
+//
+//    }
+//    m_gameScene.setActiveCamera(oldCam);
+//
+//    cro::App::getInstance().resetFrameTime();
+//}

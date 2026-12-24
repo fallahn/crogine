@@ -66,6 +66,7 @@ R"(
         mat2 rotation;
         vec4 colour;
         vec3 normal;
+        flat vec3 lightingNormal;
 #if defined(VIEW_POS)
         vec3 viewPos;
 #else
@@ -249,6 +250,7 @@ v_data.ditherAmount *= 1.0 - clamp((distance - FarFadeDistance) / fadeDistance, 
         v_data.worldPos = worldPosition.xyz;
 #endif
 
+        v_data.lightingNormal = normalize(u_viewMatrix[2].xyz); //camera forward vector
         gl_ClipDistance[1] = dot(worldPosition, vec4(vec3(0.0, 1.0, 0.0), WaterLevel - 0.001));
     })";
 
@@ -270,6 +272,7 @@ static inline const std::string BushGeom = R"(
         mat2 rotation;
         vec4 colour;
         vec3 normal;
+        flat vec3 lightingNormal;
         vec3 worldPos;
         float darkenAmount;
         float ditherAmount;
@@ -281,6 +284,7 @@ static inline const std::string BushGeom = R"(
         mat2 rotation;
         vec4 colour;
         vec3 normal;
+        flat vec3 lightingNormal;
         vec3 worldPos;
         float darkenAmount;
         float ditherAmount;
@@ -342,6 +346,7 @@ R"(
         mat2 rotation;
         vec4 colour;
         vec3 normal;
+        flat vec3 lightingNormal;
 #if defined(VIEW_POS)
         vec3 viewPos;
 #else
@@ -406,7 +411,9 @@ uniform float u_alpha = 1.0;
         textureColour.rgb *= v_data.darkenAmount;
 
 #if defined(USE_MRT)
-        NORM_OUT = vec4(normal * 0.5 + 0.5, 1.0);
+        //NORM_OUT = vec4(normal * 0.5 + 0.5, 1.0);
+        //leaves are screen facing quads, so fake the normal for lighting
+        NORM_OUT = vec4(v_data.lightingNormal * 0.5 + 0.5, 1.0);
 #if defined(VIEW_POS)
         POS_OUT.r = v_data.viewPos.z;
 #else
@@ -488,6 +495,9 @@ static inline const std::string BranchVertex = R"(
         vec4 worldPosition = worldMatrix * position;
         worldPosition.xyz += windDir;
 
+//float len = length(a_position.xyz);
+//worldPosition.xyz = normalize(worldPosition.xyz - worldMatrix[3].xyz) * len;
+//worldPosition.xyz += worldMatrix[3].xyz;
 
 #if defined(WOBBLE)
         vec4 vertPos = u_viewProjectionMatrix * worldPosition;

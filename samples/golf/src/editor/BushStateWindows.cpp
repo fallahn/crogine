@@ -545,14 +545,14 @@ void BushState::drawBillboard(bool* visible)
     ImGui::End();
 }
 
-void BushState::drawThumbnail(bool* visible)
-{
-    if (ImGui::Begin("Thumbnail", visible))
-    {
-        ImGui::Image(m_thumbnailTexture.getTexture(), { static_cast<float>(ThumbnailSize.x), static_cast<float>(ThumbnailSize.y) }, { 0.f, 1.f }, { 1.f, 0.f });
-    }
-    ImGui::End();
-}
+//void BushState::drawThumbnail(bool* visible)
+//{
+//    if (ImGui::Begin("Thumbnail", visible))
+//    {
+//        ImGui::Image(m_thumbnailTexture.getTexture(), { static_cast<float>(ThumbnailSize.x), static_cast<float>(ThumbnailSize.y) }, { 0.f, 1.f }, { 1.f, 0.f });
+//    }
+//    ImGui::End();
+//}
 
 void BushState::drawHelp(bool* visible)
 {
@@ -703,6 +703,18 @@ void BushState::drawImportModal(bool* visible)
                 //if (node.mesh != -1)
                 {
                     ImGui::RadioButton(node.name.c_str(), &selected, static_cast<std::int32_t>(i));
+                    ImGui::SameLine();
+                    const auto meshCount = m_gltfImporter.getSubmeshCount(i);
+                    if (meshCount > 2)
+                    {
+                        ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.5f, 0.f, 1.f });
+                    }
+                    ImGui::Text(" - Submesh count: %u", meshCount);
+                    if (meshCount > 2)
+                    {
+                        ImGui::PopStyleColor();
+                        toolTip("Tree models cannot have more than 2 submeshes");
+                    }
                 }
             }
             ImGui::EndChild();
@@ -710,6 +722,7 @@ void BushState::drawImportModal(bool* visible)
             ImGui::NewLine();
             ImGui::Text("Destination:");
 
+            ImGui::SetNextItemWidth(320.f);
             if (ImGui::BeginCombo("##output_slot", labels[destIdx].first.c_str()))
             {
                 for (auto i = 0u; i < MaxTreesets; ++i)
@@ -738,6 +751,35 @@ void BushState::drawImportModal(bool* visible)
                 m_gltfImporter.setConvertColourspace(convertColour);
             }
             helpMarker("Models exported from Blender will have colours converted to sRGB space. This option will convert the values back to linear space (which we want). Check your modelling software's export options to see if this needs to be applied");
+
+            static bool generateBend = false;
+            ImGui::Checkbox("Generate Bend Values", &generateBend);
+            helpMarker("Automatically calculates the bend value of branches based on model height, and overwrites values in the vertex blue channel. Best for tall trees (unless manually painted in your 3D editor) rather than models such as rocks which generally don't bend in the wind.");
+
+            static const std::array<std::string, 3u> Options = { "Submesh 1", "Submesh 2", "All" };
+            static std::int32_t submeshIndex = 0;
+            if (m_gltfImporter.getSubmeshCount(selected) > 1)
+            {
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(120.f);
+                if (ImGui::BeginCombo("##Submesh Selection", Options[submeshIndex].c_str()))
+                {
+                    for (auto i = 0u; i < Options.size(); ++i)
+                    {
+                        if (ImGui::Selectable(Options[i].c_str(), i == submeshIndex))
+                        {
+                            submeshIndex = i;
+                        }
+                    }
+
+                    ImGui::EndCombo();
+                }
+                helpMarker("Choose which submeshes to apply this to. Usually this should only be applied to branches and not leaves or solid items such as rocks.");
+            }
+            else
+            {
+                submeshIndex = 0;
+            }
 
             ImGui::NewLine();
             if (ImGui::Button("Import##tree"))
@@ -768,6 +810,44 @@ void BushState::drawImportModal(bool* visible)
                         }
                         else
                         {
+                            if (generateBend)
+                            {
+                                //calculate the bend colour based on the the vertex height
+                                const float bottom = output.aabb[0].y;
+                                const float top = output.aabb[1].y;
+                                const float height = std::max(top - bottom, 1.8f); //strecthing this our effectively means shorter models receive less max bend
+
+                                const auto calcColours =
+                                    [&output, height, bottom](const std::vector<std::uint32_t>& indices)
+                                    {
+                                        //we've checked that the colour property exists
+                                        //and we always assume position exists - so here
+                                        //we're making yet another assumption that this is
+                                        //the correct Y coord and blue channel index...
+                                        for (auto index : indices)
+                                        {
+                                            const auto i = index * output.vertexStride;
+                                            const auto y = output.vertexData[i + 1] - bottom;
+                                            output.vertexData[i + 5] = cro::Util::Easing::easeInSine(std::clamp(y / height, 0.f, 1.f));
+                                        }
+                                    };
+
+                                switch (submeshIndex)
+                                {
+                                default:
+                                    //all
+                                    calcColours(output.indices[0]);
+                                    calcColours(output.indices[1]);
+                                    break;
+                                case 0:
+                                    calcColours(output.indices[0]);
+                                    break;
+                                case 1:
+                                    calcColours(output.indices[1]);
+                                    break;
+                                }
+                            }
+
                             exportModel(destIdx, output);
                             //fileExists = true;
                             m_editorMode.activeSlot = destIdx;

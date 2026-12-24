@@ -33,6 +33,7 @@ source distribution.
 
 #include <crogine/Config.hpp>
 #include <crogine/detail/glm/vec4.hpp>
+#include <crogine/graphics/BoundingBox.hpp>
 
 #include <filesystem>
 #include <memory>
@@ -79,13 +80,16 @@ namespace cro
         */
         struct ImportResult final
         {
+            cro::Box aabb;
+
             std::vector<float> vertexData;
             std::vector<std::vector<std::uint32_t>> indices;
             std::uint32_t primitiveType = 0;
             std::uint16_t attributeFlags = 0;
+            std::uint16_t vertexStride = 0; //number of *floats* per vertex - ie the stride of the vertex data array
 
             //TODO this is somewhat naive - though the
-            //binary format store this as raw data then
+            //binary format stores this as raw data then
             //converts it to a more optimised format when
             //the model is loaded. Chances are the gltf
             //is *already* optimised and we're double converting
@@ -178,6 +182,14 @@ namespace cro
         indices of nodes to import.
         */
         const std::vector<tf::Node>& getNodes() const { return m_GLTFScene.nodes; }
+
+        
+        /*!
+        \brief Returns the number of submeshes on the node at the given index.
+        Returns 0 if node index is out of range, the node has no mesh data or
+        if no glTF file has been opened.
+        */
+        std::uint32_t getSubmeshCount(std::uint32_t nodeIndex) const;
 
 
         /*!

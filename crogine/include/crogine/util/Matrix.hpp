@@ -45,6 +45,7 @@ namespace cro
     {
         namespace Vector
         {
+            //TODO you can construct a glm::quat from euler angles, so this is superfluous
             static inline glm::quat eulerToQuat(glm::vec3 rot)
             {
                 auto q = glm::rotate(glm::quat(1.f, 0.f, 0.f, 0.f), rot[2], glm::vec3(0.f, 0.f, 1.f));

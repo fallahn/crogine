@@ -565,7 +565,7 @@ void CourseState::loadAssets()
     m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Billboard]).setProperty("u_noiseTexture", noiseTex);
 
 
-    m_resources.shaders.loadFromString(ShaderID::TreesetBranch, BranchVertex, BranchFragment, "#define INSTANCING\n#define ALPHA_CLIP\n#define USE_MRT\n");
+    m_resources.shaders.loadFromString(ShaderID::TreesetBranch, BranchVertex, BranchFragment, "#define INSTANCING\n#define ALPHA_CLIP\n#define USE_MRT\n#define VIEW_POS\n");
     shader = &m_resources.shaders.get(ShaderID::TreesetBranch);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
@@ -574,7 +574,7 @@ void CourseState::loadAssets()
     m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Branch]).setProperty("u_noiseTexture", noiseTex);
     m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Branch]).addCustomSetting(GL_CLIP_DISTANCE1);
 
-    m_resources.shaders.loadFromString(ShaderID::TreesetLeaf, BushVertex, BushFragment, "#define POINTS\n#define INSTANCING\n#define HQ\n#define USE_MRT\n");
+    m_resources.shaders.loadFromString(ShaderID::TreesetLeaf, BushVertex, BushFragment, "#define POINTS\n#define INSTANCING\n#define HQ\n#define USE_MRT\n#define VIEW_POS\n");
     shader = &m_resources.shaders.get(ShaderID::TreesetLeaf);
     m_sharedMaterials.scaleBuffer.addShader(*shader);
     m_sharedMaterials.resolutionBuffer.addShader(*shader);
@@ -721,14 +721,14 @@ void CourseState::createScene()
     //light volume
     if (md.loadFromFile("assets/golf/models/light_sphere.cmt"))
     {
-        static constexpr float LightRadius = 3.6f;
+        static constexpr float LightRadius = 4.6f;
         entity = m_gameScene.createEntity();
         entity.addComponent<cro::Transform>().setScale(glm::vec3(LightRadius));
         entity.getComponent<cro::Transform>().setPosition({ 0.f, 3.4f, -4.4f });
         md.createModel(entity);
 
         entity.addComponent<cro::LightVolume>().radius = LightRadius;
-        entity.getComponent<cro::LightVolume>().colour = TextNormalColour / 2.f;
+        entity.getComponent<cro::LightVolume>().colour = TextNormalColour / 3.f;
         entity.getComponent<cro::Model>().setHidden(true);
     }
 
