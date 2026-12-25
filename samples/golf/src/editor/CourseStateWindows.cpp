@@ -753,6 +753,19 @@ void CourseState::drawShrubEditor()
             const auto drawTreeSelection =
                 [this](std::int32_t treeIndex)
                 {
+                    //TODO pull the size from the tree editor consts
+                    //static constexpr glm::vec2 size = PreviewTargetSize;
+                    static constexpr float UVWidth = 1.f / 4.f;
+                    static constexpr float UVHeight = 1.f / 2.f;
+
+                    const auto showPreview = [this](std::int32_t index)
+                        {
+                            if (m_treesetPreview)
+                            {
+                                helpImage(*m_treesetPreview, { 128.f, 128.f }, { index * UVWidth, 1.f }, { (index * UVWidth) + UVWidth, UVHeight });
+                            }
+                        };
+
                     const std::string title = "Slot " + std::to_string(treeIndex + 1);
                     ImGui::Text("%s", title.c_str());
                     ImGui::SameLine();
@@ -769,10 +782,12 @@ void CourseState::drawShrubEditor()
                             {
                                 selectedIndex = i;
                             }
+                            showPreview(i);
                         }
 
                         ImGui::EndCombo();
                     }
+                    showPreview(selectedIndex);
                     helpMarker("Choose a treeset created in the treeset editor. Generally the slot numbers should match the tree index numbers created for each tree in the billboard editor.");
                 };
 

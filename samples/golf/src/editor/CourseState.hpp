@@ -180,6 +180,7 @@ private:
         std::array<cro::Entity, 2u> treeBillboardEnts = {};
         std::array<cro::Entity, 4u> treesetEnts = {};
     }m_shrubModels;
+    cro::Texture* m_treesetPreview;
     void loadShrubPreview();  //CourseStateScene.cpp
     void applyShrubQuality();
 

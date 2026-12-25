@@ -86,6 +86,18 @@ static inline void helpMarker(const std::string& desc)
     toolTip(desc);
 }
 
+static inline void helpImage(const cro::Texture& texture, const ImVec2& size, const ImVec2& uv0 = { 0.f, 1.f }, const ImVec2& uv1 = { 1.f, 0.f })
+{
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::PushStyleColor(ImGuiCol_Border, { 0.f, 0.f, 0.f, 1.f });
+        ImGui::BeginTooltip();
+        ImGui::Image(texture, size, uv0, uv1);
+        ImGui::EndTooltip();
+        ImGui::PopStyleColor();
+    }
+}
+
 //sets the fixed size for modal pop-ups
 static inline void setModalSizeAndPos(glm::vec2 displaySize = glm::vec2(380.f, 170.f))
 {

@@ -97,6 +97,7 @@ CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, Sh
     m_editorSettings        (ps.editorSettings),
     m_skyboxIndex           (0),
     m_shrubIndex            (0),
+    m_treesetPreview        (nullptr),
     m_audioIndex            (0),
     m_archiveDataProgress   (0.f),
     m_exportComplete        (false),
@@ -262,8 +263,16 @@ void CourseState::handleMessage(const cro::Message& msg)
             switch (data.id)
             {
             default: break;
-            case StateID::EditorBillboard:
             case StateID::EditorBush:
+            {
+                const std::filesystem::path treesetPath = m_projectSettings.workingDirectory / "editor/treesets/preview.png";
+                if (m_treesetPreview)
+                {
+                    m_treesetPreview->loadFromFile(treesetPath);
+                }
+            }
+            [[fallthrough]];
+            case StateID::EditorBillboard:
                 //reload any changes
                 //TODO we only need to do this if we
                 //have our custom shrubbery active
@@ -965,11 +974,13 @@ void CourseState::loadProject(const std::filesystem::path& path)
         refreshAudioFiles();
         refreshSkyboxFiles();
         refreshShrubFiles();
+
     }
 
     m_projectSettings = {};
     m_courseData = {};
     m_previewTexture = {};
+    m_treesetPreview = nullptr;
     m_windowStates[WindowID::Properties].first = false;
 
     for (auto& prev : m_audioPreviewsDay)
@@ -1105,6 +1116,12 @@ void CourseState::loadProject(const std::filesystem::path& path)
             saveSettings();
 
             m_windowStates[WindowID::Properties].first = true;
+
+            const std::filesystem::path treesetPath = m_projectSettings.workingDirectory / "editor/treesets/preview.png";
+            if (cro::FileSystem::fileExists(treesetPath))
+            {
+                m_treesetPreview = &m_sharedMaterials.sharedResources.textures.get(treesetPath);
+            }
         }
     }
     else

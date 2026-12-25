@@ -94,12 +94,12 @@ namespace cro
 #include <crogine/graphics/Texture.hpp>
 namespace ImGui
 {
-    static inline void Image(const cro::Texture& texture, const ImVec2& size, const ImVec2& uv0 = { 0.f, 0.f }, const ImVec2& uv1 = { 1.f, 1.f })
+    static inline void Image(const cro::Texture& texture, const ImVec2& size, const ImVec2& uv0 = { 0.f, 1.f }, const ImVec2& uv1 = { 1.f, 0.f })
     {
         ImGui::Image((void*)(std::size_t)texture.getGLHandle(), size, uv0, uv1);
     }
 
-    static inline void Image(const cro::TextureID texture, const ImVec2& size, const ImVec2& uv0 = { 0.f, 0.f }, const ImVec2& uv1 = { 1.f, 1.f })
+    static inline void Image(const cro::TextureID texture, const ImVec2& size, const ImVec2& uv0 = { 0.f, 1.f }, const ImVec2& uv1 = { 1.f, 0.f })
     {
         ImGui::Image((void*)(std::size_t)texture.textureID, size, uv0, uv1);
     }
