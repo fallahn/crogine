@@ -1190,6 +1190,8 @@ void CourseState::exportProject()
             for (const auto& file : files)
             {
                 //TODO run some validation on this file based on the current directory.
+                //TODO we probably don't want the editor directory as that only contains
+                //project specific files such as preview images for the treeset editor
                 inputFiles.emplace_back(m_projectSettings.workingDirectory / dir / file, dir / file);
             }
         }
@@ -1215,7 +1217,7 @@ void CourseState::exportProject()
     }
 }
 
-std::array<std::filesystem::path, 15u> CourseState::getProjectDirectories(const std::string& id) const
+std::array<std::filesystem::path, 16u> CourseState::getProjectDirectories(const std::string& id) const
 {
     return
     {
@@ -1233,7 +1235,9 @@ std::array<std::filesystem::path, 15u> CourseState::getProjectDirectories(const 
         std::filesystem::path("golf/skyboxes") / id,
         std::filesystem::path("golf/sound") / id,
         std::filesystem::path("golf/sprites"),
-        std::filesystem::path("golf/treesets") / id
+        std::filesystem::path("golf/treesets") / id,
+
+        std::filesystem::path("editor/treesets")
     };
 }
 

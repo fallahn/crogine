@@ -43,7 +43,9 @@ static constexpr cro::Colour CollisionHighlightColour = cro::Colour(1.f, 0.5f, 0
 
 //we'll assume 64px per metre
 static constexpr float PixelsPerMetre = 64.f;
-static constexpr glm::uvec2 BillboardTargetSize(380, 448);
+static constexpr glm::uvec2 BillboardTargetSize(380u, 448u);
+static constexpr glm::uvec2 PreviewTargetSize(128u);
+static constexpr glm::uvec2 AtlasSize = { PreviewTargetSize.x * 4u, PreviewTargetSize.y * 2u };
 
 static constexpr float MinModelScale = 0.1f;
 

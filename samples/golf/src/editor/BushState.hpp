@@ -179,6 +179,7 @@ private:
 
     cro::Palette m_palette;
     float m_billboardScaleMultiplier;
+    float m_previewScaleMultiplier;
 
 
 
@@ -202,12 +203,18 @@ private:
     cro::RenderTexture m_billboardTexture;
     cro::Entity m_billboardCamera;
 
-    cro::RenderTexture m_thumbnailTexture;
-    cro::Entity m_thumbnailCamera;
+    /*cro::RenderTexture m_thumbnailTexture;
+    cro::Entity m_thumbnailCamera;*/
+
+    cro::Texture m_previewAtlas;
+    cro::RenderTexture m_previewTexture;
+    cro::Entity m_previewCamera;
 
     void addSystems();
     void loadAssets();
     void createScene();
+
+    void updatePreview();
 
     //assigned to camera resize callback
     void updateView(cro::Camera&);

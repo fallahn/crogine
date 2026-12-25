@@ -691,7 +691,9 @@ void BushState::drawImportModal(bool* visible)
         }
         else
         {
-            ImGui::BeginChild("##import", { 0.f, DisplaySize.y / 2.f }, ImGuiChildFlags_Borders);
+            static constexpr float PreviewSize = static_cast<float>(PreviewTargetSize.x) * 1.5f;
+            //left side
+            ImGui::BeginChild("##import", { DisplaySize.x - PreviewSize, DisplaySize.y / 2.f }, ImGuiChildFlags_Borders);
             static std::int32_t selected = 0;
             //ugh because this is static we need to ensure it's always
             //up to date for any given node array size...
@@ -718,6 +720,20 @@ void BushState::drawImportModal(bool* visible)
                 }
             }
             ImGui::EndChild();
+
+            ImGui::SameLine();
+            //right side
+            ImGui::BeginChild("##Preview", { PreviewSize, DisplaySize.y / 2.f });
+            constexpr glm::vec2 size = PreviewTargetSize;
+            constexpr float UVWidth = 1.f / (AtlasSize.x / PreviewTargetSize.x);
+            constexpr float UVHeight = 1.f / (AtlasSize.y / PreviewTargetSize.y);
+            ImGui::Image(m_previewAtlas, size, { destIdx * UVWidth, UVHeight }, { (destIdx * UVWidth) + UVWidth, 0.f });
+            toolTip("This model is currently saved in the active slot");
+            /*ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.5f, 0.f, 1.f });
+            ImGui::Text("Model in this slot will be overwritten!");
+            ImGui::PopStyleColor();*/
+            ImGui::EndChild(); //preview
+
 
             ImGui::NewLine();
             ImGui::Text("Destination:");
@@ -856,6 +872,25 @@ void BushState::drawImportModal(bool* visible)
 
                             *visible = false;
                             ImGui::CloseCurrentPopup();
+
+                            //hmmm we have to delay this by 1 frame for everything to be updated
+                            //TODO as this is common occurrance maybe the delay should be in updatePreview()
+                            auto entity = m_gameScene.createEntity();
+                            entity.addComponent<cro::Callback>().active = true;
+                            entity.getComponent<cro::Callback>().setUserData<std::int32_t>(2);
+                            entity.getComponent<cro::Callback>().function =
+                                [this](cro::Entity e, float) 
+                                {
+                                    auto& count = e.getComponent<cro::Callback>().getUserData<std::int32_t>();
+                                    count--;
+
+                                    if (count == 0)
+                                    {
+                                        updatePreview();
+                                        e.getComponent<cro::Callback>().active = false;
+                                        m_gameScene.destroyEntity(e);
+                                    }
+                                };
                         }
                     }
                 }
@@ -886,11 +921,11 @@ void BushState::drawOpenModal(bool* visible)
         createPathList(pathLabels, ".cmt");
     }
 
-    static constexpr auto DisplaySize = glm::vec2(480.f, 260.f);
+    static constexpr auto DisplaySize = glm::vec2(480.f, 320.f);
     setModalSizeAndPos(DisplaySize);
     if (ImGui::BeginPopupModal("Open Model", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
     {
-        ImGui::TextWrapped("%s", "Choose a model slot to open. If there are no models available then first select the Import Model option, to import a model to a slot. Note that opening a model is not the same as opening a preset - a single model can be assigned to multiple presets, and loading a model does not contain the material settings saved by a preset.");
+        ImGui::TextWrapped("%s", "Choose a model slot to open. If there are no models available then first select the Import Model from the file menu, to import a model to a slot. Note that opening a model is not the same as opening a preset - a single model can be assigned to multiple presets, and loading a model does not contain the material settings saved by a preset.");
         ImGui::NewLine();
         if (ImGui::BeginCombo("##open_model", pathLabels[selectedIndex].first.c_str()))
         {
@@ -921,6 +956,12 @@ void BushState::drawOpenModal(bool* visible)
             *visible = false;
             ImGui::CloseCurrentPopup();
         }
+
+        ImGui::NewLine();
+        static constexpr glm::vec2 size = PreviewTargetSize;
+        static constexpr float UVWidth = 1.f / (AtlasSize.x / PreviewTargetSize.x);
+        static constexpr float UVHeight = 1.f / (AtlasSize.y / PreviewTargetSize.y);
+        ImGui::Image(m_previewAtlas, size, { selectedIndex * UVWidth, UVHeight }, { (selectedIndex * UVWidth) + UVWidth, 0.f });
 
         ImGui::EndPopup();
     }
@@ -964,7 +1005,7 @@ void BushState::drawSaveModal(bool* visible)
         };
 
 
-    static constexpr auto DisplaySize = glm::vec2(480.f, 260.f);
+    static constexpr auto DisplaySize = glm::vec2(480.f, 320.f);
     setModalSizeAndPos(DisplaySize);
     if (ImGui::BeginPopupModal("Save Preset", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove))
     {
@@ -999,6 +1040,16 @@ void BushState::drawSaveModal(bool* visible)
         {
             closeWindow();
         }
+
+        ImGui::NewLine();
+        static constexpr glm::vec2 size = PreviewTargetSize;
+        static constexpr float UVWidth = 1.f / (AtlasSize.x / PreviewTargetSize.x);
+        static constexpr float UVHeight = 1.f / (AtlasSize.y / PreviewTargetSize.y);
+        ImGui::Image(m_previewAtlas, size, { selectedIndex * UVWidth, 1.f }, { (selectedIndex * UVWidth) + UVWidth, UVHeight });
+        ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.5f, 0.f, 1.f });
+        ImGui::Text("This will be overwritten if it is not empty!");
+        ImGui::PopStyleColor();
 
         ImGui::EndPopup();
     }
@@ -1049,6 +1100,12 @@ void BushState::drawPresetModal(bool* visible)
             *visible = false;
             ImGui::CloseCurrentPopup();
         }
+        
+        ImGui::NewLine();
+        static constexpr glm::vec2 size = PreviewTargetSize;
+        static constexpr float UVWidth = 1.f / (AtlasSize.x / PreviewTargetSize.x);
+        static constexpr float UVHeight = 1.f / (AtlasSize.y / PreviewTargetSize.y);
+        ImGui::Image(m_previewAtlas, size, { selectedIndex * UVWidth, 1.f }, { (selectedIndex * UVWidth) + UVWidth, UVHeight });
         ImGui::EndPopup();
     }
 }

@@ -101,7 +101,7 @@ std::uint32_t GltfImport::getSubmeshCount(std::uint32_t nodeIndex) const
     if (m_GLTFScene.nodes.empty()
         || nodeIndex >= m_GLTFScene.nodes.size())
     {
-        LogW << "glTF getSubmeshCount(): " << nodeIndex << " - node index out of range" << std::endl;
+        //LogW << "glTF getSubmeshCount(): " << nodeIndex << " - node index out of range" << std::endl;
         return 0u;
     }
 
@@ -109,7 +109,7 @@ std::uint32_t GltfImport::getSubmeshCount(std::uint32_t nodeIndex) const
     if(meshIndex == -1
         || meshIndex >= static_cast<std::int32_t>(m_GLTFScene.meshes.size()))
     {
-        LogW << "glTF Node at " << nodeIndex << " has mesh index of " << meshIndex << " but scene has no mesh at that index" << std::endl;
+        //LogW << "glTF Node at " << nodeIndex << " has mesh index of " << meshIndex << " but scene has no mesh at that index" << std::endl;
         return 0u;
     }
 

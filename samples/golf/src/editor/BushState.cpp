@@ -64,6 +64,8 @@ namespace
 
 }
 
+#define PREVIEW_PATH m_projectSettings.workingDirectory / "editor/treesets/preview.png"
+
 BushState::BushState(cro::StateStack& stack, cro::State::Context context, const SharedStateData& sd, SharedProjectData& ps)
     : cro::State                (stack, context),
     m_sharedData                (sd),
@@ -81,6 +83,7 @@ BushState::BushState(cro::StateStack& stack, cro::State::Context context, const 
     m_rotation                  (0.f),
     m_windRotation              (0.f),
     m_billboardScaleMultiplier  (0.46f),
+    m_previewScaleMultiplier    (1.f),
     m_recentreActive            (false),
     m_selectedCollisionObject   (0),
     m_gizmoMode                 (ImGuizmo::OPERATION::TRANSLATE),
@@ -344,22 +347,26 @@ void BushState::preRender()
 
     glEnable(GL_PROGRAM_POINT_SIZE);
 
-    glUseProgram(m_shaderUniforms[BushShaderID::Bush].shaderID);
-    glUniform1f(m_shaderUniforms[BushShaderID::Bush].size, m_billboardScaleMultiplier * m_treeset.leafSize);
-    auto oldCam = m_gameScene.setActiveCamera(m_billboardCamera);
-    m_billboardTexture.clear(cro::Colour::Transparent);
-    m_gameScene.render();
-    m_billboardTexture.display();
+    if (m_windows[m_windowIndices[WindowIndex::Billboard]].visible)
+    {
+        glUseProgram(m_shaderUniforms[BushShaderID::Bush].shaderID);
+        glUniform1f(m_shaderUniforms[BushShaderID::Bush].size, m_billboardScaleMultiplier * m_treeset.leafSize);
+        auto oldCam = m_gameScene.setActiveCamera(m_billboardCamera);
+        m_billboardTexture.clear(cro::Colour::Transparent);
+        m_gameScene.render();
+        m_billboardTexture.display();
 
-    //we have to rebind this because drawing the scene binds other shaders :3
-    glUseProgram(m_shaderUniforms[BushShaderID::Bush].shaderID);
-    glUniform1f(m_shaderUniforms[BushShaderID::Bush].size, m_treeset.leafSize);
-    m_gameScene.setActiveCamera(oldCam);
+        m_gameScene.setActiveCamera(oldCam);
+    }
 }
 
 void BushState::render()
 {
     glEnable(GL_PROGRAM_POINT_SIZE);
+
+    //we have to rebind this because drawing the scene binds other shaders :3
+    glUseProgram(m_shaderUniforms[BushShaderID::Bush].shaderID);
+    glUniform1f(m_shaderUniforms[BushShaderID::Bush].size, m_treeset.leafSize);
     m_gameScene.render();
 }
 
@@ -480,7 +487,25 @@ void BushState::loadAssets()
     m_billboardTexture.create(BillboardTargetSize.x, BillboardTargetSize.y);
 
     //used to render thumbnails of hole models
-    m_thumbnailTexture.create(ThumbnailSize.x, ThumbnailSize.y);
+    //m_thumbnailTexture.create(ThumbnailSize.x, ThumbnailSize.y);
+
+    m_previewTexture.create(PreviewTargetSize.x, PreviewTargetSize.y);
+    m_previewTexture.clear(cro::Colour::Magenta);
+    m_previewTexture.display();
+
+    if (cro::FileSystem::fileExists(PREVIEW_PATH))
+    {
+        m_previewAtlas.loadFromFile(PREVIEW_PATH);
+        if (m_previewAtlas.getSize() != AtlasSize)
+        {
+            m_previewAtlas.create(AtlasSize.x, AtlasSize.y);
+            LogW << "Atlas texture size incorrect... recreating preview texture" << std::endl;
+        }
+    }
+    else
+    {
+        m_previewAtlas.create(AtlasSize.x, AtlasSize.y);
+    }
 
 
     m_collisionDefs[CollisionObject::Sphere] = std::make_unique<cro::ModelDefinition>(m_resources);
@@ -559,12 +584,38 @@ void BushState::createScene()
 
 
     //ortho cam for creating thumbnails
-    m_thumbnailCamera = m_gameScene.createEntity();
-    m_thumbnailCamera.addComponent<cro::Transform>().setPosition({ 0.f, 40.f, 0.f });
-    m_thumbnailCamera.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -90.f * cro::Util::Const::degToRad);
-    m_thumbnailCamera.addComponent<cro::Camera>().setOrthographic(0.f, MapSizeFloat.x, 0.f, MapSizeFloat.y, -0.1f, 50.f);
-    m_thumbnailCamera.getComponent<cro::Camera>().viewport = { 0.f, 0.f, 1.f, 1.f };
-    m_thumbnailCamera.getComponent<cro::Camera>().setRenderFlags(cro::Camera::Pass::Final, RenderFlagsThumbnail);
+    //m_thumbnailCamera = m_gameScene.createEntity();
+    //m_thumbnailCamera.addComponent<cro::Transform>().setPosition({ 0.f, 40.f, 0.f });
+    //m_thumbnailCamera.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, -90.f * cro::Util::Const::degToRad);
+    //m_thumbnailCamera.addComponent<cro::Camera>().setOrthographic(0.f, MapSizeFloat.x, 0.f, MapSizeFloat.y, -0.1f, 50.f);
+    //m_thumbnailCamera.getComponent<cro::Camera>().viewport = { 0.f, 0.f, 1.f, 1.f };
+    //m_thumbnailCamera.getComponent<cro::Camera>().setRenderFlags(cro::Camera::Pass::Final, RenderFlagsThumbnail);
+
+    //creates previews of models for the UI
+    m_previewCamera = m_gameScene.createEntity();
+    m_previewCamera.addComponent<cro::Transform>().setPosition({ 0.f, 0.f, 3.f });
+    m_previewCamera.addComponent<cro::Camera>().setRenderFlags(cro::Camera::Pass::Final, RenderFlagsBillboard);
+}
+
+void BushState::updatePreview()
+{
+    if (m_models[1].isValid())
+    {
+        glUseProgram(m_shaderUniforms[BushShaderID::Bush].shaderID);
+        glUniform1f(m_shaderUniforms[BushShaderID::Bush].size, m_treeset.leafSize * m_previewScaleMultiplier);
+        
+        auto oldCam = m_gameScene.setActiveCamera(m_previewCamera);
+        m_previewTexture.clear(cro::Colour(0.f, 0.f, 0.f, 0.2f));
+        m_gameScene.render();
+        m_previewTexture.display();
+        m_gameScene.setActiveCamera(oldCam);
+
+        const auto x = m_editorMode.activeSlot * PreviewTargetSize.x;
+        const auto y = m_editorMode.mode * PreviewTargetSize.y;
+        m_previewAtlas.update(m_previewTexture.getTexture(), x, y);
+
+        m_previewAtlas.saveToFile(PREVIEW_PATH);
+    }
 }
 
 void BushState::updateView(cro::Camera& cam3D)
@@ -827,8 +878,31 @@ void BushState::loadModel(const std::filesystem::path& path)
 
         m_treeset.modelPath = cro::FileSystem::getFileName(path);
 
-        m_billboardCamera.getComponent<cro::Transform>().setPosition({ radius, 0.f, 9.f });
 
+        //prep the other cameras used for billboard and thumbnail generation
+        m_billboardCamera.getComponent<cro::Transform>().setPosition({ radius, 0.f, 9.f });
+        m_previewCamera.getComponent<cro::Transform>().setPosition(m_billboardCamera.getComponent<cro::Transform>().getPosition());
+
+        const auto bounds = m_models[1].getComponent<cro::Model>().getMeshData().boundingBox;
+        const float height = std::ceil(bounds[1].y - bounds[0].y);
+        const float width = std::ceil(bounds[1].x - bounds[0].x);
+
+        const glm::vec2 windowSize = glm::vec2(cro::App::getWindow().getSize());
+        const glm::vec2 targetSize = glm::vec2(PreviewTargetSize);
+
+        float size = height;
+        m_previewScaleMultiplier = targetSize.y / windowSize.y;
+
+        if (width > height)
+        {
+            size = width;
+            m_previewScaleMultiplier = targetSize.x / windowSize.x;
+        }
+        m_previewCamera.getComponent<cro::Camera>().setOrthographic(-size / 2.f, size / 2.f, 0.f, size, 0.1f, 16.f);
+
+
+
+        //set up the preview materials
         for (auto i = 0u; i < m_materials.size(); ++i)
         {
             applyMaterial(i);
@@ -1135,6 +1209,24 @@ void BushState::savePreset(const std::filesystem::path& path)
                 LogE << "Failed to copy texture to project directory: " << ec.message() << std::endl;
             }
         }
+
+        //slight delay before updating thumbnail
+        auto entity = m_gameScene.createEntity();
+        entity.addComponent<cro::Callback>().active = true;
+        entity.getComponent<cro::Callback>().setUserData<std::int32_t>(2);
+        entity.getComponent<cro::Callback>().function =
+            [this](cro::Entity e, float)
+            {
+                auto& count = e.getComponent<cro::Callback>().getUserData<std::int32_t>();
+                count--;
+
+                if (count == 0)
+                {
+                    updatePreview();
+                    e.getComponent<cro::Callback>().active = false;
+                    m_gameScene.destroyEntity(e);
+                }
+            };
     }
 }
 
@@ -1212,6 +1304,24 @@ void BushState::importBranchTexture(const std::filesystem::path& path)
                 }
             }
             cfg.saveToFile(modelPath);
+
+            //slight delay to update thumbnail
+            auto entity = m_gameScene.createEntity();
+            entity.addComponent<cro::Callback>().active = true;
+            entity.getComponent<cro::Callback>().setUserData<std::int32_t>(2);
+            entity.getComponent<cro::Callback>().function =
+                [this](cro::Entity e, float)
+                {
+                    auto& count = e.getComponent<cro::Callback>().getUserData<std::int32_t>();
+                    count--;
+
+                    if (count == 0)
+                    {
+                        updatePreview();
+                        e.getComponent<cro::Callback>().active = false;
+                        m_gameScene.destroyEntity(e);
+                    }
+                };
         }
         else
         {

@@ -2644,10 +2644,10 @@ void GolfState::loadMaterials()
     m_resources.shaders.loadFromString(ShaderID::Transition, MinimapVertex, ScanlineTransition);
 
     //noise effect
-    m_resources.shaders.loadFromString(ShaderID::Noise, MinimapVertex, NoiseFragment);
+    /*m_resources.shaders.loadFromString(ShaderID::Noise, MinimapVertex, NoiseFragment);
     shader = &m_resources.shaders.get(ShaderID::Noise);
     m_scaleBuffer.addShader(*shader);
-    m_windBuffer.addShader(*shader);
+    m_windBuffer.addShader(*shader);*/
 
     //test card for broken camera
     m_resources.shaders.loadFromString(ShaderID::TestCard, MinimapVertex, TestCardFragment);
