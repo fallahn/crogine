@@ -200,6 +200,15 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                     //m_gizmoMode = ImGuizmo::OPERATION::SCALE;
                     //scaling with imguizmo is broken - see https://github.com/CedricGuillemet/ImGuizmo/issues
                     break;
+                case SDLK_DELETE:
+                {
+                    auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+                    if (!entities.empty())
+                    {
+                        removeModel(entities);
+                    }
+                }
+                    break;
                 }
             }
         }
@@ -939,5 +948,18 @@ void SkyboxState::undo()
         }
     }
         break;
+    }
+}
+
+void SkyboxState::removeModel(std::vector<cro::Entity>& entities)
+{
+    if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you want to remove this model?", cro::FileSystem::YesNo))
+    {
+        m_scenes[m_sceneIndex]->destroyEntity(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]);
+        if (m_skyProperties[m_sceneIndex].selectedModelIndex > 0u)
+        {
+            m_skyProperties[m_sceneIndex].selectedModelIndex--;
+        }
+        selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
     }
 }

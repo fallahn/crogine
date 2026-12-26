@@ -170,6 +170,7 @@ private:
     void pasteTransform();
     void pushTransform(); //store the transform on the Memento stack
     void undo();
+    void removeModel(std::vector<cro::Entity>& entities);
 
     /*---SkyboxStateWindows.cpp---*/
     void drawMenuBar();

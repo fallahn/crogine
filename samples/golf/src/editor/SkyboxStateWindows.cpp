@@ -315,15 +315,7 @@ void SkyboxState::drawPropertiesPanel()
                         ImGui::NewLine();
                         if (ImGui::Button("Remove Selected", { ProjectPanelWidth - 46.f, 0.f }))
                         {
-                            if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you want to remove this model?", cro::FileSystem::YesNo))
-                            {
-                                m_scenes[m_sceneIndex]->destroyEntity(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]);
-                                if (m_skyProperties[m_sceneIndex].selectedModelIndex > 0u)
-                                {
-                                    m_skyProperties[m_sceneIndex].selectedModelIndex--;
-                                }
-                                selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
-                            }
+                            removeModel(entities);
                         }
                         helpMarker("Removes the selected model");
 

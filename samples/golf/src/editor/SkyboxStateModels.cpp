@@ -268,7 +268,7 @@ void SkyboxState::checkModelDragDrop()
                 }
 
                 addSkyboxModel(modelPath, worldPos);
-                //if (entity.isValid())
+
                 {
                     //check thumbnail exists and create if needed
                     //TODO this should be done when the model is imported *anyway*
@@ -338,23 +338,23 @@ void SkyboxState::createThumbnail(const std::filesystem::path& modelPath, const 
         const auto target = box.getCentre();
         glm::vec3 pos = glm::vec3(0.f, 1.f, depth * 2.f);
 
-        //if (depth > height)
-        //{
-        //    //top down
-        //    if (depth > width)
-        //    {
-        //        size = depth / 2.f;
-        //    }
-        //    entity.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, cro::Util::Const::PI / 2.f);
-        //}
-        //else
+        if (depth > height)
+        {
+            //top down
+            if (depth > width)
+            {
+                size = depth / 2.f;
+            }
+            pos = { 0.f, height * 2.f, -1.f };
+        }
+        else
         {
             if (height > width)
             {
                 size = height / 2.f;
             }
         }
-        const auto camTx = glm::inverse(glm::lookAt(target + pos, target, cro::Transform::Y_AXIS));
+        const auto camTx = glm::inverse(glm::lookAt(pos, target, cro::Transform::Y_AXIS));
         
         auto camera = m_thumbnailScene.getActiveCamera();
         camera.getComponent<cro::Transform>().setLocalTransform(camTx);
