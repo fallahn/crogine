@@ -31,6 +31,11 @@ source distribution.
 #include "SharedMaterialData.hpp"
 #include "SkyboxModelSystem.hpp"
 
+namespace
+{
+
+}
+
 
 void SkyboxState::addSkyboxModel(const std::filesystem::path& path, glm::vec3 position)
 {
@@ -84,6 +89,7 @@ void SkyboxState::addSkyboxModel(const std::filesystem::path& path, glm::vec3 po
                 = static_cast<std::uint32_t>(m_scenes[sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities().size()) - 1u;
         };
 
+    
     if (!path.empty())
     {
         cro::ModelDefinition md(m_resources);
@@ -170,12 +176,12 @@ void SkyboxState::refreshModelLists()
 {
     const std::array<std::filesystem::path, ModelInfo::Count> BasePaths =
     {
-        "assets/golf/models",
+        "assets/golf/models/skybox",
         m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id
     };
 
     const auto processFileList = 
-        [this](std::vector<std::filesystem::path>& files, const std::filesystem::path& subdir, std::int32_t i)
+        [this](std::vector<std::filesystem::path>& files, std::int32_t i)
         {
             if (files.empty())
             {
@@ -188,12 +194,14 @@ void SkyboxState::refreshModelLists()
                     return p.extension() != ".cmt";
                 }), files.end());
 
-            //TODO generate thumbs
             for (const auto& f : files)
             {
+                auto thumbPath = getThumbnailDir(i) / f;
+                thumbPath.replace_extension(".png");
+
                 auto& info = m_modelLists[i].emplace_back();
-                info.path = subdir / f;
-                info.thumbnail = &m_resources.textures.get("assets/editor/images/no_thumb.png");
+                info.path = f;
+                info.thumbnail = &m_resources.textures.get(cro::FileSystem::fileExists(thumbPath) ? thumbPath : "assets/editor/images/no_thumb.png");
                 info.type = i;
             }
         
@@ -203,13 +211,8 @@ void SkyboxState::refreshModelLists()
     {
         m_modelLists[i].clear();
 
-        //so for the first path it should do the models dir and skybox dir
-        //the second path should only be the project files
         auto files = cro::FileSystem::listFiles(BasePaths[i]);
-        processFileList(files, {}, i);
-
-        files = cro::FileSystem::listFiles(BasePaths[i] / "skybox");
-        processFileList(files, "skybox", i);
+        processFileList(files, i);
 
         std::sort(m_modelLists[i].begin(), m_modelLists[i].end(), 
             [](const ModelInfo& a, const ModelInfo& b)
@@ -257,7 +260,7 @@ void SkyboxState::checkModelDragDrop()
                 std::filesystem::path modelPath;
                 if (data->type == ModelInfo::Core)
                 {
-                    modelPath = "assets/golf/models" / data->path;
+                    modelPath = "assets/golf/models/skybox" / data->path;
                 }
                 else
                 {
@@ -265,8 +268,113 @@ void SkyboxState::checkModelDragDrop()
                 }
 
                 addSkyboxModel(modelPath, worldPos);
+                //if (entity.isValid())
+                {
+                    //check thumbnail exists and create if needed
+                    //TODO this should be done when the model is imported *anyway*
+                    if (data->type == ModelInfo::Project)
+                    {
+                        std::filesystem::path thumbPath = getThumbnailDir(data->type) / modelPath.filename();
+                        thumbPath.replace_extension(".png");
+
+                        if (!cro::FileSystem::fileExists(thumbPath))
+                        {
+                            createThumbnail(modelPath, thumbPath);
+                            //data->thumbnail = &m_sharedMaterials.sharedResources.textures.get(thumbPath);
+                            //hmm this only points to ImGui's copy - so refresh the lists here to pick up the new thumbnail...
+                            refreshModelLists();
+                        }
+                    }
+#ifdef CRO_DEBUG_
+                    else
+                    {
+                        //this is built in
+                        std::filesystem::path thumbPath = getThumbnailDir(data->type) / modelPath.filename();
+                        thumbPath.replace_extension(".png");
+
+                        //these should be packed so we can't actually generate thumbnails in release builds...
+                        if (!cro::FileSystem::fileExists(thumbPath))
+                        {
+                            createThumbnail(modelPath, thumbPath);
+                            refreshModelLists();
+                        }
+                    }
+#endif
+                }
             }
         }
         ImGui::EndDragDropTarget();
+    }
+}
+
+std::filesystem::path SkyboxState::getThumbnailDir(std::int32_t modelType)
+{
+    return modelType == ModelInfo::Core ?
+        "assets/editor/images/thumbnails/skybox" :
+        m_projectSettings.workingDirectory / "/editor/skybox";
+}
+
+void SkyboxState::createThumbnail(const std::filesystem::path& modelPath, const std::filesystem::path& thumbnailPath)
+{
+    cro::ModelDefinition md(m_sharedMaterials.sharedResources);
+    if (md.loadFromFile(modelPath))
+    {
+        auto entity = m_thumbnailScene.createEntity();
+        entity.addComponent<cro::Transform>();
+        md.createModel(entity);
+
+        entity.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Final, 0).doubleSided = true;
+
+        //TODO this gives terrible results, we eneeed to figure
+        //out a better way to frame the model.
+        auto box = entity.getComponent<cro::Model>().getMeshData().boundingBox;
+        box[0].y = std::max(box[0].y, 0.f);
+        
+        const auto width = box[1].x - box[0].x;
+        const auto height = box[1].y - box[0].y;
+        const auto depth = box[1].z - box[0].z;
+        
+        auto size = width / 2.f;
+        const auto target = box.getCentre();
+        glm::vec3 pos = glm::vec3(0.f, 1.f, depth * 2.f);
+
+        //if (depth > height)
+        //{
+        //    //top down
+        //    if (depth > width)
+        //    {
+        //        size = depth / 2.f;
+        //    }
+        //    entity.getComponent<cro::Transform>().rotate(cro::Transform::X_AXIS, cro::Util::Const::PI / 2.f);
+        //}
+        //else
+        {
+            if (height > width)
+            {
+                size = height / 2.f;
+            }
+        }
+        const auto camTx = glm::inverse(glm::lookAt(target + pos, target, cro::Transform::Y_AXIS));
+        
+        auto camera = m_thumbnailScene.getActiveCamera();
+        camera.getComponent<cro::Transform>().setLocalTransform(camTx);
+
+        camera.getComponent<cro::Camera>().setOrthographic(-size, size, -size, size, -1.f, SkyboxExtents * 4.f);
+
+        m_thumbnailScene.simulate(0.f);
+
+        if (!m_thumbnailTexture.available())
+        {
+            m_thumbnailTexture.create(96, 96);
+        }
+
+        m_thumbnailTexture.clear(cro::Colour(0.f, 0.f, 0.f, 0.2f));
+        m_thumbnailScene.render();
+        m_thumbnailTexture.display();
+
+        m_thumbnailScene.destroyEntity(entity);
+        m_thumbnailScene.simulate(0.f);
+
+        m_thumbnailTexture.saveToFile(thumbnailPath);
     }
 }

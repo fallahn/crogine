@@ -63,10 +63,13 @@ private:
     SharedMaterialData& m_sharedMaterials;
     cro::Scene m_dayScene;
     cro::Scene m_nightScene;
+    cro::Scene m_thumbnailScene;
     cro::Scene m_uiScene;
     cro::Entity m_renderTargetNode;
     std::array<cro::Scene*, 2u> m_scenes = {};
     std::int32_t m_sceneIndex;
+
+    cro::RenderTexture m_thumbnailTexture;
 
     struct MementoID final
     {
@@ -182,5 +185,6 @@ private:
     void selectModel(std::uint32_t index); //uses current index from sky properties.
     void refreshModelLists();
     void checkModelDragDrop();
-
+    std::filesystem::path getThumbnailDir(std::int32_t type);
+    void createThumbnail(const std::filesystem::path& modelPath, const std::filesystem::path& thumbnailPAth);
 };

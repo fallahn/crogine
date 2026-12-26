@@ -1234,7 +1234,7 @@ void CourseState::exportProject()
     }
 }
 
-std::array<std::filesystem::path, 16u> CourseState::getProjectDirectories(const std::string& id) const
+std::array<std::filesystem::path, 17u> CourseState::getProjectDirectories(const std::string& id) const
 {
     return
     {
@@ -1254,7 +1254,9 @@ std::array<std::filesystem::path, 16u> CourseState::getProjectDirectories(const 
         std::filesystem::path("golf/sprites"),
         std::filesystem::path("golf/treesets") / id,
 
-        std::filesystem::path("editor/treesets")
+        //these are used for storing thumbnails for the editor
+        std::filesystem::path("editor/treesets"),
+        std::filesystem::path("editor/skybox"),
     };
 }
 

@@ -154,9 +154,9 @@ bool ShaderResource::loadFromString(std::int32_t ID, const std::string& vertex, 
     auto pair = std::make_pair(ID, Shader());
     if (!m_includes.empty())
     {
-        auto v = parseIncludes(vertex);
-        auto g = parseIncludes(geom);
-        auto f = parseIncludes(fragment);
+        const auto v = parseIncludes(vertex);
+        const auto g = parseIncludes(geom);
+        const auto f = parseIncludes(fragment);
 
         if (!pair.second.loadFromString(v, g, f, defines))
         {

@@ -58,6 +58,7 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     m_sharedMaterials   (sm),
     m_dayScene          (context.appInstance.getMessageBus()),
     m_nightScene        (context.appInstance.getMessageBus()),
+    m_thumbnailScene    (context.appInstance.getMessageBus()),
     m_uiScene           (context.appInstance.getMessageBus()),
     m_scenes            ({&m_dayScene, &m_nightScene}),
     m_sceneIndex        (0),
@@ -360,6 +361,9 @@ void SkyboxState::addSystems()
     m_nightScene.addSystem<cro::ModelRenderer>(mb);
     m_nightScene.addSystem<SkyboxModelSystem>(mb);
 
+    m_thumbnailScene.addSystem<cro::CameraSystem>(mb);
+    m_thumbnailScene.addSystem<cro::ModelRenderer>(mb);
+
     m_uiScene.addSystem<cro::CallbackSystem>(mb);
     m_uiScene.addSystem<cro::SpriteSystem2D>(mb);
     m_uiScene.addSystem<cro::CameraSystem>(mb);
@@ -561,6 +565,10 @@ void SkyboxState::createUI()
             drawMouseControls(m_editorSettings, &m_editorSettings.drawMouseSettings);
             drawCameraControls(m_editorSettings, m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<cro::Camera>(), &m_editorSettings.drawCameraSettings);
             m_helpWindow.draw();
+
+            ImGui::Begin("Thumb");
+            ImGui::Image(m_thumbnailTexture.getTexture(), { 96.f, 96.f }, { 0.f, 1.f }, { 1.f, 0.f });
+            ImGui::End();
         });
 
 
