@@ -117,7 +117,7 @@ namespace cro
         This is automatically done when openFromFile() is called, but can
         be used to manually tidy up any large glTF scenes if they are open.
         */
-        void closeFile() { m_GLTFLoader.reset(); }
+        void closeFile() { m_GLTFLoader.reset(); m_GLTFScene = {}; }
 
 
         /*!

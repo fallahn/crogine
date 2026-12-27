@@ -582,13 +582,231 @@ void SkyboxState::drawModelImporter()
 
         const auto WindowSize = glm::vec2(cro::App::getWindow().getSize());
         static constexpr glm::vec2 DisplayOffset(ToolBarHeight * 2.f, ((ToolBarHeight * 2.f) + InfoBarHeight) * 2.f);
+        const auto DisplaySize = WindowSize - DisplayOffset;
 
-        setModalSizeAndPos(WindowSize - DisplayOffset);
+        setModalSizeAndPos(DisplaySize);
         if (ImGui::BeginPopupModal("Import Model", &m_showImportModel, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse))
         {
+            if (ImGui::Button("Open glTF"))
+            {
+                const auto path = cro::FileSystem::openFileDialogue(m_editorSettings.lastSkyboxImportPath, "glb");
+                if (!path.empty())
+                {
+                    if (!m_gltfImporter.getNodes().empty())
+                    {
+                        m_gltfImporter.closeFile();
+                    }
 
-            //ImGui::Checkbox("Add to scene after Import");
+                    if (m_gltfImporter.openFromFile(path))
+                    {
+                        for (auto& mat : m_materialSlots)
+                        {
+                            mat.texture.create(2, 2);
+                        }
+                        m_editorSettings.lastSkyboxImportPath = path;
+                        m_thumbnailPath.clear();
+                        m_importFilename.clear();
+                    }
+                    else
+                    {
+                        LogW << "failed to open " << path.filename();
+                    }
+                }
+            }
+            static std::int32_t selected = 0;
+            const auto& nodes = m_gltfImporter.getNodes();
+            const auto selectedMeshCount = m_gltfImporter.getSubmeshCount(selected);
+
+            ImGui::BeginChild("##node_list", { (DisplaySize.x / 2.f) - 16.f, DisplaySize.y / 2.f }, ImGuiChildFlags_Borders);
+            if (nodes.empty())
+            {
+                ImGui::Text("No glTF file open.");
+            }
+            else
+            {
+                selected = std::min(selected, static_cast<std::int32_t>(nodes.size()) - 1);
+                ImGui::Text("glTF Contents");
+                ImGui::NewLine();
+                for (auto i = 0u; i < nodes.size(); ++i)
+                {
+                    const auto& node = nodes[i];
+                    if (node.mesh != -1)
+                    {
+                        if (ImGui::RadioButton(node.name.c_str(), &selected, static_cast<std::int32_t>(i)))
+                        {
+                            m_importFilename = cro::Util::String::toLower(node.name);
+                            cro::Util::String::replace(m_importFilename, ' ', '_');
+                        }
+                        ImGui::SameLine();
+                        const auto meshCount = m_gltfImporter.getSubmeshCount(i);
+                        if (meshCount > MaxMaterials)
+                        {
+                            ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.5f, 0.f, 1.f });
+                        }
+                        ImGui::Text(" - Submesh count: %u", meshCount);
+                        ImGui::SameLine();
+                        if (node.skin == -1)
+                        {
+                            ImGui::Text(" (Static)");
+                        }
+                        else
+                        {
+                            ImGui::Text(" (Animated)");
+                        }
+                        if (meshCount > MaxMaterials)
+                        {
+                            ImGui::PopStyleColor();
+                        }
+                    }
+                }
+                ImGui::Text("Maximum submesh count is 4");
+            }
+            ImGui::EndChild(); //node_list
+            ImGui::SameLine();
+            ImGui::BeginChild("##material_options", { (DisplaySize.x / 2.f) - 8.f, DisplaySize.y / 2.f }, ImGuiChildFlags_Borders);
+            if (selectedMeshCount)
+            {
+                ImGui::Text("Materials");
+                if (nodes[selected].skin == -1)
+                {
+                    const auto drawMaterialSlot = 
+                        [this](std::uint32_t idx)
+                        {
+                            m_materialSlots[idx].type = std::min(1, m_materialSlots[idx].type);
+                            
+                            const std::string uid = std::to_string(idx);
+                            ImGui::BeginChild(uid.c_str(), { -1.f, 240.f }, ImGuiChildFlags_Borders);
+
+                            //choose horizon sun material or glass material
+                            //potentially also moon material
+                            static std::array<std::string, 2u> Labels = { "Textured", "Glass" };
+                            ImGui::Text("Shader");
+                            const auto label = "##shader" + uid;
+                            if (ImGui::BeginCombo(label.c_str(), Labels[m_materialSlots[idx].type].c_str()))
+                            {
+                                for (auto i = 0; i < 2; ++i)
+                                {
+                                    if (ImGui::Selectable(Labels[i].c_str(), i == m_materialSlots[idx].type))
+                                    {
+                                        m_materialSlots[idx].type = i;
+                                    }
+                                }
+                                ImGui::EndCombo();
+                            }
+
+                            //choose texture if horizon or colour if glass
+                            if (m_materialSlots[idx].type == MaterialSlot::Horizon)
+                            {
+                                ImGui::NewLine();
+                                ImGui::Text("Choose Texture");
+                                ImGui::Image(m_materialSlots[idx].texture, { 128.f, 128.f }, { 0.f, 1.f }, { 1.f, 0.f });
+                                ImGui::SameLine();
+                                const auto label = "Browse##tex" + uid;
+                                if (ImGui::Button(label.c_str()))
+                                {
+                                    const auto path = cro::FileSystem::openFileDialogue(m_materialSlots[idx].texturePath, "png;ktx2");
+                                    if (!path.empty() && m_materialSlots[idx].texture.loadFromFile(path))
+                                    {
+                                        m_materialSlots[idx].texturePath = path;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                ImGui::NewLine();
+                                ImGui::Text("Choose Glass Colour");
+                                const auto label = "##col" + uid;
+                                ImGui::ColorEdit4(label.c_str(), &m_materialSlots[idx].glassColour[0]);
+                            }
+
+                            ImGui::EndChild();
+                        };
+
+                    for (auto i = 0u; i < selectedMeshCount && i < MaxMaterials; ++i)
+                    {
+                        drawMaterialSlot(i);
+                    }
+                }
+                else
+                {
+                    const auto drawMaterialSlotSkinned = 
+                        [this](std::uint32_t idx)
+                        {
+                            m_materialSlots[idx].type = MaterialSlot::Skinned;
+
+                            const std::string uid = std::to_string(idx);
+                            ImGui::BeginChild(uid.c_str(), { -1.f, 240.f }, ImGuiChildFlags_Borders);
+                            //choose texture for skinned material
+                            ImGui::Text("Choose Texture");
+                            ImGui::Image(m_materialSlots[idx].texture, { 128.f, 128.f }, { 0.f, 1.f }, { 1.f, 0.f });
+                            ImGui::SameLine();
+                            const auto label = "Browse##tex" + uid;
+                            if (ImGui::Button(label.c_str()))
+                            {
+                                const auto path = cro::FileSystem::openFileDialogue(m_materialSlots[idx].texturePath, "png;ktx2");
+                                if (!path.empty() && m_materialSlots[idx].texture.loadFromFile(path))
+                                {
+                                    m_materialSlots[idx].texturePath = path;
+                                }
+                            }
+                            ImGui::EndChild();
+                        };
+
+                    for (auto i = 0u; i < selectedMeshCount && i < MaxMaterials; ++i)
+                    {
+                        drawMaterialSlotSkinned(i);
+                    }
+                }
+            }
+            ImGui::EndChild(); //material_options
+
+
+            if (selectedMeshCount)
+            {
+                ImGui::Text("Materials can be edited after import by double clicking the model in the browser");
+                ImGui::NewLine();
+                ImGui::Text("Choose Thumbnail");
+                helpMarker("The editor will attempt to automatically create a thumbnail for new models, however it can vary in quality so you can choose a custom thumbnail here if you prefer.");
+                ImGui::SameLine();
+                if (ImGui::Button("Browse##thumbnail"))
+                {
+                    const auto path = cro::FileSystem::openFileDialogue(m_thumbnailPath, "png");
+                    if (!path.empty())
+                    {
+                        m_customThumbnail.loadFromFile(path);
+                        m_thumbnailPath = path;
+                    }
+                }
+                if (!m_thumbnailPath.empty())
+                {
+                    ImGui::Image(m_customThumbnail, { 96.f, 96.f }, { 0.f, 1.f }, { 1.f, 0.f });
+                }
+                ImGui::NewLine();
+
+                static bool addToScene = false;
+                ImGui::Checkbox("Add to scene after Import", &addToScene);
+                helpMarker("Automatically add this to the skybox once the model is imported");
+                static bool duplicateToBoth = false;
+                ImGui::Checkbox("Duplicate on import", &duplicateToBoth);
+                helpMarker("If this model is selected to be automatically added to the scene (above) then also import to both day and night scenes, rather than just the active scene");
+                
+                ImGui::NewLine();
+                ImGui::Text("Imported File Name");
+                helpMarker("Unique name for the imported file. Existing files with the same name are overwritten!");
+                ImGui::SetNextItemWidth((DisplaySize.x / 2.f) - 24.f);
+                ImGui::InputText("##filename", &m_importFilename);
+                if (ImGui::Button("Import Selected Model", {0.f, 80.f}))
+                {
+                    importModel();
+                }
+            }
             ImGui::EndPopup();
+        }
+        
+        //close button was pressed
+        if (!m_showImportModel)
+        {
+            m_gltfImporter.closeFile();
         }
     }
 }

@@ -177,7 +177,7 @@ bool EditorApp::initialise()
     //this func also sets things like fonts.
     applyImGuiStyle(m_sharedData);
 
-    const auto borderColour = CD32::Colours[CD32::TanDarkest].getVec4() * 0.85f;
+    const auto borderColour = CD32::Colours[CD32::TanDarkest].getVec4() * 0.8f;
     ImGuiStyle& style = ImGui::GetStyle();
     style.FrameRounding = 1.f;
     style.ScrollbarRounding = 1.f;

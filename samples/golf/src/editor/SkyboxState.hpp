@@ -37,6 +37,7 @@ source distribution.
 #include <crogine/core/State.hpp>
 #include <crogine/ecs/Scene.hpp>
 #include <crogine/gui/GuiClient.hpp>
+#include <crogine/graphics/GltfImport.hpp>
 #include <crogine/graphics/ModelDefinition.hpp>
 #include <crogine/graphics/Palette.hpp>
 
@@ -153,6 +154,23 @@ private:
 
     std::array<std::vector<ModelInfo>, ModelInfo::Count> m_modelLists = {};
 
+    cro::GltfImport m_gltfImporter;
+    struct MaterialSlot final
+    {
+        std::filesystem::path texturePath;
+        cro::Texture texture;
+        glm::vec4 glassColour = glm::vec4(1.f);
+        enum
+        {
+            Horizon, Glass, Skinned
+        };
+        std::int32_t type = Horizon;
+    };
+    static constexpr std::size_t MaxMaterials = 4;
+    std::array<MaterialSlot, MaxMaterials> m_materialSlots = {};
+    cro::Texture m_customThumbnail;
+    std::filesystem::path m_thumbnailPath;
+    std::string m_importFilename;
     bool m_showImportModel;
 
     void addSystems();
@@ -187,5 +205,6 @@ private:
     void refreshModelLists();
     void checkModelDragDrop();
     std::filesystem::path getThumbnailDir(std::int32_t type);
-    void createThumbnail(const std::filesystem::path& modelPath, const std::filesystem::path& thumbnailPAth);
+    void createThumbnail(const std::filesystem::path& modelPath, const std::filesystem::path& thumbnailPath);
+    void importModel();
 };

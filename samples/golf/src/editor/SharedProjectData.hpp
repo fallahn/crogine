@@ -67,6 +67,8 @@ struct EditorSettings final
     float skyboxZoom = 1.f;
     std::array<std::int32_t, 2u> skyboxCameraIndices = { 0,0 };
 
+    std::filesystem::path lastSkyboxImportPath;
+
     bool previewNightMode = false;
     bool audioscapeChanged = true; //updated when selecting a new audioscape so we know if we need to rebuild on play
     bool audioscapePlaying = false;

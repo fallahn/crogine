@@ -378,3 +378,47 @@ void SkyboxState::createThumbnail(const std::filesystem::path& modelPath, const 
         m_thumbnailTexture.saveToFile(thumbnailPath);
     }
 }
+
+void SkyboxState::importModel()
+{
+    if (m_importFilename.empty())
+    {
+        cro::FileSystem::showMessageBox("Error", "Please enter a file name");
+        return;
+    }
+
+    cro::Util::String::replace(m_importFilename, '/', '_');
+    cro::Util::String::replace(m_importFilename, '\\', '_');
+    cro::Util::String::replace(m_importFilename, '\'', '_');
+    cro::Util::String::replace(m_importFilename, '\"', '_');
+    cro::Util::String::replace(m_importFilename, ':', '_');
+    cro::Util::String::replace(m_importFilename, '|', '_');
+    cro::Util::String::replace(m_importFilename, '?', '_');
+    cro::Util::String::replace(m_importFilename, '*', '_');
+    cro::Util::String::replace(m_importFilename, '<', '_');
+    cro::Util::String::replace(m_importFilename, '>', '_');
+    cro::Util::String::replace(m_importFilename, '^', '_');
+    cro::Util::String::replace(m_importFilename, '\n', '_');
+    cro::Util::String::replace(m_importFilename, '\r', '_');
+    cro::Util::String::replace(m_importFilename, '\t', '_');
+    cro::Util::String::replace(m_importFilename, '\a', '_');
+    cro::Util::String::replace(m_importFilename, '\b', '_');
+    cro::Util::String::replace(m_importFilename, '\v', '_');
+    cro::Util::String::replace(m_importFilename, '\f', '_');
+    cro::Util::String::replace(m_importFilename, '\e', '_');
+    cro::Util::String::replace(m_importFilename, ' ', '_');
+    m_importFilename = cro::Util::String::toLower(m_importFilename);
+
+    std::filesystem::path outpath = m_projectSettings.workingDirectory / "golf/models/skybox" / m_importFilename;
+    outpath.replace_extension("cmb");
+
+    if (cro::FileSystem::fileExists(outpath)
+        && !cro::FileSystem::showMessageBox("Confirmation", "Output file exists, overwrite?", cro::FileSystem::ButtonType::YesNo))
+    {
+        return;
+    }
+
+    //TODO actually import file
+    //TODO resize and copy the thumbnail if it exists
+    //TODO create a default thumbnail if not
+}
