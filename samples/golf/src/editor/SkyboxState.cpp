@@ -574,10 +574,6 @@ void SkyboxState::createUI()
             drawMouseControls(m_editorSettings, &m_editorSettings.drawMouseSettings);
             drawCameraControls(m_editorSettings, m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<cro::Camera>(), &m_editorSettings.drawCameraSettings);
             m_helpWindow.draw();
-
-            ImGui::Begin("Thumb");
-            ImGui::Image(m_thumbnailTexture.getTexture(), { 96.f, 96.f }, { 0.f, 1.f }, { 1.f, 0.f });
-            ImGui::End();
         });
 
 

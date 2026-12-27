@@ -56,6 +56,13 @@ namespace
     static constexpr std::int32_t LabelCount = 4;
 }
 
+namespace pv
+{
+    static constexpr glm::vec2 Size = PreviewTargetSize;
+    static constexpr float UVWidth = 1.f / (AtlasSize.x / PreviewTargetSize.x);
+    static constexpr float UVHeight = 1.f / (AtlasSize.y / PreviewTargetSize.y);
+}
+
 void BushState::drawMenuBar()
 {
     if (ImGui::BeginMainMenuBar())
@@ -80,7 +87,7 @@ void BushState::drawMenuBar()
             }
             helpMarker("Open a previously created preset");
 
-            if (ImGui::MenuItem("Save Preset", "Ctrl+S "))
+            if (ImGui::MenuItem("Save Preset", "Ctrl+S ", false, m_models[0].isValid()))
             {
                 menuSavePreset();
             }
@@ -724,10 +731,7 @@ void BushState::drawImportModal(bool* visible)
             ImGui::SameLine();
             //right side
             ImGui::BeginChild("##Preview", { PreviewSize, DisplaySize.y / 2.f });
-            constexpr glm::vec2 size = PreviewTargetSize;
-            constexpr float UVWidth = 1.f / (AtlasSize.x / PreviewTargetSize.x);
-            constexpr float UVHeight = 1.f / (AtlasSize.y / PreviewTargetSize.y);
-            ImGui::Image(m_previewAtlas, size, { destIdx * UVWidth, UVHeight }, { (destIdx * UVWidth) + UVWidth, 0.f });
+            ImGui::Image(m_previewAtlas, pv::Size, { destIdx * pv::UVWidth, pv::UVHeight }, { (destIdx * pv::UVWidth) + pv::UVWidth, 0.f });
             toolTip("This model is currently saved in the active slot");
             /*ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.5f, 0.f, 1.f });
             ImGui::Text("Model in this slot will be overwritten!");
@@ -748,6 +752,7 @@ void BushState::drawImportModal(bool* visible)
                         destIdx = i;
                         //fileExists = cro::FileSystem::fileExists(/*createFilePath(i, ".cmt")*/labels[i].second);
                     }
+                    helpImage(m_previewAtlas, pv::Size, { i * pv::UVWidth, pv::UVHeight }, { (i * pv::UVWidth) + pv::UVWidth, 0.f });
                 }
                 ImGui::EndCombo();
             }
@@ -831,7 +836,7 @@ void BushState::drawImportModal(bool* visible)
                                 //calculate the bend colour based on the the vertex height
                                 const float bottom = output.aabb[0].y;
                                 const float top = output.aabb[1].y;
-                                const float height = std::max(top - bottom, 1.8f); //strecthing this our effectively means shorter models receive less max bend
+                                const float height = std::max(top - bottom, 1.8f); //stretching this out effectively means shorter models receive less max bend
 
                                 const auto calcColours =
                                     [&output, height, bottom](const std::vector<std::uint32_t>& indices)
@@ -844,7 +849,7 @@ void BushState::drawImportModal(bool* visible)
                                         {
                                             const auto i = index * output.vertexStride;
                                             const auto y = output.vertexData[i + 1] - bottom;
-                                            output.vertexData[i + 5] = cro::Util::Easing::easeInSine(std::clamp(y / height, 0.f, 1.f));
+                                            output.vertexData[i + 5] = /*cro::Util::Easing::easeInSine*/(std::clamp(y / height, 0.f, 1.f));
                                         }
                                     };
 
@@ -916,6 +921,8 @@ void BushState::drawOpenModal(bool* visible)
     static std::int32_t selectedIndex = 0;
     static std::vector<std::pair<std::string, std::filesystem::path>> pathLabels;
 
+
+
     if (ImGui::OpenPopup("Open Model"))
     {
         createPathList(pathLabels, ".cmt");
@@ -935,6 +942,7 @@ void BushState::drawOpenModal(bool* visible)
                 {
                     selectedIndex = i;
                 }
+                helpImage(m_previewAtlas, pv::Size, { i * pv::UVWidth, pv::UVHeight }, { (i * pv::UVWidth) + pv::UVWidth, 0.f });
             }
             ImGui::EndCombo();
         }
@@ -958,10 +966,7 @@ void BushState::drawOpenModal(bool* visible)
         }
 
         ImGui::NewLine();
-        static constexpr glm::vec2 size = PreviewTargetSize;
-        static constexpr float UVWidth = 1.f / (AtlasSize.x / PreviewTargetSize.x);
-        static constexpr float UVHeight = 1.f / (AtlasSize.y / PreviewTargetSize.y);
-        ImGui::Image(m_previewAtlas, size, { selectedIndex * UVWidth, UVHeight }, { (selectedIndex * UVWidth) + UVWidth, 0.f });
+        ImGui::Image(m_previewAtlas, pv::Size, { selectedIndex * pv::UVWidth, pv::UVHeight }, { (selectedIndex * pv::UVWidth) + pv::UVWidth, 0.f });
 
         ImGui::EndPopup();
     }
@@ -1019,6 +1024,7 @@ void BushState::drawSaveModal(bool* visible)
                 {
                     selectedIndex = i;
                 }
+                helpImage(m_previewAtlas, pv::Size, { i * pv::UVWidth, 1.f }, { (i * pv::UVWidth) + pv::UVWidth, pv::UVHeight });
             }
             ImGui::EndCombo();
         }
@@ -1042,10 +1048,7 @@ void BushState::drawSaveModal(bool* visible)
         }
 
         ImGui::NewLine();
-        static constexpr glm::vec2 size = PreviewTargetSize;
-        static constexpr float UVWidth = 1.f / (AtlasSize.x / PreviewTargetSize.x);
-        static constexpr float UVHeight = 1.f / (AtlasSize.y / PreviewTargetSize.y);
-        ImGui::Image(m_previewAtlas, size, { selectedIndex * UVWidth, 1.f }, { (selectedIndex * UVWidth) + UVWidth, UVHeight });
+        ImGui::Image(m_previewAtlas, pv::Size, { selectedIndex * pv::UVWidth, 1.f }, { (selectedIndex * pv::UVWidth) + pv::UVWidth, pv::UVHeight });
         ImGui::SameLine();
         ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.5f, 0.f, 1.f });
         ImGui::Text("This will be overwritten if it is not empty!");
@@ -1079,6 +1082,7 @@ void BushState::drawPresetModal(bool* visible)
                 {
                     selectedIndex = i;
                 }
+                helpImage(m_previewAtlas, pv::Size, { i * pv::UVWidth, 1.f }, { (i * pv::UVWidth) + pv::UVWidth, pv::UVHeight });
             }
             ImGui::EndCombo();
         }
@@ -1102,10 +1106,7 @@ void BushState::drawPresetModal(bool* visible)
         }
         
         ImGui::NewLine();
-        static constexpr glm::vec2 size = PreviewTargetSize;
-        static constexpr float UVWidth = 1.f / (AtlasSize.x / PreviewTargetSize.x);
-        static constexpr float UVHeight = 1.f / (AtlasSize.y / PreviewTargetSize.y);
-        ImGui::Image(m_previewAtlas, size, { selectedIndex * UVWidth, 1.f }, { (selectedIndex * UVWidth) + UVWidth, UVHeight });
+        ImGui::Image(m_previewAtlas, pv::Size, { selectedIndex * pv::UVWidth, 1.f }, { (selectedIndex * pv::UVWidth) + pv::UVWidth, pv::UVHeight });
         ImGui::EndPopup();
     }
 }
@@ -1397,7 +1398,7 @@ void BushState::menuOpenPreset()
 void BushState::menuSavePreset()
 {
     //showPresetSaveDialogue();
-    m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
+    m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = m_models[0].isValid();
 }
 
 void BushState::menuBillboardWindow()

@@ -493,11 +493,11 @@ static inline const std::string BranchVertex = R"(
         //wind dir is added in world space (below)
 
         vec4 worldPosition = worldMatrix * position;
-        worldPosition.xyz += windDir;
 
-//float len = length(a_position.xyz);
-//worldPosition.xyz = normalize(worldPosition.xyz - worldMatrix[3].xyz) * len;
-//worldPosition.xyz += worldMatrix[3].xyz;
+float len = length(worldPosition.xyz - worldMatrix[3].xyz);
+worldPosition.xyz += windDir;
+worldPosition.xyz = normalize(worldPosition.xyz - worldMatrix[3].xyz) * len;
+worldPosition.xyz += worldMatrix[3].xyz;
 
 #if defined(WOBBLE)
         vec4 vertPos = u_viewProjectionMatrix * worldPosition;
