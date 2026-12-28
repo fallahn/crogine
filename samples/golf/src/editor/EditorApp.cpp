@@ -172,6 +172,12 @@ bool EditorApp::initialise()
             }
         }
     }
+    else
+    {
+        //mount the filesystem directly
+        const auto p = std::filesystem::current_path() / "assets";
+        cro::IOResource::addPath(p, std::filesystem::path());
+    }
 
     //TODO set a more appropriate theme - but bear in mind that
     //this func also sets things like fonts.

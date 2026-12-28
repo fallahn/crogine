@@ -798,6 +798,17 @@ void SkyboxState::drawModelImporter()
                 if (ImGui::Button("Import Selected Model", {0.f, 80.f}))
                 {
                     importModel();
+
+                    if (addToScene)
+                    {
+                        LogI << FILE_LINE << ": Implement me!" << std::endl;
+
+                        if (duplicateToBoth)
+                        {
+
+                            LogI << FILE_LINE << ": Implement me!" << std::endl;
+                        }
+                    }
                 }
             }
             ImGui::EndPopup();

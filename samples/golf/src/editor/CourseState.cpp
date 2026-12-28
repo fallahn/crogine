@@ -1134,7 +1134,7 @@ void CourseState::saveProject(const std::filesystem::path& dirPath)
 {
     //make sure this is the correct directory
     const auto dirlist = cro::FileSystem::listDirectories(dirPath);
-    if (dirlist.empty() || dirlist[0] != "golf")
+    if (dirlist.empty() || std::find(dirlist.cbegin(), dirlist.cend(), "golf") == dirlist.cend())
     {
         cro::FileSystem::showMessageBox("Error", "Not a valid project directory");
         LogE << "Failed saving to " << dirPath << std::endl;
@@ -1491,18 +1491,24 @@ void CourseState::refreshSkyboxFiles()
 
 void CourseState::refreshShrubFiles()
 {
-    const std::filesystem::path BasePath("assets/golf/shrubs/");
+    const std::filesystem::path BasePath("assets/golf/shrubs");
 
     m_shrubFiles.clear();
 
-    const auto files = cro::FileSystem::listFiles(BasePath);
-    for (const auto& file : files)
-    {
-        if (file.extension() == ".shb")
+    
+    const auto processFiles = [this](const std::filesystem::path& basePath, const std::vector<std::filesystem::path>& files) 
         {
-            m_shrubFiles.emplace_back(BasePath / file);
-        }
-    }
+            for (const auto& file : files)
+            {
+                if (file.extension() == ".shb")
+                {
+                    m_shrubFiles.emplace_back(basePath / file);
+                }
+            }
+        };
+    auto files = cro::FileSystem::listFiles(BasePath);
+    processFiles(BasePath, files);
+
 
     m_shrubIndex = 0;
     if (const auto res = std::find_if(m_shrubFiles.begin(), m_shrubFiles.end(),

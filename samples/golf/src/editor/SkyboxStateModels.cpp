@@ -311,7 +311,7 @@ std::filesystem::path SkyboxState::getThumbnailDir(std::int32_t modelType)
 {
     return modelType == ModelInfo::Core ?
         "assets/editor/images/thumbnails/skybox" :
-        m_projectSettings.workingDirectory / "/editor/skybox";
+        m_projectSettings.workingDirectory / "editor/skybox";
 }
 
 void SkyboxState::createThumbnail(const std::filesystem::path& modelPath, const std::filesystem::path& thumbnailPath)
@@ -409,7 +409,7 @@ void SkyboxState::importModel()
     cro::Util::String::replace(m_importFilename, ' ', '_');
     m_importFilename = cro::Util::String::toLower(m_importFilename);
 
-    std::filesystem::path outpath = m_projectSettings.workingDirectory / "golf/models/skybox" / m_importFilename;
+    std::filesystem::path outpath = m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id / m_importFilename;
     outpath.replace_extension("cmb");
 
     if (cro::FileSystem::fileExists(outpath)
@@ -427,17 +427,79 @@ void SkyboxState::importModel()
         return;
     }
 
+    cro::Skeleton temp; //FIXME
     if (importAnimation)
     {
         if (m_gltfImporter.parseGLTFAnimations())
         {
-            cro::Skeleton temp; //FIXME
             m_gltfImporter.parseGLTFSkin(m_importNodeIndex, temp);
         }
     }
 
+    //TODO include animation data
+    ModelMetaData md;
+    auto data = prepareModelBinary(importResult, md);
+    if (cro::Detail::ModelBinary::write(outpath, data))
+    {
+        cro::ConfigFile cfg("model", U8PATH_CAST(outpath.stem()));
+        cfg.addProperty("mesh").setValue(outpath.filename());
+        cfg.addProperty("cast_shadows").setValue(false);
 
+        for (auto i = 0u; i < data.indexSizes.size(); ++i)
+        {
+            auto* obj = cfg.addObject("material", "Unlit");
+            obj->addProperty("smooth").setValue(true);
+            obj->addProperty("repeat").setValue(true);
+            obj->addProperty("depth_test").setValue(true);
+            obj->addProperty("double_sided").setValue(false);
+            obj->addProperty("animated").setValue(false);
 
+            //write material data
+            switch (m_materialSlots[i].type)
+            {
+            case MaterialSlot::Skinned:
+                obj->addProperty("skinned").setValue(true);
+                [[fallthrough]];
+            default:
+            case MaterialSlot::Horizon:
+                obj->addProperty("use_mipmaps").setValue(true);
+                obj->addProperty("blend_mode").setValue("none");
+                obj->addProperty("colour").setValue(cro::Colour::White);
+
+                if (!m_materialSlots[i].texturePath.empty()
+                    && cro::FileSystem::fileExists(m_materialSlots[i].texturePath))
+                {
+                    auto dst = outpath.parent_path() / m_materialSlots[i].texturePath.filename();
+                    dst.replace_extension("");
+                    dst += "_diffuse";
+                    dst.replace_extension(m_materialSlots[i].texturePath.extension());
+
+                    std::error_code ec;
+                    std::filesystem::copy_file(m_materialSlots[i].texturePath, dst, ec);
+                    if (ec)
+                    {
+                        LogW << "Failed copying texture to output directory: " << ec.message() << std::endl;
+                    }
+                    else
+                    {
+                        obj->addProperty("diffuse").setValue(("assets/golf/models/skybox/" + m_projectSettings.id) / dst.filename());
+                    }
+                }
+                break;
+            case MaterialSlot::Glass:
+                obj->setId("VertexLit");
+                obj->addProperty("blend_mode").setValue("alpha");
+                m_materialSlots[i].glassColour.a = 0.25f;
+                obj->addProperty("colour").setValue(m_materialSlots[i].glassColour);
+                obj->addProperty("mask_colour").setValue(glm::vec4(1.f, 1.f, 0.f, 0.26f));
+                obj->addObject("tags")->addProperty("tag").setValue("glass");
+                break;
+            }
+        }
+    
+        outpath.replace_extension(".cmt");
+        cfg.saveToFile(outpath);
+    }
 
 
     bool createDefaultThumb = true;
@@ -450,7 +512,7 @@ void SkyboxState::importModel()
         {
             //hmm do we message here? it should be printed to console
             // by the image class, but could easily get drowned out
-            cro::FileSystem::showMessageBox("Warning", "Could not open thumbnail image, a default image will be generated.");
+            //cro::FileSystem::showMessageBox("Warning", "Could not open thumbnail image, a default image will be generated.");
         }
         else
         {
@@ -466,10 +528,12 @@ void SkyboxState::importModel()
     //create a default thumbnail if not - although this should be automatically done when adding the model to the scene
     if (createDefaultThumb)
     {
-        auto thumbPath = outpath;
+        auto thumbPath = getThumbnailDir(ModelInfo::Project) / outpath.filename();
         thumbPath.replace_extension(".png");
         createThumbnail(outpath, thumbPath);
     }
 
     refreshModelLists();
+
+    cro::FileSystem::showMessageBox("Success", "Model imported successfully");
 }
