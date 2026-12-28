@@ -155,6 +155,7 @@ private:
     std::array<std::vector<ModelInfo>, ModelInfo::Count> m_modelLists = {};
 
     cro::GltfImport m_gltfImporter;
+    std::int32_t m_importNodeIndex;
     struct MaterialSlot final
     {
         std::filesystem::path texturePath;

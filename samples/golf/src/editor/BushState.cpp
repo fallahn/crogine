@@ -741,33 +741,8 @@ void BushState::drawUI()
 
 void BushState::exportModel(std::int32_t targetSlot, const cro::GltfImport::ImportResult& modelData)
 {
-    cro::Detail::ModelBinary::HeaderV2 header;
-    header.meshOffset = sizeof(header); //hmm this seems like it ought to be a constant value...
-    header.primitiveType = modelData.primitiveType;
-
-    std::vector<std::uint32_t> indexSizes;
-    std::vector<std::uint32_t> indexData;
-    for (const auto& i : modelData.indices)
-    {
-        indexSizes.push_back(static_cast<std::uint32_t>(i.size()));
-        indexData.insert(indexData.end(), i.begin(), i.end());
-    }
-
-
-    cro::Detail::ModelBinary::MeshHeader meshHeader;
-    meshHeader.flags = modelData.attributeFlags;
-    meshHeader.indexArrayCount = static_cast<std::uint16_t>(indexSizes.size());
-    meshHeader.indexArrayOffset = header.meshOffset
-        + static_cast<std::uint32_t>(sizeof(meshHeader)
-            + (indexSizes.size() * sizeof(std::uint32_t))
-            + (modelData.vertexData.size() * sizeof(float)));
-
-    cro::Detail::ModelBinary::BinaryDataCollection data;
-    data.header = &header;
-    data.meshHeader = &meshHeader;
-    data.vertexData = modelData.vertexData;
-    data.indexData = indexData;
-    data.indexSizes = indexSizes;
+    ModelMetaData md;
+    auto data = prepareModelBinary(modelData, md);
 
     const auto targetStr = std::to_string(targetSlot);
     auto path = m_projectSettings.workingDirectory / "golf/treesets" / m_projectSettings.id / (targetStr + ".cmb");
@@ -778,7 +753,7 @@ void BushState::exportModel(std::int32_t targetSlot, const cro::GltfImport::Impo
         cfg.addProperty("mesh").setValue(path.filename());
         cfg.addProperty("cast_shadows").setValue(true);
 
-        for (auto i = 0u; i < indexSizes.size(); ++i)
+        for (auto i = 0u; i < data.indexSizes.size(); ++i)
         {
             auto* obj = cfg.addObject("material");
             obj->setId("Unlit");

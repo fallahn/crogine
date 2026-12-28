@@ -613,9 +613,9 @@ void SkyboxState::drawModelImporter()
                     }
                 }
             }
-            static std::int32_t selected = 0;
+
             const auto& nodes = m_gltfImporter.getNodes();
-            const auto selectedMeshCount = m_gltfImporter.getSubmeshCount(selected);
+            const auto selectedMeshCount = m_gltfImporter.getSubmeshCount(m_importNodeIndex);
 
             ImGui::BeginChild("##node_list", { (DisplaySize.x / 2.f) - 16.f, DisplaySize.y / 2.f }, ImGuiChildFlags_Borders);
             if (nodes.empty())
@@ -624,7 +624,7 @@ void SkyboxState::drawModelImporter()
             }
             else
             {
-                selected = std::min(selected, static_cast<std::int32_t>(nodes.size()) - 1);
+                m_importNodeIndex = std::min(m_importNodeIndex, static_cast<std::int32_t>(nodes.size()) - 1);
                 ImGui::Text("glTF Contents");
                 ImGui::NewLine();
                 for (auto i = 0u; i < nodes.size(); ++i)
@@ -632,7 +632,7 @@ void SkyboxState::drawModelImporter()
                     const auto& node = nodes[i];
                     if (node.mesh != -1)
                     {
-                        if (ImGui::RadioButton(node.name.c_str(), &selected, static_cast<std::int32_t>(i)))
+                        if (ImGui::RadioButton(node.name.c_str(), &m_importNodeIndex, static_cast<std::int32_t>(i)))
                         {
                             m_importFilename = cro::Util::String::toLower(node.name);
                             cro::Util::String::replace(m_importFilename, ' ', '_');
@@ -667,7 +667,7 @@ void SkyboxState::drawModelImporter()
             if (selectedMeshCount)
             {
                 ImGui::Text("Materials");
-                if (nodes[selected].skin == -1)
+                if (nodes[m_importNodeIndex].skin == -1)
                 {
                     const auto drawMaterialSlot = 
                         [this](std::uint32_t idx)

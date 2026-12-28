@@ -405,7 +405,7 @@ void SkyboxState::importModel()
     cro::Util::String::replace(m_importFilename, '\b', '_');
     cro::Util::String::replace(m_importFilename, '\v', '_');
     cro::Util::String::replace(m_importFilename, '\f', '_');
-    cro::Util::String::replace(m_importFilename, '\e', '_');
+    //cro::Util::String::replace(m_importFilename, '\e', '_');
     cro::Util::String::replace(m_importFilename, ' ', '_');
     m_importFilename = cro::Util::String::toLower(m_importFilename);
 
@@ -418,7 +418,58 @@ void SkyboxState::importModel()
         return;
     }
 
-    //TODO actually import file
-    //TODO resize and copy the thumbnail if it exists
-    //TODO create a default thumbnail if not
+    //actually import file and save converted binary
+    const bool importAnimation = m_gltfImporter.getNodes()[m_importNodeIndex].skin != -1;
+    cro::GltfImport::ImportResult importResult;
+    if (!m_gltfImporter.parseGLTFNode(m_importNodeIndex, importAnimation, importResult))
+    {
+        cro::FileSystem::showMessageBox("Error", "Failed to parse glTF node. See console fore details");
+        return;
+    }
+
+    if (importAnimation)
+    {
+        if (m_gltfImporter.parseGLTFAnimations())
+        {
+            cro::Skeleton temp; //FIXME
+            m_gltfImporter.parseGLTFSkin(m_importNodeIndex, temp);
+        }
+    }
+
+
+
+
+
+    bool createDefaultThumb = true;
+
+    //resize and copy the thumbnail if it exists
+    if (cro::FileSystem::fileExists(m_thumbnailPath))
+    {
+        cro::Image img;
+        if (!img.loadFromFile(m_thumbnailPath))
+        {
+            //hmm do we message here? it should be printed to console
+            // by the image class, but could easily get drowned out
+            cro::FileSystem::showMessageBox("Warning", "Could not open thumbnail image, a default image will be generated.");
+        }
+        else
+        {
+            if (img.resize({ 96u, 96u }))
+            {
+                createDefaultThumb = false;
+                outpath.replace_extension(".png");
+                img.saveToFile(outpath);
+            }
+        }
+    }
+
+    //create a default thumbnail if not - although this should be automatically done when adding the model to the scene
+    if (createDefaultThumb)
+    {
+        auto thumbPath = outpath;
+        thumbPath.replace_extension(".png");
+        createThumbnail(outpath, thumbPath);
+    }
+
+    refreshModelLists();
 }

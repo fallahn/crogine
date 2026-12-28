@@ -11,6 +11,7 @@ set(EDITOR_SRC
   ${PROJECT_DIR}/editor/CourseStateWindows.cpp
   ${PROJECT_DIR}/editor/EditorApp.cpp
   ${PROJECT_DIR}/editor/EditorTheme.cpp
+  ${PROJECT_DIR}/editor/EditorUtils.cpp
   ${PROJECT_DIR}/editor/GrassProcessing.cpp
   ${PROJECT_DIR}/editor/HelpWindow.cpp
   ${PROJECT_DIR}/editor/HoleState.cpp

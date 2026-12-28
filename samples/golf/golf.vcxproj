@@ -696,6 +696,7 @@
     <ClCompile Include="src\editor\CourseStateScene.cpp" />
     <ClCompile Include="src\editor\CourseStateWindows.cpp" />
     <ClCompile Include="src\editor\EditorApp.cpp" />
+    <ClCompile Include="src\editor\EditorUtils.cpp" />
     <ClCompile Include="src\editor\GrassProcessing.cpp" />
     <ClCompile Include="src\editor\HelpWindow.cpp" />
     <ClCompile Include="src\editor\HoleState.cpp" />

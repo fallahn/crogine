@@ -34,8 +34,10 @@ source distribution.
 
 #include <crogine/core/Console.hpp>
 #include <crogine/core/Mouse.hpp>
+#include <crogine/detail/ModelBinary.hpp>
 #include <crogine/ecs/components/Camera.hpp>
 #include <crogine/graphics/Colour.hpp>
+#include <crogine/graphics/GltfImport.hpp>
 #include <crogine/gui/detail/imgui.h>
 
 namespace
@@ -460,7 +462,14 @@ static inline void drawModelBrowser(const std::array<std::vector<ModelInfo>, Mod
     ImGui::End();
 }
 
-static inline void importModel()
+//manages the lifetime of temp data while we import
+struct ModelMetaData final
 {
-    //TODO
-}
+    cro::Detail::ModelBinary::HeaderV2 modelHeader;
+    cro::Detail::ModelBinary::MeshHeader meshHeader;
+
+    std::vector<std::uint32_t> indexSizes;
+    std::vector<std::uint32_t> indexData;
+};
+
+cro::Detail::ModelBinary::BinaryDataCollection prepareModelBinary(const cro::GltfImport::ImportResult& src, ModelMetaData&);

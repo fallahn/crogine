@@ -69,6 +69,7 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     m_gizmoMode         (ImGuizmo::OPERATION::TRANSLATE),
     m_gizmoTransform    (1.f),
     m_gizmoScale        (1.f),
+    m_importNodeIndex   (0),
     m_showImportModel   (false)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Skybox Editor (" + ps.projectSettings.name + ")");

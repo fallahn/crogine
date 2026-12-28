@@ -210,9 +210,8 @@ namespace cro
 
 
         /*!
-        \brief this can be called with the same index as parseGLTFNode() assuming that
-        the importAnims parameter was set to true and the parseGLTFNode() function
-        returned successfully.
+        \brief Call this after parseGLTFNode() has been called with importAnims set to true.
+        This will prepare the animation data in the glTF file ready for use with parseGLTFSkin()
         \returns true on succes else false if the animation data is empty
         */
         bool parseGLTFAnimations();
@@ -224,7 +223,7 @@ namespace cro
         \param nodeIndex The index of the node from which to retreive skin data. Note that
         this should be the same index used in a successful call to parseGLTFNode().
         \param destination A reference to a cro::Skeleton component to receive the animation data.
-        Assuming a successful call to parseGLTFAnimation() (and hence previously parseGLTFNode())
+        Assuming a successful call to parseGLTFAnimations() (and hence previously parseGLTFNode())
         this function can be called with the same node index, passing in a reference
         to a cro::Skeleton component which will recieve the skin and animation data from the node.
         */

@@ -281,7 +281,7 @@ namespace cro::Detail::ModelBinary
 
 
     /*!
-    \brief Extracts all model data from an antity with a Model component and writes it to a model binary
+    \brief Extracts all model data from an entity with a Model component and writes it to a model binary
     \param entity The source entity from which data is read
     \param path The destination path to the output file
     \param includeSkeleton If true also write the model's skeletal data to the destination file
