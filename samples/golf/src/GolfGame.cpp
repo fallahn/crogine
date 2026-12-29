@@ -801,7 +801,7 @@ bool GolfGame::initialise()
             msg << "Your profile directory is " << Content::getUserContentPath(Content::UserContent::Profile) << "\n";
             msg << "Press OK when you are ready to continue, or Cancel to quit.";
 
-            if (!cro::FileSystem::showMessageBox("SAFE MODE", msg.str(), cro::FileSystem::OKCancel))
+            if (cro::FileSystem::showMessageBox("SAFE MODE", msg.str(), cro::FileSystem::OKCancel) != cro::DialogueResult::Yes)
             {
                 return false;
             }
@@ -1068,7 +1068,7 @@ bool GolfGame::initialise()
     registerCommand("reset_leagues", 
         [&](const std::string&)
         {
-            if (cro::FileSystem::showMessageBox("Information", "This will reset the leagues and close the game", cro::FileSystem::ButtonType::OK, cro::FileSystem::IconType::Warning))
+            if (cro::FileSystem::showMessageBox("Information", "This will reset the leagues and close the game", cro::FileSystem::ButtonType::OK, cro::FileSystem::IconType::Warning) == cro::DialogueResult::Yes)
             {
                 League l(LeagueRoundID::Club, m_sharedData);
                 l.reset();

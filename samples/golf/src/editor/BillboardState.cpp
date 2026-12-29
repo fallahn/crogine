@@ -667,11 +667,19 @@ std::pair<std::filesystem::path, std::filesystem::path> BillboardState::getFileP
 
 void BillboardState::confirmAndSave()
 {
-    if (cro::FileSystem::showMessageBox("Confirm", "Do you wish to save the current billboards?", cro::FileSystem::ButtonType::YesNo))
+    const auto res = cro::FileSystem::showMessageBox("Confirm", "Do you wish to save the current billboards?", cro::FileSystem::ButtonType::YesNoCancel);
+    switch(res)
     {
+    default:
+    case cro::DialogueResult::Cancel:
+        return;
+    case cro::DialogueResult::Yes:
         saveFiles();
+        [[fallthrough]];
+    case cro::DialogueResult::No:
+        requestStackPop();
+        break;
     }
-    requestStackPop();
 }
 
 void BillboardState::saveFiles()

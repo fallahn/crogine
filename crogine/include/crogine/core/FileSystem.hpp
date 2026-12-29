@@ -46,6 +46,15 @@ source distribution.
 namespace cro
 {
     /*!
+    \brief Returned from showMessageBox() to indicate
+    the results of user input.
+    */
+    enum class DialogueResult
+    {
+        Yes, No, Cancel
+    };
+
+    /*!
     \brief Utilities for manipulating the current file system
     Where possible these functions try to maintain utf8 file paths
     using std::filesystem - although this isn't true on macOS < 10.15
@@ -159,6 +168,7 @@ namespace cro
         \param selectMultiple If true then allows selecting multiple files
         \returns the path selected by the user which is empty if cancelled or concatenated with | if multiple files were selected
         */
+        [[nodiscard]]
         static std::filesystem::path openFileDialogue(const std::filesystem::path& defaultDir = std::filesystem::current_path(), const std::string& filter = "", bool selectMultiple = false);
 
         /*!
@@ -180,6 +190,7 @@ namespace cro
         \param defaultPath std::filesystem::path containing the default path to browse to
         \returns the path selected by the user which is empty if the user cancelled
         */
+        [[nodiscard]]
         static std::filesystem::path openFolderDialogue(const std::filesystem::path& path = std::filesystem::current_path());
         
         /*!
@@ -188,6 +199,7 @@ namespace cro
         \param filter String containing file extension filter in the format "png,jpg,bmp"
         \returns path containing the selected file path which is empty if the user cancelled
         */
+        [[nodiscard]]
         static std::filesystem::path saveFileDialogue(const std::filesystem::path& defaultDir = std::filesystem::current_path(), const std::string& filter = "");
 
         /*!
@@ -224,10 +236,10 @@ namespace cro
         \param message The message string to display in the message box
         \param buttonType Button type to display. Defaults to OK
         \param iconType Type of icon to display. Defaults to Info
-        \returns true on OK or Yes, false on No or Cancel
-        \see ButtonType, IconType
+        \returns DialogueResult::OK on OK or Yes, DialogueResult::No or DisloagueResult::Cancel
+        \see ButtonType, IconType, DialogueResult
         */
-        static bool showMessageBox(const std::string& title, const std::string& message, ButtonType buttonType = ButtonType::OK, IconType iconType = IconType::Info);
+        static DialogueResult showMessageBox(const std::string& title, const std::string& message, ButtonType buttonType = ButtonType::OK, IconType iconType = IconType::Info);
 
         /*!
         \brief Shows a notification in the tray area.

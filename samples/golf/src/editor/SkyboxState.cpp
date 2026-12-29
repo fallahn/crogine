@@ -643,7 +643,7 @@ void SkyboxState::createUI()
 
 void SkyboxState::confirmAndSave()
 {
-    if (cro::FileSystem::showMessageBox("Confirm", "Save the skybox first?", cro::FileSystem::ButtonType::YesNo))
+    if (cro::FileSystem::showMessageBox("Confirm", "Save the skybox first?", cro::FileSystem::ButtonType::YesNo) == cro::DialogueResult::Yes)
     {
         saveSkyboxFiles();
     }
@@ -953,7 +953,7 @@ void SkyboxState::removeModel(std::vector<cro::Entity>& entities)
     if (!entities.empty())
     {
         const auto& name = entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().name;
-        if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you want to remove " + name + "?", cro::FileSystem::YesNo))
+        if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you want to remove " + name + "?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
         {
             m_scenes[m_sceneIndex]->destroyEntity(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]);
             if (m_skyProperties[m_sceneIndex].selectedModelIndex > 0u)

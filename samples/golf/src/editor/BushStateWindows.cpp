@@ -808,7 +808,7 @@ void BushState::drawImportModal(bool* visible)
                 bool doExport = true;
                 if (/*fileExists*/cro::FileSystem::fileExists(createFilePath(destIdx, ".cmb")))
                 {
-                    doExport = cro::FileSystem::showMessageBox("Confirm", "A model at this index already exists, overwrite?", cro::FileSystem::ButtonType::YesNo);
+                    doExport = cro::FileSystem::showMessageBox("Confirm", "A model at this index already exists, overwrite?", cro::FileSystem::ButtonType::YesNo) == cro::DialogueResult::Yes;
                 }
 
 
@@ -1298,7 +1298,7 @@ void BushState::handleFileDialogues()
 
             //TODO this needs to be a modal
             if (cro::FileSystem::fileExists(path)
-                && !cro::FileSystem::showMessageBox("Confirm", "File Exists, Overwrite?", cro::FileSystem::YesNo))
+                && cro::FileSystem::showMessageBox("Confirm", "File Exists, Overwrite?", cro::FileSystem::YesNo) == cro::DialogueResult::No)
             {
                 m_saveDialogueState = SaveDialogueState::None;
                 return;
@@ -1348,7 +1348,7 @@ void BushState::handleFileDialogues()
 void BushState::menuImportModel()
 {
     if (m_models[1].isValid()
-        && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
+        && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
     {
         m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
         //we need to flag that we want the open model dialog shown afterwards
@@ -1363,7 +1363,7 @@ void BushState::menuImportModel()
 void BushState::menuOpenModel()
 {
     if (m_models[1].isValid()
-        && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
+        && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
     {
         //shows save option first
         //showPresetSaveDialogue(OpenDialogueState::Model);
@@ -1381,7 +1381,7 @@ void BushState::menuOpenModel()
 void BushState::menuOpenPreset()
 {
     if (m_models[1].isValid()
-        && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
+        && cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
     {
         //shows save option first
         //showPresetSaveDialogue(OpenDialogueState::Treeset);
@@ -1410,7 +1410,7 @@ void BushState::menuBillboardWindow()
 
 void BushState::menuQuit()
 {
-    if (!cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo))
+    if (cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo) == cro::DialogueResult::No)
     {
         requestStackPop();
     }

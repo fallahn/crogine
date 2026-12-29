@@ -1045,7 +1045,7 @@ void CourseState::drawAudioEditor()
             //TODO stop audio? Or will we always
             //play audio based on current selection?
 
-            if (cro::FileSystem::showMessageBox("Confirm", "Save audio configuration?", cro::FileSystem::YesNo))
+            if (cro::FileSystem::showMessageBox("Confirm", "Save audio configuration?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
             {
                 //save file
                 exportAudioFile();
@@ -1140,7 +1140,7 @@ void CourseState::menuConfirmThenOpen(const std::filesystem::path& path)
 {
     if (!m_projectSettings.name.empty())
     {
-        if (cro::FileSystem::showMessageBox("Confirm", "Save current project?", cro::FileSystem::ButtonType::YesNo))
+        if (cro::FileSystem::showMessageBox("Confirm", "Save current project?", cro::FileSystem::ButtonType::YesNo) == cro::DialogueResult::Yes)
         {
             saveProject(m_projectSettings.workingDirectory);
         }
@@ -1153,7 +1153,7 @@ void CourseState::menuNewProject()
 {
     if (!m_projectSettings.name.empty())
     {
-        if (cro::FileSystem::showMessageBox("Confirm", "Save current project?", cro::FileSystem::ButtonType::YesNo))
+        if (cro::FileSystem::showMessageBox("Confirm", "Save current project?", cro::FileSystem::ButtonType::YesNo) == cro::DialogueResult::Yes)
         {
             saveProject(m_projectSettings.workingDirectory);
         }

@@ -1193,7 +1193,7 @@ void CourseState::exportProject()
     preferenceDir = preferenceDir.parent_path().parent_path(); //this seems unintuitive - check this is correct on linux!!
     outDir = preferenceDir / "golf" / outDir;
 
-    if (cro::FileSystem::showMessageBox("Confirm", "Export project to " + outDir.string() + "?", cro::FileSystem::YesNo))
+    if (cro::FileSystem::showMessageBox("Confirm", "Export project to " + outDir.string() + "?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
     {
         saveProject(m_projectSettings.workingDirectory); //makes sure to update the author file
 
@@ -1415,7 +1415,7 @@ void CourseState::confirmQuit()
 {
     if (!m_projectSettings.workingDirectory.empty())
     {
-        if (cro::FileSystem::showMessageBox("Confirm", "Do you want to save the current project?", cro::FileSystem::ButtonType::YesNo))
+        if (cro::FileSystem::showMessageBox("Confirm", "Do you want to save the current project?", cro::FileSystem::ButtonType::YesNo) == cro::DialogueResult::Yes)
         {
             saveProject(m_projectSettings.workingDirectory);
         }

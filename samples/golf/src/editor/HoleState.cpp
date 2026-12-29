@@ -168,7 +168,7 @@ void HoleState::drawMenuBar()
         {
             if (ImGui::MenuItem("Return To Main Window"))
             {
-                if (!cro::FileSystem::showMessageBox("Save Settings", "Do you want to save first?", cro::FileSystem::YesNo))
+                if (cro::FileSystem::showMessageBox("Save Settings", "Do you want to save first?", cro::FileSystem::YesNo) == cro::DialogueResult::No)
                 {
                     requestStackPop();
                 }

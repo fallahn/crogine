@@ -625,7 +625,7 @@ void FileSystem::setResourceDirectory(const std::filesystem::path& path)
     LogI << "Resource directory set to " << m_resourceDirectory << std::endl;
 }
 
-bool FileSystem::showMessageBox(const std::string& title, const std::string& message, ButtonType buttonType, IconType iconType)
+DialogueResult FileSystem::showMessageBox(const std::string& title, const std::string& message, ButtonType buttonType, IconType iconType)
 {
     SDL_MessageBoxData data = {};
     data.window = App::getWindow();
@@ -633,7 +633,8 @@ bool FileSystem::showMessageBox(const std::string& title, const std::string& mes
     data.message = message.c_str();
     data.flags = SDL_MESSAGEBOX_BUTTONS_LEFT_TO_RIGHT;
 
-    std::array<SDL_MessageBoxButtonData, 3> buttons = {};
+    std::array<SDL_MessageBoxButtonData, 3u> buttons = {};
+    std::array<DialogueResult, 3u> results = {};
     data.buttons = buttons.data();
     data.colorScheme = nullptr;
 
@@ -648,22 +649,30 @@ bool FileSystem::showMessageBox(const std::string& title, const std::string& mes
     case ButtonType::OK:
         data.numbuttons = 1;
         buttons[0].text = "OK";
+        results[0] = DialogueResult::Yes;
         break;
     case ButtonType::OKCancel:
         data.numbuttons = 2;
         buttons[0].text = "OK";
         buttons[1].text = "Cancel";
+        results[0] = DialogueResult::Yes;
+        results[1] = DialogueResult::Cancel;
         break;
     case ButtonType::YesNo:
         data.numbuttons = 2;
         buttons[0].text = "Yes";
         buttons[1].text = "No";
+        results[0] = DialogueResult::Yes;
+        results[1] = DialogueResult::No;
         break;
     case ButtonType::YesNoCancel:
         data.numbuttons = 3;
         buttons[0].text = "Yes";
         buttons[1].text = "No";
         buttons[2].text = "Cancel";
+        results[0] = DialogueResult::Yes;
+        results[1] = DialogueResult::No;
+        results[2] = DialogueResult::Cancel;
         break;
     }
 
@@ -704,11 +713,11 @@ bool FileSystem::showMessageBox(const std::string& title, const std::string& mes
         {
             SDL_SetWindowFullscreen(App::getWindow(), true);
         }
-        return resultID == 0;
+        return results[resultID];
     }
 
     LogE << "Message Box: " << SDL_GetError() << std::endl;
-    return false;
+    return DialogueResult::Cancel;
 }
 
 void FileSystem::showNotification(const std::string& title, const std::string& message, IconType iconType)

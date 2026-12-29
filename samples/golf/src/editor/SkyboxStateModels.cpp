@@ -395,7 +395,7 @@ std::filesystem::path SkyboxState::importModel()
 
     const bool needsReload = cro::FileSystem::fileExists(outpath);
     if (needsReload
-        && !cro::FileSystem::showMessageBox("Confirmation", "A model with this name exists, overwrite?", cro::FileSystem::ButtonType::YesNo))
+        && cro::FileSystem::showMessageBox("Confirmation", "A model with this name exists, overwrite?", cro::FileSystem::ButtonType::YesNo) == cro::DialogueResult::No)
     {
         return {};
     }
