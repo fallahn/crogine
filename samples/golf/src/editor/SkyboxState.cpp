@@ -176,6 +176,9 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                 case SDLK_I:
                     m_showImportModel = true;
                     break;
+                case SDLK_D:
+                    duplicateSkyboxModel((evt.key.mod & SDL_KMOD_SHIFT) != 0);
+                    break;
                 }
             }
             else
@@ -273,10 +276,10 @@ void SkyboxState::handleMessage(const cro::Message& msg)
         {
             pushTransform();
         }
-        else
+        /*else
         {
             LogI << "Gizmo end" << std::endl;
-        }
+        }*/
     }
 
     //always handle messages in case we need to resize the camera for example

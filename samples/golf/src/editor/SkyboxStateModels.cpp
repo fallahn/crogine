@@ -108,8 +108,10 @@ void SkyboxState::addSkyboxModel(const std::filesystem::path& path, const Transf
     }
 }
 
-bool SkyboxState::duplicateSkyboxModel(cro::Entity source)
+void SkyboxState::duplicateSkyboxModel(bool toOtherScene)
 {
+    auto source = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities()[m_skyProperties[m_sceneIndex].selectedModelIndex];
+
     const auto& modelData = source.getComponent<SkyboxModel>();
     auto path = m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id / modelData.name;
     if (!cro::FileSystem::fileExists(path))
@@ -118,29 +120,17 @@ bool SkyboxState::duplicateSkyboxModel(cro::Entity source)
         path = "assets/golf/models/skybox/" + modelData.name;
     }
 
-    if (cro::FileSystem::fileExists(path))
+    const auto old = m_sceneIndex;
+    if (toOtherScene)
     {
-        cro::ModelDefinition md(m_resources);
-        if (md.loadFromFile(path))
-        {
-            auto entity = m_scenes[(m_sceneIndex + 1) % 2]->createEntity();
-            entity.addComponent<cro::Transform>();
-            entity.addComponent<SkyboxModel>() = modelData;
-            md.createModel(entity);
-
-            const auto meshCount = source.getComponent<cro::Model>().getMeshData().submeshCount;
-            for (auto i = 0u; i < meshCount; ++i)
-            {
-                const auto& matData = source.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Pass::Final, i);
-                entity.getComponent<cro::Model>().setMaterial(i, matData);
-            }
-
-            return true;
-        }
+        m_sceneIndex = (m_sceneIndex + 1) % 2;
     }
 
-    LogW << "Failed to duplicate " << modelData.name << ": file not found" << std::endl;
-    return false;
+    const auto& tx = source.getComponent<cro::Transform>();
+    addSkyboxModel(path, {tx.getPosition(), tx.getRotation(), tx.getScale()});
+    m_sceneIndex = old;
+
+    LogI << "Duplicated " << modelData.name << std::endl;
 }
 
 void SkyboxState::selectModel(std::uint32_t index)

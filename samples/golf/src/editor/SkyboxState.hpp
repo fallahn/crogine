@@ -206,8 +206,7 @@ private:
 
     /*---SkyboxStateModels.cpp---*/
     void addSkyboxModel(const std::filesystem::path&, const TransformData& transform, bool forceReload = false);
-    [[deprecated]]
-    bool duplicateSkyboxModel(cro::Entity);
+    void duplicateSkyboxModel(bool duplicateToOtherScene);
     void selectModel(std::uint32_t index); //uses current index from sky properties.
     void refreshModelLists();
     void checkModelDragDrop();

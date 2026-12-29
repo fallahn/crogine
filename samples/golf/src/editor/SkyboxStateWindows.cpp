@@ -320,11 +320,21 @@ void SkyboxState::drawPropertiesPanel()
                         }
 
                         ImGui::NewLine();
+                        if (ImGui::Button("Duplicate Selected", { ProjectPanelWidth - 46.f, 0.f }))
+                        {
+                            duplicateSkyboxModel(false);
+                        }
+                        helpMarker("Shortcut: Ctrl+D");
+                        if (ImGui::Button("Duplicate Selected To Other", { ProjectPanelWidth - 46.f, 0.f }))
+                        {
+                            duplicateSkyboxModel(true);
+                        }
+                        helpMarker("Duplicates the selected model to the other scene - Shortcut: Ctrl+Shift+D");
                         if (ImGui::Button("Remove Selected", { ProjectPanelWidth - 46.f, 0.f }))
                         {
                             removeModel(entities);
                         }
-                        helpMarker("Removes the selected model");
+                        helpMarker("Removes the selected model - Shortcut: Delete");
 
 
                         ImGui::NewLine();
