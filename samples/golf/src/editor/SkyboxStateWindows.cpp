@@ -40,6 +40,11 @@ source distribution.
 #include <crogine/ecs/systems/ModelRenderer.hpp>
 #include <crogine/gui/Gui.hpp>
 
+namespace
+{
+
+}
+
 void SkyboxState::drawMenuBar()
 {
     if (ImGui::BeginMainMenuBar())
@@ -583,6 +588,14 @@ void SkyboxState::drawModelImporter()
         const auto WindowSize = glm::vec2(cro::App::getWindow().getSize());
         static constexpr glm::vec2 DisplayOffset(ToolBarHeight * 2.f, ((ToolBarHeight * 2.f) + InfoBarHeight) * 2.f);
         const auto DisplaySize = WindowSize - DisplayOffset;
+        static bool fileExists = false;
+
+        const auto getDestPath = [this]()
+            {
+                auto path =  m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id / m_importFilename;
+                path.replace_extension(".cmt");
+                return path;
+            };
 
         setModalSizeAndPos(DisplaySize);
         if (ImGui::BeginPopupModal("Import Model", &m_showImportModel, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse))
@@ -611,6 +624,8 @@ void SkyboxState::drawModelImporter()
                         const auto selectedMeshCount = m_gltfImporter.getSubmeshCount(m_importNodeIndex);
                         m_importFilename = cro::Util::String::toLower(nodes[m_importNodeIndex].name);
                         cro::Util::String::replace(m_importFilename, ' ', '_');
+
+                        fileExists = cro::FileSystem::fileExists(getDestPath());
                     }
                     else
                     {
@@ -641,6 +656,7 @@ void SkyboxState::drawModelImporter()
                         {
                             m_importFilename = cro::Util::String::toLower(node.name);
                             cro::Util::String::replace(m_importFilename, ' ', '_');
+                            fileExists = cro::FileSystem::fileExists(getDestPath());
                         }
                         ImGui::SameLine();
                         const auto meshCount = m_gltfImporter.getSubmeshCount(i);
@@ -797,9 +813,21 @@ void SkyboxState::drawModelImporter()
                 
                 ImGui::NewLine();
                 ImGui::Text("Imported File Name");
-                helpMarker("Unique name for the imported file. Existing files with the same name are overwritten!");
+                helpMarker("Unique name for the imported file. Existing files with the same name are overwritten! (Existing names are highlighted in orange)");
                 ImGui::SetNextItemWidth((DisplaySize.x / 2.f) - 24.f);
-                ImGui::InputText("##filename", &m_importFilename);
+
+                int popcount = 0;
+                if (fileExists)
+                {
+                    popcount++;
+                    ImGui::PushStyleColor(ImGuiCol_Text, { 1.f, 0.5f, 0.f, 1.f });
+                }
+                if (ImGui::InputText("##filename", &m_importFilename, ImGuiInputTextFlags_CallbackCharFilter, filterTextCallback))
+                {
+                    fileExists = cro::FileSystem::fileExists(getDestPath());
+                }
+                ImGui::PopStyleColor(popcount);
+
                 if (ImGui::Button("Import Selected Model", {0.f, 80.f}))
                 {
                     auto path = importModel();

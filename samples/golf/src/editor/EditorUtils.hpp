@@ -45,6 +45,65 @@ namespace
     std::string popupMessage;
 }
 
+//----string utils-----//
+
+static inline constexpr std::array BadChars =
+{
+    '/', '\\', '\'', '\"', ':', '|', '?', '*',
+    '<', '>', '^'
+};
+
+//filters filename in place to remove illegal file chars
+static inline void filterFileName(std::string& filename)
+{
+    //cro::Util::String::replace(filename, '/', '_');
+    //cro::Util::String::replace(filename, '\\', '_');
+    //cro::Util::String::replace(filename, '\'', '_');
+    //cro::Util::String::replace(filename, '\"', '_');
+    //cro::Util::String::replace(filename, ':', '_');
+    //cro::Util::String::replace(filename, '|', '_');
+    //cro::Util::String::replace(filename, '?', '_');
+    //cro::Util::String::replace(filename, '*', '_');
+    //cro::Util::String::replace(filename, '<', '_');
+    //cro::Util::String::replace(filename, '>', '_');
+    for (auto c : BadChars)
+    {
+        cro::Util::String::replace(filename, c, '_');
+    }
+    cro::Util::String::replace(filename, '\n', '_');
+    cro::Util::String::replace(filename, '\r', '_');
+    cro::Util::String::replace(filename, '\t', '_');
+    cro::Util::String::replace(filename, '\a', '_');
+    cro::Util::String::replace(filename, '\b', '_');
+    cro::Util::String::replace(filename, '\v', '_');
+    cro::Util::String::replace(filename, '\f', '_');
+    //cro::Util::String::replace(filename, '\e', '_');
+    cro::Util::String::replace(filename, ' ', '_');
+    filename = cro::Util::String::toLower(filename);
+}
+
+//callback for text input
+static inline int filterTextCallback(ImGuiInputTextCallbackData* data)
+{
+    if (data->EventChar > 127
+        || data->EventChar < 32)
+    {
+        //discard non-ascii and control codes
+        return 1;
+    }
+
+    //discard illegal filename chars
+    if (std::find(BadChars.cbegin(), BadChars.cend(), data->EventChar) != BadChars.cend())
+    {
+        return 1;
+    }
+
+    if (data->EventChar == ' ')
+    {
+        data->EventChar = '_';
+    }
+    return 0; //0 allows char, else 1 will discard what was just input
+}
 
 //----- Util Windows-----//
 static inline void showMessage(const std::string& msg)

@@ -63,6 +63,7 @@ void SkyboxState::addSkyboxModel(const std::filesystem::path& path, const Transf
                 {
                     auto glassMat = m_resources.materials.get(m_sharedMaterials.materialIDs[MaterialID::Glass]);
                     applyMaterialData(md, glassMat, i);
+                    glassMat.setProperty("u_colour", glm::vec4(0.1f));
                     entity.getComponent<cro::Model>().setMaterial(i, glassMat);
                 }
                 else
@@ -387,27 +388,7 @@ std::filesystem::path SkyboxState::importModel()
         return {};
     }
 
-    cro::Util::String::replace(m_importFilename, '/', '_');
-    cro::Util::String::replace(m_importFilename, '\\', '_');
-    cro::Util::String::replace(m_importFilename, '\'', '_');
-    cro::Util::String::replace(m_importFilename, '\"', '_');
-    cro::Util::String::replace(m_importFilename, ':', '_');
-    cro::Util::String::replace(m_importFilename, '|', '_');
-    cro::Util::String::replace(m_importFilename, '?', '_');
-    cro::Util::String::replace(m_importFilename, '*', '_');
-    cro::Util::String::replace(m_importFilename, '<', '_');
-    cro::Util::String::replace(m_importFilename, '>', '_');
-    cro::Util::String::replace(m_importFilename, '^', '_');
-    cro::Util::String::replace(m_importFilename, '\n', '_');
-    cro::Util::String::replace(m_importFilename, '\r', '_');
-    cro::Util::String::replace(m_importFilename, '\t', '_');
-    cro::Util::String::replace(m_importFilename, '\a', '_');
-    cro::Util::String::replace(m_importFilename, '\b', '_');
-    cro::Util::String::replace(m_importFilename, '\v', '_');
-    cro::Util::String::replace(m_importFilename, '\f', '_');
-    //cro::Util::String::replace(m_importFilename, '\e', '_');
-    cro::Util::String::replace(m_importFilename, ' ', '_');
-    m_importFilename = cro::Util::String::toLower(m_importFilename);
+    filterFileName(m_importFilename);
 
     std::filesystem::path outpath = m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id / m_importFilename;
     outpath.replace_extension("cmb");
@@ -469,7 +450,6 @@ std::filesystem::path SkyboxState::importModel()
             obj->addProperty("smooth").setValue(true);
             obj->addProperty("repeat").setValue(true);
             obj->addProperty("depth_test").setValue(true);
-            obj->addProperty("double_sided").setValue(false);
             obj->addProperty("animated").setValue(false);
 
             //write material data
@@ -480,8 +460,10 @@ std::filesystem::path SkyboxState::importModel()
                 [[fallthrough]];
             default:
             case MaterialSlot::Horizon:
+                obj->addProperty("name").setValue("Untitled");
+                obj->addProperty("double_sided").setValue(false);
                 obj->addProperty("use_mipmaps").setValue(true);
-                obj->addProperty("blend_mode").setValue("none");
+                obj->addProperty("blendmode").setValue("none");
                 obj->addProperty("colour").setValue(cro::Colour::White);
 
                 if (!m_materialSlots[i].texturePath.empty()
@@ -506,7 +488,9 @@ std::filesystem::path SkyboxState::importModel()
                 break;
             case MaterialSlot::Glass:
                 obj->setId("VertexLit");
-                obj->addProperty("blend_mode").setValue("alpha");
+                obj->addProperty("name").setValue("glass");
+                obj->addProperty("double_sided").setValue(true);
+                obj->addProperty("blendmode").setValue("alpha");
                 m_materialSlots[i].glassColour.a = 0.25f;
                 obj->addProperty("colour").setValue(m_materialSlots[i].glassColour);
                 obj->addProperty("mask_colour").setValue(glm::vec4(1.f, 1.f, 0.f, 0.26f));
