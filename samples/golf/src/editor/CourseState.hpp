@@ -114,6 +114,7 @@ private:
 
     void loadSettings();
     void saveSettings() const;
+    void confirmSave();
     void confirmQuit();
 
     //represents the course.data file

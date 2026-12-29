@@ -212,7 +212,7 @@ bool CourseState::handleEvent(const cro::Event& evt)
     {
     default: break;
     case SDL_EVENT_QUIT:
-        confirmQuit();
+        confirmSave(); //we can't cance; a quit message here - so we can at least ask to save
         break;
     case SDL_EVENT_MOUSE_WHEEL:
     {
@@ -1411,7 +1411,7 @@ void CourseState::saveSettings() const
     cfg.saveToFile(cro::App::getPreferencePath() / "course_editor.cfg");
 }
 
-void CourseState::confirmQuit()
+void CourseState::confirmSave()
 {
     if (!m_projectSettings.workingDirectory.empty())
     {
@@ -1420,7 +1420,15 @@ void CourseState::confirmQuit()
             saveProject(m_projectSettings.workingDirectory);
         }
     }
-    cro::App::quit();
+}
+
+void CourseState::confirmQuit()
+{
+    if (const auto result = cro::FileSystem::showMessageBox("Confirm", "Really quit?", cro::FileSystem::ButtonType::YesNo); result == cro::DialogueResult::Yes)
+    {
+       confirmSave();
+       cro::App::quit();
+    }
 }
 
 void CourseState::assertCourseDataPath(const std::filesystem::path& inPath, std::filesystem::path& dest)

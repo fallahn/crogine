@@ -1410,15 +1410,19 @@ void BushState::menuBillboardWindow()
 
 void BushState::menuQuit()
 {
-    if (cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNo) == cro::DialogueResult::No)
-    {
-        requestStackPop();
-    }
-    else
+    if (const auto result = cro::FileSystem::showMessageBox("Save Settings", "Do you want to save the current treeset first?", cro::FileSystem::YesNoCancel); result == cro::DialogueResult::Yes)
     {
         //showPresetSaveDialogue(OpenDialogueState::Quit);
         m_windows[m_windowIndices[WindowIndex::SavePreset]].visible = true;
         m_pendingDialogueState = OpenDialogueState::Quit;
+    }
+    else if (result == cro::DialogueResult::Cancel)
+    {
+        return;
+    }
+    else
+    {
+        requestStackPop();
     }
 }
 

@@ -63,8 +63,10 @@ void SkyboxState::drawMenuBar()
 
             if (ImGui::MenuItem("Return To Main Window", "Ctrl+W"))
             {
-                confirmAndSave();
-                requestStackPop();
+                if (confirmAndSave())
+                {
+                    requestStackPop();
+                }
             }
 
             ImGui::EndMenu();

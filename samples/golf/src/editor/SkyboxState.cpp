@@ -142,8 +142,10 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                     saveSkyboxFiles();
                     break;
                 case SDLK_W:
-                    confirmAndSave();
-                    requestStackPop();
+                    if (confirmAndSave())
+                    {
+                        requestStackPop();
+                    }
                     break;
                 case SDLK_H:
                     m_helpWindow.show(HelpWindow::TabIndex::SkyboxEditor);
@@ -641,13 +643,15 @@ void SkyboxState::createUI()
     cam.resizeCallback = resize;
 }
 
-void SkyboxState::confirmAndSave()
+bool SkyboxState::confirmAndSave()
 {
-    if (cro::FileSystem::showMessageBox("Confirm", "Save the skybox first?", cro::FileSystem::ButtonType::YesNo) == cro::DialogueResult::Yes)
+    m_editorSettings.skyboxCameraTransform = m_scenes[m_sceneIndex]->getActiveCamera().getComponent<cro::Transform>().getLocalTransform();
+    const auto result = cro::FileSystem::showMessageBox("Confirm", "Save the skybox first?", cro::FileSystem::ButtonType::YesNoCancel);
+    if (result == cro::DialogueResult::Yes)
     {
         saveSkyboxFiles();
     }
-    m_editorSettings.skyboxCameraTransform = m_scenes[m_sceneIndex]->getActiveCamera().getComponent<cro::Transform>().getLocalTransform();
+    return result != cro::DialogueResult::Cancel;
 }
 
 void SkyboxState::loadSkyboxFiles()

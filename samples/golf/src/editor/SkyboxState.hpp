@@ -185,7 +185,7 @@ private:
     void createScene();
     void createUI();
 
-    void confirmAndSave();
+    bool confirmAndSave(); //returns false if clicking Cancel
     void loadSkyboxFiles();
     void saveSkyboxFiles();
     void panCamera(const SDL_MouseMotionEvent&);

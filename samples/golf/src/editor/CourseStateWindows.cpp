@@ -1140,9 +1140,13 @@ void CourseState::menuConfirmThenOpen(const std::filesystem::path& path)
 {
     if (!m_projectSettings.name.empty())
     {
-        if (cro::FileSystem::showMessageBox("Confirm", "Save current project?", cro::FileSystem::ButtonType::YesNo) == cro::DialogueResult::Yes)
+        if (const auto result = cro::FileSystem::showMessageBox("Confirm", "Save current project?", cro::FileSystem::ButtonType::YesNoCancel); result == cro::DialogueResult::Yes)
         {
             saveProject(m_projectSettings.workingDirectory);
+        }
+        else if (result == cro::DialogueResult::Cancel)
+        {
+            return;
         }
     }
     loadProject(path);
@@ -1153,9 +1157,13 @@ void CourseState::menuNewProject()
 {
     if (!m_projectSettings.name.empty())
     {
-        if (cro::FileSystem::showMessageBox("Confirm", "Save current project?", cro::FileSystem::ButtonType::YesNo) == cro::DialogueResult::Yes)
+        if (const auto result = cro::FileSystem::showMessageBox("Confirm", "Save current project?", cro::FileSystem::ButtonType::YesNo); result == cro::DialogueResult::Yes)
         {
             saveProject(m_projectSettings.workingDirectory);
+        }
+        else if (result == cro::DialogueResult::Cancel)
+        {
+            return;
         }
     }
 
