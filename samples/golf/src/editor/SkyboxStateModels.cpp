@@ -36,13 +36,14 @@ namespace
 
 }
 
-
-void SkyboxState::addSkyboxModel(const std::filesystem::path& path, glm::vec3 position)
+void SkyboxState::addSkyboxModel(const std::filesystem::path& path, const TransformData& tx, bool forceReload)
 {
-    const auto loadModel = [this, &path, &position](cro::ModelDefinition& md, std::int32_t sceneIndex)
+    const auto loadModel = [this, &path, &tx](cro::ModelDefinition& md, std::int32_t sceneIndex)
         {
             auto entity = m_scenes[sceneIndex]->createEntity();
-            entity.addComponent<cro::Transform>().setPosition(position);
+            entity.addComponent<cro::Transform>().setPosition(tx.position);
+            entity.getComponent<cro::Transform>().setRotation(tx.rotation);
+            entity.getComponent<cro::Transform>().setScale(tx.scale);
             entity.addComponent<SkyboxModel>().name = U8PATH_CAST(path.filename());
             entity.getComponent<SkyboxModel>().path = path.parent_path();
             md.createModel(entity);
@@ -89,12 +90,11 @@ void SkyboxState::addSkyboxModel(const std::filesystem::path& path, glm::vec3 po
                 = static_cast<std::uint32_t>(m_scenes[sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities().size()) - 1u;
         };
 
-    
     if (!path.empty())
     {
         cro::ModelDefinition md(m_resources);
         //md.createWireframe(true);
-        if (md.loadFromFile(path))
+        if (md.loadFromFile(path, false, false, forceReload))
         {
             loadModel(md, m_sceneIndex);
             selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
@@ -379,12 +379,12 @@ void SkyboxState::createThumbnail(const std::filesystem::path& modelPath, const 
     }
 }
 
-void SkyboxState::importModel()
+std::filesystem::path SkyboxState::importModel()
 {
     if (m_importFilename.empty())
     {
         cro::FileSystem::showMessageBox("Error", "Please enter a file name");
-        return;
+        return {};
     }
 
     cro::Util::String::replace(m_importFilename, '/', '_');
@@ -412,10 +412,11 @@ void SkyboxState::importModel()
     std::filesystem::path outpath = m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id / m_importFilename;
     outpath.replace_extension("cmb");
 
-    if (cro::FileSystem::fileExists(outpath)
-        && !cro::FileSystem::showMessageBox("Confirmation", "Output file exists, overwrite?", cro::FileSystem::ButtonType::YesNo))
+    const bool needsReload = cro::FileSystem::fileExists(outpath);
+    if (needsReload
+        && !cro::FileSystem::showMessageBox("Confirmation", "A model with this name exists, overwrite?", cro::FileSystem::ButtonType::YesNo))
     {
-        return;
+        return {};
     }
 
     //actually import file and save converted binary
@@ -424,7 +425,24 @@ void SkyboxState::importModel()
     if (!m_gltfImporter.parseGLTFNode(m_importNodeIndex, importAnimation, importResult))
     {
         cro::FileSystem::showMessageBox("Error", "Failed to parse glTF node. See console fore details");
-        return;
+        return {};
+    }
+
+    //hack for vertex coloured models with no reflection to fix the colour...
+    if (importResult.attributeFlags & cro::VertexProperty::Colour)
+    {
+        //ignore models which go below the horizon as they probably had their
+        //colours specifically set for the skybox
+        if (importResult.aabb[0].y >= -0.5f)
+        {
+            for (auto i = 0u; i < importResult.vertexData.size(); i += importResult.vertexStride)
+            {
+                importResult.vertexData[i + 3] = 1.f;
+                importResult.vertexData[i + 4] = 1.f;
+                importResult.vertexData[i + 5] = 1.f;
+                importResult.vertexData[i + 6] = 1.f;
+            }
+        }
     }
 
     cro::Skeleton temp; //FIXME
@@ -475,7 +493,7 @@ void SkyboxState::importModel()
                     dst.replace_extension(m_materialSlots[i].texturePath.extension());
 
                     std::error_code ec;
-                    std::filesystem::copy_file(m_materialSlots[i].texturePath, dst, ec);
+                    std::filesystem::copy_file(m_materialSlots[i].texturePath, dst, std::filesystem::copy_options::overwrite_existing, ec);
                     if (ec)
                     {
                         LogW << "Failed copying texture to output directory: " << ec.message() << std::endl;
@@ -525,15 +543,57 @@ void SkyboxState::importModel()
         }
     }
 
+
     //create a default thumbnail if not - although this should be automatically done when adding the model to the scene
+    auto thumbPath = getThumbnailDir(ModelInfo::Project) / outpath.filename();
+    thumbPath.replace_extension(".png");
     if (createDefaultThumb)
     {
-        auto thumbPath = getThumbnailDir(ModelInfo::Project) / outpath.filename();
-        thumbPath.replace_extension(".png");
         createThumbnail(outpath, thumbPath);
     }
 
     refreshModelLists();
 
     cro::FileSystem::showMessageBox("Success", "Model imported successfully");
+
+    outpath.replace_extension(".cmt");
+
+    //if this overwrites an existing model we need to force reload
+    //the data to flush the resource collection
+    if (needsReload)
+    {
+        //temporarily stop the addModel() func duplicating models
+        const auto oldDuplicate = m_editorSettings.duplicateSkyboxModels;
+        m_editorSettings.duplicateSkyboxModels = false;
+
+        const auto oldSceneIndex = m_sceneIndex;
+
+        for (auto i = 0u; i < m_scenes.size(); ++i)
+        {
+            auto& entities = m_scenes[i]->getSystem<SkyboxModelSystem>()->getEntities();
+            m_sceneIndex = i;
+            for (auto e : entities)
+            {
+                if (e.getComponent<SkyboxModel>().name == outpath.filename())
+                {
+                    const auto& tx = e.getComponent<cro::Transform>();
+                    addSkyboxModel(outpath, { tx.getPosition(), tx.getRotation(), tx.getScale() }, true);
+                    m_scenes[i]->destroyEntity(e);
+                }
+            }
+        }
+
+        m_editorSettings.duplicateSkyboxModels = oldDuplicate;
+        m_sceneIndex = oldSceneIndex;
+        
+        //update browser thumbnail
+        if (auto ent = std::find_if(m_modelLists[ModelInfo::Project].begin(), m_modelLists[ModelInfo::Project].end(), 
+            [&outpath](const ModelInfo& m) { return m.path == outpath.filename(); });
+            ent != m_modelLists[ModelInfo::Project].end())
+        {
+            ent->thumbnail->loadFromFile(thumbPath);
+        }
+    }
+
+    return outpath;
 }

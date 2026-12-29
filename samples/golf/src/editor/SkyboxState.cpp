@@ -950,13 +950,17 @@ void SkyboxState::undo()
 
 void SkyboxState::removeModel(std::vector<cro::Entity>& entities)
 {
-    if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you want to remove this model?", cro::FileSystem::YesNo))
+    if (!entities.empty())
     {
-        m_scenes[m_sceneIndex]->destroyEntity(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]);
-        if (m_skyProperties[m_sceneIndex].selectedModelIndex > 0u)
+        const auto& name = entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().name;
+        if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you want to remove " + name + "?", cro::FileSystem::YesNo))
         {
-            m_skyProperties[m_sceneIndex].selectedModelIndex--;
+            m_scenes[m_sceneIndex]->destroyEntity(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]);
+            if (m_skyProperties[m_sceneIndex].selectedModelIndex > 0u)
+            {
+                m_skyProperties[m_sceneIndex].selectedModelIndex--;
+            }
+            selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
         }
-        selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
     }
 }

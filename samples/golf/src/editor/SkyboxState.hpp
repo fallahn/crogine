@@ -145,12 +145,18 @@ private:
     glm::mat4 m_gizmoTransform;
     glm::mat4 m_gizmoScale;
 
-    struct TransformClipboard final
+    struct TransformData final
     {
         glm::quat rotation = cro::Transform::QUAT_IDENTITY;
         glm::vec3 position = glm::vec3(0.f);
-        glm::vec3 scale = glm::vec3(1.f);
-    }m_transformClipboard;
+        glm::vec2 scale = glm::vec3(1.f);
+
+        TransformData() = default;
+        TransformData(glm::vec3 p) : position(p) {}
+        TransformData(glm::vec3 p, glm::quat q, glm::vec3 s) : position(p), rotation(q), scale(s) {}
+        TransformData& operator = (glm::vec3 p) { position = p; }
+    };
+    TransformData m_transformClipboard;
 
     std::array<std::vector<ModelInfo>, ModelInfo::Count> m_modelLists = {};
 
@@ -199,7 +205,7 @@ private:
     void drawModelImporter();
 
     /*---SkyboxStateModels.cpp---*/
-    void addSkyboxModel(const std::filesystem::path&, glm::vec3 position);
+    void addSkyboxModel(const std::filesystem::path&, const TransformData& transform, bool forceReload = false);
     [[deprecated]]
     bool duplicateSkyboxModel(cro::Entity);
     void selectModel(std::uint32_t index); //uses current index from sky properties.
@@ -207,5 +213,5 @@ private:
     void checkModelDragDrop();
     std::filesystem::path getThumbnailDir(std::int32_t type);
     void createThumbnail(const std::filesystem::path& modelPath, const std::filesystem::path& thumbnailPath);
-    void importModel();
+    std::filesystem::path importModel();
 };

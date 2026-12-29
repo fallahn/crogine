@@ -400,7 +400,7 @@ static inline void drawModelBrowser(const std::array<std::vector<ModelInfo>, Mod
     if (duplicate)
     {
         ImGui::Checkbox("Duplicate to both scenes", duplicate);
-        helpMarker("Add models to both day and night skyboxes. If unchecked models will only be added to the active view");
+        helpMarker("Add models to both day and night skyboxes. If this is unchecked then models will only be added to the active view");
     }
 
     if (ImGui::BeginTabBar("##model_tabs"))

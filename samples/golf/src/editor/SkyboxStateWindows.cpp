@@ -605,7 +605,12 @@ void SkyboxState::drawModelImporter()
                         }
                         m_editorSettings.lastSkyboxImportPath = path;
                         m_thumbnailPath.clear();
-                        m_importFilename.clear();
+
+                        const auto& nodes = m_gltfImporter.getNodes();
+                        m_importNodeIndex = std::min(m_importNodeIndex, static_cast<std::int32_t>(nodes.size()) - 1);
+                        const auto selectedMeshCount = m_gltfImporter.getSubmeshCount(m_importNodeIndex);
+                        m_importFilename = cro::Util::String::toLower(nodes[m_importNodeIndex].name);
+                        cro::Util::String::replace(m_importFilename, ' ', '_');
                     }
                     else
                     {
@@ -786,8 +791,8 @@ void SkyboxState::drawModelImporter()
                 static bool addToScene = false;
                 ImGui::Checkbox("Add to scene after Import", &addToScene);
                 helpMarker("Automatically add this to the skybox once the model is imported");
-                static bool duplicateToBoth = false;
-                ImGui::Checkbox("Duplicate on import", &duplicateToBoth);
+
+                ImGui::Checkbox("Duplicate on import", &m_editorSettings.duplicateSkyboxModels);
                 helpMarker("If this model is selected to be automatically added to the scene (above) then also import to both day and night scenes, rather than just the active scene");
                 
                 ImGui::NewLine();
@@ -797,17 +802,12 @@ void SkyboxState::drawModelImporter()
                 ImGui::InputText("##filename", &m_importFilename);
                 if (ImGui::Button("Import Selected Model", {0.f, 80.f}))
                 {
-                    importModel();
+                    auto path = importModel();
 
-                    if (addToScene)
+                    if (addToScene
+                        && !path.empty())
                     {
-                        LogI << FILE_LINE << ": Implement me!" << std::endl;
-
-                        if (duplicateToBoth)
-                        {
-
-                            LogI << FILE_LINE << ": Implement me!" << std::endl;
-                        }
+                        addSkyboxModel(path, glm::vec3(0.f));
                     }
                 }
             }
