@@ -242,7 +242,7 @@ void EditorWindow::saveAs()
 
 void EditorWindow::close() 
 {
-    if (cro::FileSystem::showMessageBox("Are You Sure?", "Do you want to save the current file?", cro::FileSystem::YesNo))
+    if (cro::FileSystem::showMessageBox("Are You Sure?", "Do you want to save the current file?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
     {
         if (m_currentFile.empty())
         {

@@ -376,7 +376,7 @@ void WorldState::drawBrowser()
             {
                 if (m_sharedData.workingDirectory.empty())
                 {
-                    if (cro::FileSystem::showMessageBox("", "Working directory currently not set. Would you like to set one now?", cro::FileSystem::YesNo, cro::FileSystem::Question))
+                    if (cro::FileSystem::showMessageBox("", "Working directory currently not set. Would you like to set one now?", cro::FileSystem::YesNo, cro::FileSystem::Question) == cro::DialogueResult::Yes)
                     {
                         const auto path = cro::FileSystem::openFolderDialogue(m_sharedData.workingDirectory);
                         if (!path.empty())

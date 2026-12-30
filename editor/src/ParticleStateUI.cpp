@@ -842,7 +842,7 @@ void ParticleState::openModel(const std::filesystem::path& path)
 bool ParticleState::confirmSave(std::int32_t postDialogueOption)
 {
     m_postDialogueState = postDialogueOption;
-    if (cro::FileSystem::showMessageBox("Confirm", "Save Current Settings?", cro::FileSystem::ButtonType::YesNo))
+    if (cro::FileSystem::showMessageBox("Confirm", "Save Current Settings?", cro::FileSystem::ButtonType::YesNo) == cro::DialogueResult::Yes)
     {
         if (!lastSavePath.empty())
         {

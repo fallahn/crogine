@@ -134,7 +134,7 @@ namespace
         glm::vec2 imgSize = WindowLayouts[WindowID::MaterialSlot].second;
         if (ImGui::ImageButton("33rg", thumbnail, {imgSize.x, imgSize.y}, {0.f, 1.f}, {1.f, 0.f}))
         {
-            if (cro::FileSystem::showMessageBox("Confirm", "Clear this slot? Drag a texture from the browser to set it", cro::FileSystem::YesNo, cro::FileSystem::Question))
+            if (cro::FileSystem::showMessageBox("Confirm", "Clear this slot? Drag a texture from the browser to set it", cro::FileSystem::YesNo, cro::FileSystem::Question) == cro::DialogueResult::Yes)
             {
                 dest = 0;
                 retVal = true;
@@ -175,7 +175,7 @@ namespace
         glm::vec2 imgSize = WindowLayouts[WindowID::MaterialSlot].second;
         if (ImGui::ImageButton("657fgb", thumbnail, {imgSize.x, imgSize.y}, {0.f, 1.f}, {1.f, 0.f}))
         {
-            if (cro::FileSystem::showMessageBox("Confirm", "Clear this slot? Drag a material from the browser to set it", cro::FileSystem::YesNo, cro::FileSystem::Question))
+            if (cro::FileSystem::showMessageBox("Confirm", "Clear this slot? Drag a material from the browser to set it", cro::FileSystem::YesNo, cro::FileSystem::Question) == cro::DialogueResult::Yes)
             {
                 dest = -1;
                 retVal = true;
@@ -330,7 +330,7 @@ float updateView(cro::Entity entity, float farPlane, float fov)
 
 void ModelState::showSaveMessage()
 {
-    if (cro::FileSystem::showMessageBox("", "Do you want to save the model first?", cro::FileSystem::YesNo, cro::FileSystem::Question))
+    if (cro::FileSystem::showMessageBox("", "Do you want to save the model first?", cro::FileSystem::YesNo, cro::FileSystem::Question) == cro::DialogueResult::Yes)
     {
         if (m_currentFilePath.empty())
         {
@@ -348,7 +348,7 @@ void ModelState::showSaveMessage()
 
                     if (cro::FileSystem::fileExists(path))
                     {
-                        if (!cro::FileSystem::showMessageBox("Confirm", "File Exists... Overwrite?", cro::FileSystem::YesNo))
+                        if (cro::FileSystem::showMessageBox("Confirm", "File Exists... Overwrite?", cro::FileSystem::YesNo) == cro::DialogueResult::No)
                         {
                             return;
                         }
@@ -569,7 +569,7 @@ void ModelState::handleSaveFileDialogue()
 
                 if (cro::FileSystem::fileExists(path))
                 {
-                    if (!cro::FileSystem::showMessageBox("Confirm", "File Exists... Overwrite?", cro::FileSystem::YesNo))
+                    if (cro::FileSystem::showMessageBox("Confirm", "File Exists... Overwrite?", cro::FileSystem::YesNo) == cro::DialogueResult::No)
                     {
                         break;
                     }
@@ -582,7 +582,7 @@ void ModelState::handleSaveFileDialogue()
 
                 if (cro::FileSystem::fileExists(path))
                 {
-                    if (!cro::FileSystem::showMessageBox("Confirm", "File Exists... Overwrite?", cro::FileSystem::YesNo))
+                    if (cro::FileSystem::showMessageBox("Confirm", "File Exists... Overwrite?", cro::FileSystem::YesNo) == cro::DialogueResult::No)
                     {
                         break;
                     }
@@ -634,7 +634,7 @@ void ModelState::buildUI()
                     {
                         if (m_sharedData.workingDirectory.empty())
                         {
-                            if (cro::FileSystem::showMessageBox("", "Working directory currently not set. Would you like to set one now?", cro::FileSystem::YesNo, cro::FileSystem::Question))
+                            if (cro::FileSystem::showMessageBox("", "Working directory currently not set. Would you like to set one now?", cro::FileSystem::YesNo, cro::FileSystem::Question) == cro::DialogueResult::Yes)
                             {
                                 const auto path = cro::FileSystem::openFolderDialogue(m_sharedData.workingDirectory);
                                 if (!path.empty())
@@ -2129,7 +2129,7 @@ void ModelState::drawBrowser()
             if (ImGui::Button("Remove##01"))
             {
                 if (!m_materialDefs.empty()
-                    && cro::FileSystem::showMessageBox("Delete?", "Remove the selected material?", cro::FileSystem::YesNo, cro::FileSystem::Question))
+                    && cro::FileSystem::showMessageBox("Delete?", "Remove the selected material?", cro::FileSystem::YesNo, cro::FileSystem::Question) == cro::DialogueResult::Yes)
                 {
                     //if the material is in use remove it from the model
                     if (!m_materialDefs[m_selectedMaterial].submeshIDs.empty())
@@ -2269,7 +2269,7 @@ void ModelState::drawBrowser()
             if (ImGui::Button("Remove##00"))
             {
                 if (m_selectedTexture != 0
-                    && cro::FileSystem::showMessageBox("Delete?", "Remove this texture?", cro::FileSystem::YesNo, cro::FileSystem::Question))
+                    && cro::FileSystem::showMessageBox("Delete?", "Remove this texture?", cro::FileSystem::YesNo, cro::FileSystem::Question) == cro::DialogueResult::Yes)
                 {
                     //remove from any materials using this
                     for (auto& mat : m_materialDefs)
@@ -2515,7 +2515,7 @@ void ModelState::drawBrowser()
 
                     ImGui::SameLine();
                     if (ImGui::Button("Clear##attachments")
-                        && cro::FileSystem::showMessageBox("Warning", "Are You Sure?", cro::FileSystem::YesNo, cro::FileSystem::Warning))
+                        && cro::FileSystem::showMessageBox("Warning", "Are You Sure?", cro::FileSystem::YesNo, cro::FileSystem::Warning) == cro::DialogueResult::Yes)
                     {
                         attachments.clear();
                         m_attachmentAngles.clear();
@@ -2592,7 +2592,7 @@ void ModelState::drawBrowser()
                 }
                 ImGui::SameLine();
                 if (ImGui::Button("Import##attachments")
-                    && cro::FileSystem::showMessageBox("Warning", "This will replace all existing attachment data", cro::FileSystem::OKCancel, cro::FileSystem::Warning))
+                    && cro::FileSystem::showMessageBox("Warning", "This will replace all existing attachment data", cro::FileSystem::OKCancel, cro::FileSystem::Warning) == cro::DialogueResult::Yes)
                 {
                     m_openDialogueCallbacks[OpenDialogueState::AttachmentPoints] =
                         [this, &attachments](const std::filesystem::path& path)
@@ -2925,7 +2925,7 @@ void ModelState::drawBrowser()
                     toolTip("Export all frame notifications to a file");
                     ImGui::SameLine();
                     if (ImGui::Button("Import##notif")
-                        && cro::FileSystem::showMessageBox("Warning", "This will overwrite all existing animation data", cro::FileSystem::OKCancel, cro::FileSystem::Warning))
+                        && cro::FileSystem::showMessageBox("Warning", "This will overwrite all existing animation data", cro::FileSystem::OKCancel, cro::FileSystem::Warning) == cro::DialogueResult::Yes)
                     {
                         m_openDialogueCallbacks[OpenDialogueState::NotificationEvents] =
                             [this, &skeleton](const std::filesystem::path& path)

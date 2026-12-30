@@ -1044,14 +1044,14 @@ void ModelState::exportModel(const std::filesystem::path& path)
     {
         if (!m_exportOptions.modelOnly)
         {
-            if (!cro::FileSystem::showMessageBox("Confirm", "This will overwrite any existing model definition with the default material. Are you sure?", cro::FileSystem::YesNo, cro::FileSystem::Warning))
+            if (cro::FileSystem::showMessageBox("Confirm", "This will overwrite any existing model definition with the default material. Are you sure?", cro::FileSystem::YesNo, cro::FileSystem::Warning) == cro::DialogueResult::No)
             {
                 return;
             }
         }
         else
         {
-            if (!cro::FileSystem::showMessageBox("Confirm", "File Exists... Overwrite?", cro::FileSystem::YesNo, cro::FileSystem::Warning))
+            if (cro::FileSystem::showMessageBox("Confirm", "File Exists... Overwrite?", cro::FileSystem::YesNo, cro::FileSystem::Warning) == cro::DialogueResult::No)
             {
                 return;
             }

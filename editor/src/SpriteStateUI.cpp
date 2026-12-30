@@ -251,7 +251,7 @@ void SpriteState::drawMenuBar()
             if (ImGui::MenuItem("New##sprite"))
             {
                 if (m_spriteSheet.getTexture()
-                    && cro::FileSystem::showMessageBox("Save?", "Save Current Sprite Sheet?", cro::FileSystem::YesNo))
+                    && cro::FileSystem::showMessageBox("Save?", "Save Current Sprite Sheet?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
                 {
                     save();
                 }
@@ -283,7 +283,7 @@ void SpriteState::drawMenuBar()
 
             if (ImGui::MenuItem("Quit##sprite", nullptr, nullptr))
             {
-                if (cro::FileSystem::showMessageBox("Question", "Save Sprite Sheet?", cro::FileSystem::YesNo))
+                if (cro::FileSystem::showMessageBox("Question", "Save Sprite Sheet?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
                 {
                     save();
                 }

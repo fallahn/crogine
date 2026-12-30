@@ -132,7 +132,7 @@ void LayoutState::drawMenuBar()
 
             if (ImGui::MenuItem("Remove"))
             {
-                if (cro::FileSystem::showMessageBox("", "Delete the selected node?", cro::FileSystem::YesNo, cro::FileSystem::IconType::Question))
+                if (cro::FileSystem::showMessageBox("", "Delete the selected node?", cro::FileSystem::YesNo, cro::FileSystem::IconType::Question) == cro::DialogueResult::Yes)
                 {
                     //TODO delete the selected node
                 }
@@ -264,7 +264,7 @@ void LayoutState::drawBrowser()
             ImGui::SameLine();
             if (ImGui::Button("Remove Sprites"))
             {
-                if (cro::FileSystem::showMessageBox("Warning", "This will remove all sprites which\nshare a sprite sheet.\nAre you sure?", cro::FileSystem::YesNo))
+                if (cro::FileSystem::showMessageBox("Warning", "This will remove all sprites which\nshare a sprite sheet.\nAre you sure?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
                 {
                     const auto sheet = m_spriteThumbs[m_selectedSprite].spriteSheet;
                     m_spriteThumbs.erase(std::remove_if(m_spriteThumbs.begin(), m_spriteThumbs.end(), 
@@ -396,7 +396,7 @@ void LayoutState::drawBrowser()
                 //note this will only remove the thumbnail
                 //until the app is reloaded
                 if (m_selectedFont != 0
-                    && cro::FileSystem::showMessageBox("Delete?", "Remove this font?", cro::FileSystem::YesNo, cro::FileSystem::Question))
+                    && cro::FileSystem::showMessageBox("Delete?", "Remove this font?", cro::FileSystem::YesNo, cro::FileSystem::Question) == cro::DialogueResult::Yes)
                 {
                     m_fontThumbs.erase(m_selectedFont);
                     m_selectedFont = 0;

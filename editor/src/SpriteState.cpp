@@ -139,7 +139,7 @@ bool SpriteState::handleEvent(const cro::Event& evt)
 	}
 	else if (evt.type == SDL_EVENT_QUIT)
 	{
-		if (cro::FileSystem::showMessageBox("Question", "Save Sprite Sheet?", cro::FileSystem::YesNo))
+		if (cro::FileSystem::showMessageBox("Question", "Save Sprite Sheet?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
 		{
 			save();
 		}
