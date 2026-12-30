@@ -716,7 +716,11 @@ bool GltfImport::parseGLTFAnimations()
             channel.path = glChannel.target_path;
             channel.node = glChannel.target_node;
             channel.samplerIndex = glChannel.sampler;
+
+            m_animations[i].skinNames.push_back(m_GLTFScene.nodes[channel.node].name);
         }
+        std::sort(m_animations[i].skinNames.begin(), m_animations[i].skinNames.end());
+        m_animations[i].skinNames.erase(std::unique(m_animations[i].skinNames.begin(), m_animations[i].skinNames.end()), m_animations[i].skinNames.end());
     }
 
     return true;
@@ -861,102 +865,136 @@ void GltfImport::parseGLTFSkin(std::int32_t nodeIndex, cro::Skeleton& dest)
         dest.addAnimation(anim); //empty 1 frame anim
     }
 
-    for (auto& anim : m_animations)
-    {
-        cro::SkeletalAnim skelAnim;
-        skelAnim.name = anim.name;
-        skelAnim.startFrame = static_cast<std::uint32_t>(dest.getFrameCount());
-        skelAnim.currentFrame = skelAnim.startFrame;
-
-        //glTF doesn't use a fixed frame rate, rather it
-        //supports poses at certain times. Ideally we should
-        //adapt cro to this method, but for now we'll assume
-        //a fixed frame rate and create series of samples
-        //from which keyframes can be built.
-
-        //the main problem with this approach is that, especially
-        //at low sample rates, we may miss the actual keyframes
-        //stored in the file. Higher samples rates, however,
-        //cost more memory.
-
-        //static constexpr float SampleRate = 20.f;
-        const float FixedStep = 1.f / m_sampleRate;
-        skelAnim.frameRate = m_sampleRate;
-
-        while (anim.currentTime < anim.end)
+    const auto animMatches = 
+        [this, &parents, nodeIndex](const GltfImport::Anim& anim)
         {
-            //for each channel
-            bool addFrame = false;
-            for (const auto& channel : anim.channels)
-            {
-                //get channel sampler
-                const auto& sampler = anim.samplers[channel.samplerIndex];
-                //TODO skip interpolation if type is 'STEP'
-                //TODO stop ignoring cubic spline and parse properly instead of interpolating
-
-                for (auto i = 0u; i < sampler.inputs.size() - 1; ++i)
+            const auto parent = parents[nodeIndex];
+            const auto r1 = std::find_if(anim.channels.cbegin(), anim.channels.cend(), 
+                [parent](const GltfImport::AnimChannel c)
                 {
-                    //if current time lies between this sampler and next sampler
-                    if ((anim.currentTime >= sampler.inputs[i])
-                        && (anim.currentTime <= sampler.inputs[i + 1]))
-                    {
-                        //calculate an interpolated time and render results into
-                        //node's transforms.
-                        float t = (anim.currentTime - sampler.inputs[i]) / (sampler.inputs[i + 1] - sampler.inputs[i]);
+                    return c.node == parent;
+                });
 
-                        if (channel.path == "translation")
-                        {
-                            glm::vec4 translation = glm::mix(sampler.outputs[i], sampler.outputs[i + 1], t);
-                            sceneNodes[channel.node].translation = { translation.x, translation.y, translation.z };
-                        }
-                        else if (channel.path == "rotation")
-                        {
-                            glm::quat a = glm::quat(1.f, 0.f, 0.f, 0.f);
-                            a.x = sampler.outputs[i].x;
-                            a.y = sampler.outputs[i].y;
-                            a.z = sampler.outputs[i].z;
-                            a.w = sampler.outputs[i].w;
-
-                            glm::quat b = glm::quat(1.f, 0.f, 0.f, 0.f);
-                            b.x = sampler.outputs[i + 1].x;
-                            b.y = sampler.outputs[i + 1].y;
-                            b.z = sampler.outputs[i + 1].z;
-                            b.w = sampler.outputs[i + 1].w;
-
-                            glm::quat rot = glm::normalize(glm::slerp(a, b, t));
-                            sceneNodes[channel.node].rotation = { rot.x, rot.y, rot.z, rot.w };
-                        }
-                        else if (channel.path == "scale")
-                        {
-                            glm::vec4 scale = glm::mix(sampler.outputs[i], sampler.outputs[i + 1], t);
-                            sceneNodes[channel.node].scale = { scale.x, scale.y, scale.z };
-                        }
-
-                        addFrame = true;
-                    }
-                }
+            if (r1 != anim.channels.cend())
+            {
+                //LogI << "Anim mapped to parent" << std::endl;
+                return true;
             }
 
-            if (addFrame)
+            const auto r2 = std::find_if(anim.channels.cbegin(), anim.channels.cend(),
+                [parent, &parents](const GltfImport::AnimChannel c)
+                {
+                    return parents[c.node] == parent;
+                });
+
+            if (r2 != anim.channels.cend())
+            {
+                //LogI << "Anim mapped to node parent" << std::endl;
+                return true;
+            }
+
+            return false;
+        };
+
+    for (auto& anim : m_animations)
+    {
+        if (animMatches(anim))
+        {
+            cro::SkeletalAnim skelAnim;
+            skelAnim.name = anim.name;
+            skelAnim.startFrame = static_cast<std::uint32_t>(dest.getFrameCount());
+            skelAnim.currentFrame = skelAnim.startFrame;
+
+            //glTF doesn't use a fixed frame rate, rather it
+            //supports poses at certain times. Ideally we should
+            //adapt cro to this method, but for now we'll assume
+            //a fixed frame rate and create series of samples
+            //from which keyframes can be built.
+
+            //the main problem with this approach is that, especially
+            //at low sample rates, we may miss the actual keyframes
+            //stored in the file. Higher samples rates, however,
+            //cost more memory.
+
+            //static constexpr float SampleRate = 20.f;
+            const float FixedStep = 1.f / m_sampleRate;
+            skelAnim.frameRate = m_sampleRate;
+
+            while (anim.currentTime < anim.end)
+            {
+                //for each channel
+                bool addFrame = false;
+                for (const auto& channel : anim.channels)
+                {
+                    //get channel sampler
+                    const auto& sampler = anim.samplers[channel.samplerIndex];
+                    //TODO skip interpolation if type is 'STEP'
+                    //TODO stop ignoring cubic spline and parse properly instead of interpolating
+
+                    for (auto i = 0u; i < sampler.inputs.size() - 1; ++i)
+                    {
+                        //if current time lies between this sampler and next sampler
+                        if ((anim.currentTime >= sampler.inputs[i])
+                            && (anim.currentTime <= sampler.inputs[i + 1]))
+                        {
+                            //calculate an interpolated time and render results into
+                            //node's transforms.
+                            float t = (anim.currentTime - sampler.inputs[i]) / (sampler.inputs[i + 1] - sampler.inputs[i]);
+
+                            if (channel.path == "translation")
+                            {
+                                glm::vec4 translation = glm::mix(sampler.outputs[i], sampler.outputs[i + 1], t);
+                                sceneNodes[channel.node].translation = { translation.x, translation.y, translation.z };
+                            }
+                            else if (channel.path == "rotation")
+                            {
+                                glm::quat a = glm::quat(1.f, 0.f, 0.f, 0.f);
+                                a.x = sampler.outputs[i].x;
+                                a.y = sampler.outputs[i].y;
+                                a.z = sampler.outputs[i].z;
+                                a.w = sampler.outputs[i].w;
+
+                                glm::quat b = glm::quat(1.f, 0.f, 0.f, 0.f);
+                                b.x = sampler.outputs[i + 1].x;
+                                b.y = sampler.outputs[i + 1].y;
+                                b.z = sampler.outputs[i + 1].z;
+                                b.w = sampler.outputs[i + 1].w;
+
+                                glm::quat rot = glm::normalize(glm::slerp(a, b, t));
+                                sceneNodes[channel.node].rotation = { rot.x, rot.y, rot.z, rot.w };
+                            }
+                            else if (channel.path == "scale")
+                            {
+                                glm::vec4 scale = glm::mix(sampler.outputs[i], sampler.outputs[i + 1], t);
+                                sceneNodes[channel.node].scale = { scale.x, scale.y, scale.z };
+                            }
+
+                            addFrame = true;
+                        }
+                    }
+                }
+
+                if (addFrame)
+                {
+                    createFrame();
+                    skelAnim.frameCount++;
+                }
+                anim.currentTime += FixedStep;
+            }
+
+            skelAnim.looped = true; //glTF doesn't have this property... 
+            //TODO use the extras property to tag message triggers, looping etc?
+            //or shall we make this part of the editor?
+
+            //we won't get anything if the animation contains only one frame
+            if (skelAnim.frameCount == 0)
             {
                 createFrame();
                 skelAnim.frameCount++;
             }
-            anim.currentTime += FixedStep;
+
+            dest.addAnimation(skelAnim);
         }
-
-        skelAnim.looped = true; //glTF doesn't have this property... 
-        //TODO use the extras property to tag message triggers, looping etc?
-        //or shall we make this part of the editor?
-
-        //we won't get anything if the animation contains only one frame
-        if (skelAnim.frameCount == 0)
-        {
-            createFrame();
-            skelAnim.frameCount++;
-        }
-
-        dest.addAnimation(skelAnim);
     }
 }
 

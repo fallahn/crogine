@@ -416,18 +416,25 @@ std::filesystem::path SkyboxState::importModel()
         }
     }
 
-    cro::Skeleton temp; //FIXME
+
+    ModelMetaData md;
+    auto data = prepareModelBinary(importResult, md);
+
+    //this is actually used asa buffer to store the animation data
+    //and is pointed to by the BinaryDataCollection - so needs to live
+    //here long enough that with can be read while the file is written
+    cro::Skeleton temp;
     if (importAnimation)
     {
         if (m_gltfImporter.parseGLTFAnimations())
         {
             m_gltfImporter.parseGLTFSkin(m_importNodeIndex, temp);
+
+            prepareModelAnimation(temp, data, md);
         }
     }
 
-    //TODO include animation data
-    ModelMetaData md;
-    auto data = prepareModelBinary(importResult, md);
+
     if (cro::Detail::ModelBinary::write(outpath, data))
     {
         cro::ConfigFile cfg("model", U8PATH_CAST(outpath.stem()));

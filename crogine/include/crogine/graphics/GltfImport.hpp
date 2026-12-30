@@ -249,6 +249,12 @@ namespace cro
 
         struct Anim final
         {
+            //this is the names of the nodes targetted
+            //by the channels in this animation - so by
+            //searching this list when parsing the skin
+            //we can map a particular animation to it if
+            //the skin name appears in this list.
+            std::vector<std::string> skinNames;
             std::string name;
             std::vector<AnimSampler> samplers;
             std::vector<AnimChannel> channels;

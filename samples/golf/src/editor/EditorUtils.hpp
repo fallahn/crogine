@@ -36,6 +36,7 @@ source distribution.
 #include <crogine/core/Mouse.hpp>
 #include <crogine/detail/ModelBinary.hpp>
 #include <crogine/ecs/components/Camera.hpp>
+#include <crogine/ecs/components/Skeleton.hpp>
 #include <crogine/graphics/Colour.hpp>
 #include <crogine/graphics/GltfImport.hpp>
 #include <crogine/gui/detail/imgui.h>
@@ -529,6 +530,14 @@ struct ModelMetaData final
 
     std::vector<std::uint32_t> indexSizes;
     std::vector<std::uint32_t> indexData;
+
+    //skeleton output
+    cro::Detail::ModelBinary::SkeletonHeaderV2 skelHeader;
+    std::vector<cro::Detail::ModelBinary::SerialAnimation> animations;
+    std::vector<cro::Detail::ModelBinary::SerialNotification> notifications;
+    std::vector<cro::Detail::ModelBinary::SerialAttachment> attachments;
+    std::vector<float> inverseBindPose;
 };
 
 cro::Detail::ModelBinary::BinaryDataCollection prepareModelBinary(const cro::GltfImport::ImportResult& src, ModelMetaData&);
+void prepareModelAnimation(const cro::Skeleton& skel, cro::Detail::ModelBinary::BinaryDataCollection&, ModelMetaData&); //data collection is result of previous call to prepareModelBinary()

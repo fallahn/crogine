@@ -58,3 +58,50 @@ cro::Detail::ModelBinary::BinaryDataCollection prepareModelBinary(const cro::Glt
 
     return data;
 }
+
+void prepareModelAnimation(const cro::Skeleton& skeleton, cro::Detail::ModelBinary::BinaryDataCollection& destCollection, ModelMetaData& md)
+{
+    //update the main header with the beginning of the skel data
+    md.modelHeader.skeletonOffset = md.meshHeader.indexArrayOffset
+                                    + static_cast<std::uint32_t>(md.indexData.size() * sizeof(std::uint32_t));
+
+    md.skelHeader = skeleton;
+
+    for (const auto& anim : skeleton.getAnimations())
+    {
+        md.animations.emplace_back(anim);
+    }
+
+    const auto& notifications = skeleton.getNotifications();
+    for (auto i = 0u; i < notifications.size(); ++i)
+    {
+        if (!notifications[i].empty())
+        {
+            for (auto j = 0u; j < notifications[i].size(); ++j)
+            {
+                auto& n = md.notifications.emplace_back(i, notifications[i][j].jointID, notifications[i][j].userID);
+                auto len = std::min(cro::Attachment::MaxNameLength, notifications[i][j].name.size());
+                std::memcpy(n.name, notifications[i][j].name.c_str(), len);
+                n.name[len] = 0;
+            }
+        }
+    }
+
+    for (const auto& attachment : skeleton.getAttachments())
+    {
+        md.attachments.emplace_back(attachment);
+    }
+
+    const auto& ibp = skeleton.getInverseBindPose();
+    CRO_ASSERT(!ibp.empty(), "inverse bind pose data is missing");
+    md.inverseBindPose.resize(ibp.size() * 16);
+    std::memcpy(md.inverseBindPose.data(), ibp.data(), sizeof(float) * md.inverseBindPose.size());
+
+
+    destCollection.skeletonHeader = &md.skelHeader;
+    destCollection.frames = skeleton.getFrames();
+    destCollection.animations = md.animations;
+    destCollection.notifications = md.notifications;
+    destCollection.attachments = md.attachments;
+    destCollection.inverseBindPose = md.inverseBindPose;
+}
