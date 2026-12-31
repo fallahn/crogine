@@ -180,6 +180,9 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                 case SDLK_D:
                     duplicateSkyboxModel((evt.key.mod & SDL_KMOD_SHIFT) != 0);
                     break;
+                case SDLK_N:
+                    m_skyProperties[(m_sceneIndex + 1) % 2].requestedTab = ImGuiTabItemFlags_SetSelected;
+                    break;
                 }
             }
             else

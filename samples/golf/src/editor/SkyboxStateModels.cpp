@@ -581,7 +581,7 @@ std::filesystem::path SkyboxState::importModel()
 
 void SkyboxState::removeFileFromDisk(const std::filesystem::path& filename)
 {
-    if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you wish to delete " + filename.string(), cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
+    if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you wish to delete " + filename.string() + "?\nThis will delete the model files permanently from\nyour project and they will need to be imported again.", cro::FileSystem::YesNo, cro::FileSystem::Warning) == cro::DialogueResult::Yes)
     {
         auto path = m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id / filename;
         std::error_code ec;

@@ -323,8 +323,9 @@ static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam, bool
 
             ImGui::NewLine();
             ImGui::SeparatorText("Shortcuts");
-            ImGui::Text("T: Translate Model\nR: Rotate Model\nTab: Next View\nShift+Tab: Previous view");
-            ImGui::Text("Ctrl + R: Reset current transform.");
+            ImGui::Text("T: Translate Model\nR: Rotate Model\nDelete: Remove Selected Model\nTab: Next View\nShift+Tab: Previous view\nCtrl+N: Toggle Night View");
+            ImGui::Text("Ctrl+C: Copy Selected Transform\nCtrl+V: Paste Copied Transform To Selected Model\nCtrl+Z: Undo Last Transform");
+            ImGui::Text("Ctrl+R: Reset current transform.");
             helpMarker("This resets the currently active transform (eg rotation or translation) to zero for the active model.");
 
         }
@@ -376,6 +377,7 @@ static inline std::int32_t drawCameraBar(std::int32_t selectedIndex)
             {
                 ImGui::EndTabItem();
             }
+            toolTip("Tab/Shift+Tab: Cycle Cameras");
             if (ImGui::IsItemClicked())
             {
                 ret = i;

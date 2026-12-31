@@ -131,8 +131,19 @@ void SkyboxState::drawPropertiesPanel()
         for (auto t = 0u; t < TabNames.size(); ++t)
         {
             std::int32_t flags = 0;
+            bool shortcutToggled = false;
+
+            if (flags == 0)
+            {
+                //check if we requested a change via shortcut
+                flags = m_skyProperties[t].requestedTab;
+                m_skyProperties[t].requestedTab = 0;
+                shortcutToggled = true;
+            }
+
             if ((m_sceneIndex == 0 && m_editorSettings.previewNightMode && t == 1u)
-                || (m_sceneIndex == 1 && !m_editorSettings.previewNightMode && t == 0u))
+                || (m_sceneIndex == 1 && !m_editorSettings.previewNightMode && t == 0u)
+                || flags != 0) //shortcut requested
             {
                 flags = ImGuiTabItemFlags_SetSelected;
 
@@ -166,6 +177,8 @@ void SkyboxState::drawPropertiesPanel()
 
                 m_skyProperties[t].requestedCamera = m_editorSettings.skyboxCameraIndices[t];
             }
+
+
 
             if (ImGui::BeginTabItem(TabNames[t].c_str(), nullptr, flags))
             {
@@ -510,8 +523,10 @@ void SkyboxState::drawPropertiesPanel()
                 }
                 ImGui::EndTabItem();
             }
+            toolTip("Ctrl+N to toggle");
 
-            if (ImGui::IsItemClicked())
+            if (ImGui::IsItemClicked()
+                || shortcutToggled)
             {
                 m_editorSettings.previewNightMode = t != 0u;
             }

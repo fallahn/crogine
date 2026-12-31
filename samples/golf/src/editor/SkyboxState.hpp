@@ -134,6 +134,7 @@ private:
         glm::vec3 selectedModelOrientation = glm::vec3(0.f);
         std::uint32_t selectedModelIndex = 0;
         std::int32_t requestedCamera = 0;
+        std::int32_t requestedTab = 0; //user wants to switch to this tab
 
         bool loadClouds = true;
         bool showWater = true;
