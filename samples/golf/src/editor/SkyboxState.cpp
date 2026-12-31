@@ -54,23 +54,26 @@ source distribution.
 #include <crogine/util/Maths.hpp>
 
 SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, SharedMaterialData& sm, SharedProjectData& ps)
-    : cro::State        (stack, context),
-    m_sharedMaterials   (sm),
-    m_dayScene          (context.appInstance.getMessageBus()),
-    m_nightScene        (context.appInstance.getMessageBus()),
-    m_thumbnailScene    (context.appInstance.getMessageBus()),
-    m_uiScene           (context.appInstance.getMessageBus()),
-    m_scenes            ({&m_dayScene, &m_nightScene}),
-    m_sceneIndex        (0),
-    m_resources         (sm.sharedResources),
-    m_projectSettings   (ps.projectSettings),
-    m_helpWindow        (ps.helpWindow),
-    m_editorSettings    (ps.editorSettings),
-    m_gizmoMode         (ImGuizmo::OPERATION::TRANSLATE),
-    m_gizmoTransform    (1.f),
-    m_gizmoScale        (1.f),
-    m_importNodeIndex   (0),
-    m_showImportModel   (false)
+    : cro::State            (stack, context),
+    m_sharedMaterials       (sm),
+    m_dayScene              (context.appInstance.getMessageBus()),
+    m_nightScene            (context.appInstance.getMessageBus()),
+    m_thumbnailScene        (context.appInstance.getMessageBus()),
+    m_uiScene               (context.appInstance.getMessageBus()),
+    m_scenes                ({&m_dayScene, &m_nightScene}),
+    m_sceneIndex            (0),
+    m_resources             (sm.sharedResources),
+    m_projectSettings       (ps.projectSettings),
+    m_helpWindow            (ps.helpWindow),
+    m_editorSettings        (ps.editorSettings),
+    m_gizmoMode             (ImGuizmo::OPERATION::TRANSLATE),
+    m_gizmoTransform        (1.f),
+    m_gizmoScale            (1.f),
+    m_importNodeIndex       (0),
+    m_showImportModel       (false),
+    m_showModelContextMenu  (false),
+    m_showScaleContextMenu  (false),
+    m_waitFrameMenu         (false)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Skybox Editor (" + ps.projectSettings.name + ")");
     cro::App::getInstance().setClearColour(ps.editorSettings.backgroundColour);
@@ -180,9 +183,6 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                 case SDLK_D:
                     duplicateSkyboxModel((evt.key.mod & SDL_KMOD_SHIFT) != 0);
                     break;
-                case SDLK_N:
-                    m_skyProperties[(m_sceneIndex + 1) % 2].requestedTab = ImGuiTabItemFlags_SetSelected;
-                    break;
                 }
             }
             else
@@ -190,6 +190,12 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                 switch (evt.key.key)
                 {
                 default: break;
+                case SDLK_N:
+                    if (evt.key.mod & SDL_KMOD_SHIFT)
+                    {
+                        m_skyProperties[(m_sceneIndex + 1) % 2].requestedTab = ImGuiTabItemFlags_SetSelected;
+                    }
+                    break;
                 case SDLK_TAB:
                     if (evt.key.mod & SDL_KMOD_SHIFT)
                     {
@@ -209,6 +215,9 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                 case SDLK_S:
                     //m_gizmoMode = ImGuizmo::OPERATION::SCALE;
                     //scaling with imguizmo is broken - see https://github.com/CedricGuillemet/ImGuizmo/issues
+                    m_showScaleContextMenu = true;
+                    m_waitFrameMenu = true;
+
                     break;
                 case SDLK_DELETE:
                 {
@@ -395,6 +404,7 @@ void SkyboxState::addSystems()
     m_nightScene.addSystem<cro::ModelRenderer>(mb);
     m_nightScene.addSystem<SkyboxModelSystem>(mb);
 
+    m_thumbnailScene.addSystem<cro::SkeletalAnimator>(mb);
     m_thumbnailScene.addSystem<cro::CameraSystem>(mb);
     m_thumbnailScene.addSystem<cro::ModelRenderer>(mb);
 
@@ -596,9 +606,11 @@ void SkyboxState::createUI()
             checkModelDragDrop();
             drawModelImporter();
 
-            drawMouseControls(m_editorSettings, &m_editorSettings.drawMouseSettings);
-            drawCameraControls(m_editorSettings, m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<cro::Camera>(), &m_editorSettings.drawCameraSettings);
+            drawMouseControls(m_editorSettings);
+            drawCameraControls(m_editorSettings, m_skyProperties[m_sceneIndex].cameras[CameraIndex::ThreeDee].getComponent<cro::Camera>());
             m_helpWindow.draw();
+
+            drawContextMenus(); //TODO this might be worth moving to shared menu file
         });
 
 

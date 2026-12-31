@@ -198,12 +198,17 @@ private:
     void undo();
     void removeModel(std::vector<cro::Entity>& entities);
 
+    bool m_showModelContextMenu;
+    bool m_showScaleContextMenu;
+    bool m_waitFrameMenu; //hack to force imgui to wait one frame before returning if we are hovered...
+
     /*---SkyboxStateWindows.cpp---*/
     void drawMenuBar();
     void drawPropertiesPanel();
     void drawManipulator();
     void drawCameraSelection();
     void drawModelImporter();
+    void drawContextMenus();
 
     /*---SkyboxStateModels.cpp---*/
     void addSkyboxModel(const std::filesystem::path&, const TransformData& transform, bool forceReload = false);

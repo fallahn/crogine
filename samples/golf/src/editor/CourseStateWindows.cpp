@@ -590,6 +590,7 @@ void CourseState::drawProjectProperties()
         {
             toggleNightPreview();
         }
+        toolTip("Shift+N");
 
         ImGui::NewLine();
         ImGui::Text("Tree Quality");

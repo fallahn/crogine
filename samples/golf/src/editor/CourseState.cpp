@@ -197,6 +197,10 @@ bool CourseState::handleEvent(const cro::Event& evt)
                 case SDLK_K:
                     requestStackPush(StateID::EditorSkybox);
                     break;
+                case SDLK_N:
+                    m_editorSettings.previewNightMode = !m_editorSettings.previewNightMode;
+                    toggleNightPreview();
+                    break;
                 }
             }
         }

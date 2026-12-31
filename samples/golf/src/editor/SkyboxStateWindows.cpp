@@ -273,6 +273,7 @@ void SkyboxState::drawPropertiesPanel()
                         m_wireframeModels[m_sceneIndex][WireframeID::LensFlare].getComponent<cro::Model>().setHidden(!visible);
                         m_skyProperties[m_sceneIndex].lensFlare.getComponent<cro::Callback>().getUserData<LensFlareData>().visible = visible;
                     }
+                    helpMarker("Note that this isn't obscured by skybox models - the lens flare is tested against the depth buffer of the main scene, not the skybox scene. Plan accordingly.");
                     if (m_skyProperties[m_sceneIndex].enableLensFlare)
                     {
                         ImGui::NewLine();
@@ -482,37 +483,68 @@ void SkyboxState::drawPropertiesPanel()
                         }
                         toolTip("Paste a previously copied scale");
 
-
-
                         ImGui::NewLine();
-                        ImGui::Text("Rotation Speed");
-                        helpMarker("This model automatically rotates around its centre point, depending on the current wind speed in game - for clouds or balloons. This ignores any rotation property set above");
-                        ImGui::SetNextItemWidth(-1.f);
-                        if (ImGui::SliderFloat("##rot_speed", &selectedEnt.getComponent<SkyboxModel>().rotation, 0.f, 8.f, "%.1f", ImGuiSliderFlags_ClampOnInput))
+                        if (selectedEnt.hasComponent<cro::Skeleton>())
                         {
-                            //this is automatically updated by the callback installed when loading the model
-                        }
-                        
-                        //toggle if this model should get darker at night or 'self illuminate' - NOTE skinned models are always darker
-                        ImGui::NewLine();
-                        if (ImGui::Checkbox("Illuminate From Sky", &selectedEnt.getComponent<SkyboxModel>().skylight))
-                        {
-                            //switch material - don't forget we need to update the textures
-                            for (auto idx : selectedEnt.getComponent<SkyboxModel>().materialIndices)
+                            const auto& animations = selectedEnt.getComponent<cro::Skeleton>().getAnimations();
+                            if (animations.empty())
                             {
-                                const auto matID = selectedEnt.getComponent<SkyboxModel>().skylight ? MaterialID::HorizonSun : MaterialID::Horizon;
-                                auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[matID]);
-
-                                auto oldMat = selectedEnt.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Pass::Final, idx);
-                                if (oldMat.properties.count("u_diffuseMap"))
+                                ImGui::PushStyleColor(ImGuiCol_Text, {1.f, 0.5f, 0.f, 1.f});
+                                ImGui::Text("Model has skeleton, but no animations!");
+                                ImGui::PopStyleColor();
+                            }
+                            else
+                            {
+                                ImGui::Text("Animations");
+                                if (ImGui::BeginListBox("##anims", {-1., 0.f}))
                                 {
-                                    material.setProperty("u_diffuseMap", cro::TextureID(oldMat.properties.at("u_diffuseMap").second.textureID));
+                                    for (const auto& anim : animations)
+                                    {
+                                        ImGui::Selectable(anim.name.c_str());
+                                    }
+                                    ImGui::EndListBox();
                                 }
-                                selectedEnt.getComponent<cro::Model>().setMaterial(idx, material);
+                                /*if (ImGui::Button("Play"))
+                                {
+                                    selectedEnt.getComponent<cro::Skeleton>().play(0);
+                                    LogI << animations[0].frameCount << std::endl;
+                                }*/
+                                if (animations.size() > 1)
+                                {
+                                    ImGui::Text("Note that skybox models only support the first animation!");
+                                }
                             }
                         }
-                        helpMarker("Uses the sky light for illumination, eg gets darker at night. Uncheck this for illuminated models such as buildings or street lights. Ignored by models with skeletal animation");
+                        else
+                        {
+                            ImGui::Text("Rotation Speed");
+                            helpMarker("This model automatically rotates around its centre point, depending on the current wind speed in game - for clouds or balloons. This ignores any rotation property set above");
+                            ImGui::SetNextItemWidth(-1.f);
+                            if (ImGui::SliderFloat("##rot_speed", &selectedEnt.getComponent<SkyboxModel>().rotation, 0.f, 8.f, "%.1f", ImGuiSliderFlags_ClampOnInput))
+                            {
+                                //this is automatically updated by the callback installed when loading the model
+                            }
 
+                            //toggle if this model should get darker at night or 'self illuminate' - NOTE skinned models are always darker
+                            ImGui::NewLine();
+                            if (ImGui::Checkbox("Illuminate From Sky", &selectedEnt.getComponent<SkyboxModel>().skylight))
+                            {
+                                //switch material - don't forget we need to update the textures
+                                for (auto idx : selectedEnt.getComponent<SkyboxModel>().materialIndices)
+                                {
+                                    const auto matID = selectedEnt.getComponent<SkyboxModel>().skylight ? MaterialID::HorizonSun : MaterialID::Horizon;
+                                    auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[matID]);
+
+                                    auto oldMat = selectedEnt.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Pass::Final, idx);
+                                    if (oldMat.properties.count("u_diffuseMap"))
+                                    {
+                                        material.setProperty("u_diffuseMap", cro::TextureID(oldMat.properties.at("u_diffuseMap").second.textureID));
+                                    }
+                                    selectedEnt.getComponent<cro::Model>().setMaterial(idx, material);
+                                }
+                            }
+                            helpMarker("Uses the sky light for illumination, eg gets darker at night. Uncheck this for illuminated models such as buildings or street lights. Ignored by models with skeletal animation, which always use the sky light");
+                        }
                         ImGui::NewLine();
                         ImGui::Separator();
                     }
@@ -832,6 +864,8 @@ void SkyboxState::drawModelImporter()
                 }
                 ImGui::NewLine();
 
+                ImGui::Text("Animation Sample Rate");
+                helpMarker("Number of keyframes per second to resample the animation on import.\nLower values create smaller model files but may lose detail.\n15-20 is usually reasonable.");
                 static float sampleRate = 15.f;
                 const auto flags = nodes[m_importNodeIndex].skin == -1 ? ImGuiInputTextFlags_ReadOnly : 0;
                 ImGui::SetNextItemWidth((DisplaySize.x / 4.f) - 24.f);
@@ -840,7 +874,6 @@ void SkyboxState::drawModelImporter()
                     m_gltfImporter.setAnimationSampleRate(std::clamp(sampleRate, 2.f, 60.f));
                     sampleRate = m_gltfImporter.getAnimationSampleRate();
                 }
-                helpMarker("Number of keyframes per second to resample the animation.\nLower values create smaller model files but may lose detail.\n15-20 is usually reasonable.");
 
                 static bool addToScene = false;
                 ImGui::Checkbox("Add to scene after Import", &addToScene);
@@ -884,6 +917,88 @@ void SkyboxState::drawModelImporter()
         if (!m_showImportModel)
         {
             m_gltfImporter.closeFile();
+        }
+    }
+}
+
+void SkyboxState::drawContextMenus()
+{
+    const auto getCursorPos = 
+        []()
+        {
+            auto mousePos = cro::Mouse::getPosition();
+            mousePos -= glm::vec2(16.f);
+
+            const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
+            mousePos = glm::clamp(mousePos, glm::vec2(0.f), windowSize);
+
+            return mousePos;
+        };
+
+    const auto getActiveEntity = 
+        [this]()->cro::Entity
+        {
+            const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+            if (!entities.empty())
+            {
+                return entities[m_skyProperties[m_sceneIndex].selectedModelIndex];
+            }
+            else
+            {
+                return {};
+            }
+        };
+
+    if (m_showModelContextMenu)
+    {
+        //displays a context menu if a model is selected
+        auto entity = getActiveEntity();
+        if (!entity.isValid())
+        {
+            m_showModelContextMenu = false;
+        }
+    }
+
+    if (m_showScaleContextMenu)
+    {
+        auto entity = getActiveEntity();
+        if (!entity.isValid())
+        {
+            m_showScaleContextMenu = false;
+        }
+        else
+        {
+            const auto pos = getCursorPos();
+            ImGui::SetNextWindowPos(pos, ImGuiCond_Appearing);
+            ImGui::SetNextWindowSize({ ProjectPanelWidth, 70.f });
+            ImGui::Begin("##scale_window", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoResize);
+
+            auto& tx = entity.getComponent<cro::Transform>();
+            auto scale = tx.getScale();
+            ImGui::Text("Scale Selected Model");
+            ImGui::SetNextItemWidth(-1.f);
+            if (ImGui::SliderFloat("##scale", &scale[0], 0.f, MaxSkyboxScale, "%.2f", ImGuiSliderFlags_ClampOnInput))
+            {
+                scale[0] = std::clamp(scale[0], 0.f, MaxSkyboxScale);
+                scale = glm::vec3(scale[0]);
+                tx.setScale(scale);
+            }
+            if (ImGui::IsItemActive())
+            {
+                m_waitFrameMenu = true;
+            }
+            if (ImGui::IsItemActivated())
+            {
+                pushTransform();
+            }
+
+            if (!ImGui::IsWindowHovered()
+                && !m_waitFrameMenu)
+            {
+                m_showScaleContextMenu = false;
+            }
+            m_waitFrameMenu = false;
+            ImGui::End();
         }
     }
 }

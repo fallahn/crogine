@@ -222,9 +222,9 @@ static inline void drawBackgroundColour(cro::Colour& dst, bool* visible)
 
 //-----Input configuration------//
 
-static inline void drawMouseControls(EditorSettings& editorSettings, bool* visible)
+static inline void drawMouseControls(EditorSettings& editorSettings)
 {
-    if (*visible)
+    if (editorSettings.drawMouseSettings)
     {
         if (ImGui::OpenPopup("Mouse Controls"))
         {
@@ -253,7 +253,7 @@ static inline void drawMouseControls(EditorSettings& editorSettings, bool* visib
             ImGui::NewLine();
             if (ImGui::Button("Close##mouse"))
             {
-                *visible = false;
+                editorSettings.drawMouseSettings = false;
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
@@ -261,9 +261,9 @@ static inline void drawMouseControls(EditorSettings& editorSettings, bool* visib
     }
 }
 
-static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam, bool* visible)
+static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam)
 {
-    if (*visible)
+    if (es.drawCameraSettings)
     {
         const auto WindowSize = glm::vec2(cro::App::getWindow().getSize());
 
@@ -273,7 +273,7 @@ static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam, bool
         ImGui::SetNextWindowSize(DisplaySize);
         ImGui::SetNextWindowPos(DisplayPos);
 
-        if (ImGui::Begin("Controls", visible, ImGuiWindowFlags_NoResize))
+        if (ImGui::Begin("Controls", &es.drawCameraSettings, ImGuiWindowFlags_NoResize))
         {
             ImGui::SeparatorText("3D Camera");
             ImGui::Text("Hold Right Mouse Button To Activate");
@@ -323,7 +323,7 @@ static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam, bool
 
             ImGui::NewLine();
             ImGui::SeparatorText("Shortcuts");
-            ImGui::Text("T: Translate Model\nR: Rotate Model\nDelete: Remove Selected Model\nTab: Next View\nShift+Tab: Previous view\nCtrl+N: Toggle Night View");
+            ImGui::Text("T: Translate Model\nR: Rotate Model\nS: Scale Model\nDelete: Remove Selected Model\nTab: Next View\nShift+Tab: Previous view\nShift+N: Toggle Night View");
             ImGui::Text("Ctrl+C: Copy Selected Transform\nCtrl+V: Paste Copied Transform To Selected Model\nCtrl+Z: Undo Last Transform");
             ImGui::Text("Ctrl+R: Reset current transform.");
             helpMarker("This resets the currently active transform (eg rotation or translation) to zero for the active model.");
