@@ -30,8 +30,10 @@ source distribution.
 #pragma once
 
 #include "EditorConsts.hpp"
+#include "MessageIDs.hpp"
 #include "SharedProjectData.hpp"
 
+#include <crogine/core/App.hpp>
 #include <crogine/core/Console.hpp>
 #include <crogine/core/Mouse.hpp>
 #include <crogine/detail/ModelBinary.hpp>
@@ -57,16 +59,6 @@ static inline constexpr std::array BadChars =
 //filters filename in place to remove illegal file chars
 static inline void filterFileName(std::string& filename)
 {
-    //cro::Util::String::replace(filename, '/', '_');
-    //cro::Util::String::replace(filename, '\\', '_');
-    //cro::Util::String::replace(filename, '\'', '_');
-    //cro::Util::String::replace(filename, '\"', '_');
-    //cro::Util::String::replace(filename, ':', '_');
-    //cro::Util::String::replace(filename, '|', '_');
-    //cro::Util::String::replace(filename, '?', '_');
-    //cro::Util::String::replace(filename, '*', '_');
-    //cro::Util::String::replace(filename, '<', '_');
-    //cro::Util::String::replace(filename, '>', '_');
     for (auto c : BadChars)
     {
         cro::Util::String::replace(filename, c, '_');
@@ -482,24 +474,54 @@ static inline void drawModelBrowser(const std::array<std::vector<ModelInfo>, Mod
                     if (info.thumbnail)
                     {
                         ImGui::Image(*info.thumbnail, { 96.f, 96.f }, { 0.f, 1.f }, { 1.f, 0.f });
-                    }
 
-                    if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID))
-                    {
-                        //set payload to carry the model info
-                        ImGui::SetDragDropPayload("MODEL", &info, sizeof(ModelInfo));
-
-                        //display preview
-                        ImGui::Text("%s", U8PATH_CAST(info.path.filename()));
-                        if (info.thumbnail)
+                        if (ImGui::IsItemHovered() //othwerise we get double clicked for entire frame...
+                            && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)
+                            && info.type == ModelInfo::Project)
                         {
-                            ImGui::Image(*info.thumbnail, { 64.f, 64.f }, { 0.f, 1.f }, { 1.f, 0.f });
+                            //open model edit window
+                            auto* msg = cro::App::postMessage<ModelBrowserEvent>(MessageID::ModelMessage);
+                            msg->type = ModelBrowserEvent::Edit;
+                            msg->info = &info;
                         }
-                        ImGui::EndDragDropSource();
-                    }
 
+                        if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID))
+                        {
+                            //set payload to carry the model info
+                            ImGui::SetDragDropPayload("MODEL", &info, sizeof(ModelInfo));
+
+                            //display preview
+                            ImGui::Text("%s", U8PATH_CAST(info.path.filename()));
+                            if (info.thumbnail)
+                            {
+                                ImGui::Image(*info.thumbnail, { 64.f, 64.f }, { 0.f, 1.f }, { 1.f, 0.f });
+                            }
+                            ImGui::EndDragDropSource();
+                        }
+
+                        //right click options
+                        if (info.type == ModelInfo::Project)
+                        {
+                            if (ImGui::BeginPopupContextItem(("##pop" + uid).c_str()))
+                            {
+                                if (ImGui::Selectable("Edit"))
+                                {
+                                    auto* msg = cro::App::postMessage<ModelBrowserEvent>(MessageID::ModelMessage);
+                                    msg->type = ModelBrowserEvent::Edit;
+                                    msg->info = &info;
+                                }
+                                if (ImGui::Selectable("Delete"))
+                                {
+                                    auto* msg = cro::App::postMessage<ModelBrowserEvent>(MessageID::ModelMessage);
+                                    msg->type = ModelBrowserEvent::Delete;
+                                    msg->info = &info;
+                                }
+                                ImGui::EndPopup();
+                            }
+                        }
+                    }
                     ImGui::EndChild();
-                    toolTip(info.path.filename().string());
+                    toolTip(info.path.filename().string() + "\nDouble click to edit\nRight click for options");
                     ImGui::SameLine();
                     if ((j % ColumnCount) == 0)
                     {

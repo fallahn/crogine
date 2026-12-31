@@ -100,6 +100,7 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     });
 
     //m_editorSettings.skyboxZoom = 1.f;
+    m_gltfImporter.setSkipSecondUV(true);
 }
 
 //public
@@ -269,17 +270,32 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
 
 void SkyboxState::handleMessage(const cro::Message& msg)
 {
-    if (msg.id == cro::Message::UIMessage)
+    switch (msg.id)
+    {
+    default: break;
+    case cro::Message::UIMessage:
     {
         const auto& data = msg.getData<cro::Message::UIEvent>();
         if (data.type == cro::Message::UIEvent::GizmoBegin)
         {
             pushTransform();
         }
-        /*else
+    }
+        break;
+    case MessageID::ModelMessage:
+    {
+        const auto& data = msg.getData<ModelBrowserEvent>();
+        if (data.type == ModelBrowserEvent::Edit)
         {
-            LogI << "Gizmo end" << std::endl;
-        }*/
+            //TODO open edit window
+            LogI << "Open edit window" << std::endl;
+        }
+        else if (data.type == ModelBrowserEvent::Delete)
+        {
+            removeFileFromDisk(data.info->path);
+        }
+    }
+        break;
     }
 
     //always handle messages in case we need to resize the camera for example

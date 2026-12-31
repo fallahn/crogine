@@ -49,6 +49,7 @@ static constexpr std::uint32_t TerrainY = 30u;
 static constexpr std::size_t MaxTreesets = 4;
 
 static constexpr float SkyboxExtents = 10.f; //this is +/-
+static constexpr float MaxSkyboxScale = 3.f;
 
 static inline float getBrowserHeight(float windowHeight)
 {

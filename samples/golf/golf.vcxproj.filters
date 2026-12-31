@@ -1661,6 +1661,9 @@
     <ClInclude Include="src\editor\Memento.hpp">
       <Filter>Header Files\editor</Filter>
     </ClInclude>
+    <ClInclude Include="src\editor\MessageIDs.hpp">
+      <Filter>Header Files\editor</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\golf\OptionsEnum.inl">

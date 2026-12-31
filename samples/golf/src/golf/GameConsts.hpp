@@ -428,7 +428,7 @@ struct ShaderID final
         Beacon,
         Target,
         Bow,
-        Noise,
+        //Noise,
         TestCard,
         BoxBlur,
         TreesetLeaf,

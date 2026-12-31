@@ -578,3 +578,87 @@ std::filesystem::path SkyboxState::importModel()
 
     return outpath;
 }
+
+void SkyboxState::removeFileFromDisk(const std::filesystem::path& filename)
+{
+    if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you wish to delete " + filename.string(), cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
+    {
+        auto path = m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id / filename;
+        std::error_code ec;
+
+        const auto deleteFile = 
+            [&ec](const std::filesystem::path& p)
+            {
+                std::filesystem::remove(p, ec);
+                //LogI << "Deleted " << p << std::endl;
+                if (ec)
+                {
+                    LogW << "Failed to delete file " << p.filename() << ": " << ec.message() << std::endl;
+                }
+            };
+
+        //make sure we tidy up all referenced files
+        //by reading the config first
+        cro::ConfigFile cfg;
+        if (cfg.loadFromFile(path))
+        {
+            auto assetPath = path;
+            for (const auto& prop : cfg.getProperties())
+            {
+                if (prop.getName() == "mesh")
+                {
+                    assetPath.replace_filename(prop.getValue<std::filesystem::path>());
+                    deleteFile(assetPath);
+                }
+            }
+            
+            for (const auto& obj : cfg.getObjects())
+            {
+                if (obj.getName() == "material")
+                {
+                    for (const auto& prop : obj.getProperties())
+                    {
+                        if (prop.getName() == "diffuse")
+                        {
+                            assetPath.replace_filename(prop.getValue<std::filesystem::path>().filename());
+                            deleteFile(assetPath);
+                        }
+                    }
+                }
+            }
+        }
+        
+        deleteFile(path);
+
+        //remove the thumbnail
+        auto thumbPath = m_projectSettings.workingDirectory / "editor/skybox" / path.filename();
+        thumbPath.replace_extension(".png");
+        deleteFile(thumbPath);
+
+        //finally remove all instances from the scene and save so we don't
+        //try loading missing models on next project opening
+        for (auto i = 0u; i < m_scenes.size(); ++i)
+        {
+            auto& entities = m_scenes[i]->getSystem<SkyboxModelSystem>()->getEntities();
+            auto entitySize = entities.size(); //entities aren't removed immediately so we track manually the size to clamp to
+
+            for (auto e : entities)
+            {
+                const auto& name = e.getComponent<SkyboxModel>().name;
+                if (name == filename)
+                {
+                    m_scenes[i]->destroyEntity(e);
+                    entitySize--;
+                }
+            }
+            m_skyProperties[i].selectedModelIndex = entitySize == 0u ? 0u :
+                std::clamp(m_skyProperties[i].selectedModelIndex, 0u, static_cast<std::uint32_t>(entitySize - 1));
+        }
+        selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
+        saveSkyboxFiles();
+    }
+
+    //DO THIS LAST AS IT INVALIDATES THE MESSAGE POINTER WHICH BROUGHT US HERE
+    //TODO FIXME!! this is probably going to be the cause of many subtle bugs...
+    refreshModelLists();
+}

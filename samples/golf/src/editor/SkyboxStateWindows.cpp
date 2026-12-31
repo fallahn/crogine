@@ -435,8 +435,9 @@ void SkyboxState::drawPropertiesPanel()
                         auto scale = tx.getScale();
                         ImGui::Text("Scale");
                         ImGui::SetNextItemWidth(ProjectPanelWidth - 80.f);
-                        if (ImGui::SliderFloat("##scale", &scale[0], 0.f, 10.f, "%.2f", ImGuiSliderFlags_ClampOnInput))
+                        if (ImGui::SliderFloat("##scale", &scale[0], 0.f, MaxSkyboxScale, "%.2f", ImGuiSliderFlags_ClampOnInput))
                         {
+                            scale[0] = std::clamp(scale[0], 0.f, MaxSkyboxScale);
                             scale = glm::vec3(scale[0]);
                             tx.setScale(scale);
                         }
@@ -799,7 +800,7 @@ void SkyboxState::drawModelImporter()
                 ImGui::Text("Materials can be edited after import by double clicking the model in the browser");
                 ImGui::NewLine();
                 ImGui::Text("Choose Thumbnail");
-                helpMarker("The editor will attempt to automatically create a thumbnail for new models, however it can vary in quality so you can choose a custom thumbnail here if you prefer.");
+                helpMarker("The editor will attempt to automatically create a thumbnail for new models, however it can vary in quality so you can choose a custom thumbnail here if you prefer. Should be square, automatically resized to 96x96 px");
                 ImGui::SameLine();
                 if (ImGui::Button("Browse##thumbnail"))
                 {
@@ -816,6 +817,16 @@ void SkyboxState::drawModelImporter()
                 }
                 ImGui::NewLine();
 
+                static float sampleRate = 15.f;
+                const auto flags = nodes[m_importNodeIndex].skin == -1 ? ImGuiInputTextFlags_ReadOnly : 0;
+                ImGui::SetNextItemWidth((DisplaySize.x / 4.f) - 24.f);
+                if (ImGui::InputFloat("##samplerate", &sampleRate, 1.f, 5.f, "%.2f", flags))
+                {
+                    m_gltfImporter.setAnimationSampleRate(std::clamp(sampleRate, 2.f, 60.f));
+                    sampleRate = m_gltfImporter.getAnimationSampleRate();
+                }
+                helpMarker("Number of keyframes per second to resample the animation.\nLower values create smaller model files but may lose detail.\n15-20 is usually reasonable.");
+
                 static bool addToScene = false;
                 ImGui::Checkbox("Add to scene after Import", &addToScene);
                 helpMarker("Automatically add this to the skybox once the model is imported");
@@ -826,7 +837,7 @@ void SkyboxState::drawModelImporter()
                 ImGui::NewLine();
                 ImGui::Text("Imported File Name");
                 helpMarker("Unique name for the imported file. Existing files with the same name are overwritten! (Existing names are highlighted in orange)");
-                ImGui::SetNextItemWidth((DisplaySize.x / 2.f) - 24.f);
+                ImGui::SetNextItemWidth((DisplaySize.x / 4.f) - 24.f);
 
                 int popcount = 0;
                 if (fileExists)

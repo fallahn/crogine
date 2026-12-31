@@ -213,4 +213,5 @@ private:
     std::filesystem::path getThumbnailDir(std::int32_t type);
     void createThumbnail(const std::filesystem::path& modelPath, const std::filesystem::path& thumbnailPath);
     std::filesystem::path importModel();
+    void removeFileFromDisk(const std::filesystem::path&); //deleting file from model browser
 };
