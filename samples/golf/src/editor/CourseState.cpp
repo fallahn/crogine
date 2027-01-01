@@ -139,7 +139,8 @@ CourseState::CourseState(cro::StateStack& stack, cro::State::Context context, Sh
 bool CourseState::handleEvent(const cro::Event& evt)
 {
     //handle hotkey/shortcuts here
-    if (evt.type == SDL_EVENT_KEY_DOWN)
+    if (evt.type == SDL_EVENT_KEY_DOWN
+        && !ImGui::GetIO().WantTextInput)
     {
         if (evt.key.mod & SDL_KMOD_CTRL)
         {

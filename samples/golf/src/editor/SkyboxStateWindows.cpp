@@ -350,11 +350,13 @@ void SkyboxState::drawPropertiesPanel()
                         ImGui::NewLine();
                         ImGui::SeparatorText("Selected Item");
                         ImGui::Text("%s", entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<PropModel>().name.c_str());
-                        ImGui::RadioButton("Translate", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::TRANSLATE);
-                        toolTip("Shortcut: T");
-                        ImGui::SameLine();
+                        //removing scale and rotate has kinda rendered this moot :)
+                        /*ImGui::RadioButton("Translate", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::TRANSLATE);
+                        toolTip("Shortcut: T");*/
+                        //rotation is *mostly* OK but tends to mess with scale in wierd edge cases... :/
+                        /*ImGui::SameLine();
                         ImGui::RadioButton("Rotate", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::ROTATE_Y);
-                        toolTip("Shortcut: R");
+                        toolTip("Shortcut: R");*/
                         //ImGuizmo scaling is broken.
                         /*ImGui::SameLine();
                         ImGui::RadioButton("Scale", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::SCALE);
@@ -410,12 +412,12 @@ void SkyboxState::drawPropertiesPanel()
                             -cro::Util::Const::PI, cro::Util::Const::PI, "%.2f", ImGuiSliderFlags_ClampOnInput))
                         {
                             tx.setRotation(glm::quat(m_skyProperties[m_sceneIndex].selectedModelOrientation));
-                            m_gizmoTransform = tx.getLocalTransform();
+                            //m_gizmoTransform = tx.getLocalTransform();
                         }
                         if (ImGui::IsItemActivated())
                         {
                             pushTransform();
-                            m_gizmoMode = ImGuizmo::OPERATION::ROTATE_Y;
+                            //m_gizmoMode = ImGuizmo::OPERATION::ROTATE_Y;
                         }
                         toolTip("NOTE: this is +/- PI radians. Ctrl+Click for manual input");
                         ImGui::SameLine();
@@ -917,13 +919,22 @@ void SkyboxState::drawModelImporter()
     }
 }
 
+void SkyboxState::showContextMenu(std::int32_t id)
+{
+    assert(id < ContextID::Count);
+    m_contextMenus[id] = true;
+    m_waitFrameMenu = true;
+
+    //TODO pick the position here too?
+}
+
 void SkyboxState::drawContextMenus()
 {
     const auto getCursorPos = 
-        []()
+        [](glm::vec2 displaySize)
         {
             auto mousePos = cro::Mouse::getPosition();
-            mousePos -= glm::vec2(16.f);
+            mousePos -= displaySize / 2.f;// glm::vec2(16.f);
 
             const auto windowSize = glm::vec2(cro::App::getWindow().getSize());
             mousePos = glm::clamp(mousePos, glm::vec2(0.f), windowSize);
@@ -945,79 +956,124 @@ void SkyboxState::drawContextMenus()
             }
         };
 
-    if (m_showModelContextMenu)
+    if (m_contextMenus[ContextID::Model])
     {
         //displays a context menu if a model is selected
         auto entity = getActiveEntity();
         if (!entity.isValid())
         {
-            m_showModelContextMenu = false;
+            m_contextMenus[ContextID::Model] = false;
         }
         else
         {
-            const auto pos = getCursorPos();
+            static constexpr glm::vec2 DisplaySize = { 250.f, 104.f };
+            const auto pos = getCursorPos(DisplaySize);
             ImGui::SetNextWindowPos(pos, ImGuiCond_Appearing);
-            ImGui::SetNextWindowSize({ 250.f, 104.f });
+            ImGui::SetNextWindowSize(DisplaySize);
             ImGui::Begin("##model_window", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoResize);
 
             if (ImGui::Selectable("Copy Transform           (Ctrl+C)"))
             {
                 LogI << "buns" << std::endl;
                 copyTransform();
-                m_showModelContextMenu = false;
+                m_contextMenus[ContextID::Model] = false;
             }
             if (ImGui::Selectable("Paste Transform          (Ctrl+V)"))
             {
                 pasteTransform();
-                m_showModelContextMenu = false;
+                m_contextMenus[ContextID::Model] = false;
             }
 
             if (ImGui::Selectable("Duplicate                (Ctrl+D)"))
             {
                 duplicateSkyboxModel(false);
-                m_showModelContextMenu = false;
+                m_contextMenus[ContextID::Model] = false;
             }
 
             if (ImGui::Selectable("Duplicate to Other (Ctrl+Shift+D)"))
             {
                 duplicateSkyboxModel(true);
-                m_showModelContextMenu = false;
+                m_contextMenus[ContextID::Model] = false;
             }
             if (ImGui::Selectable("Remove                   (Delete)"))
             {
                 removeModel(m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities());
-                m_showModelContextMenu = false;
+                m_contextMenus[ContextID::Model] = false;
             }
 
             if (!ImGui::IsWindowHovered()
                 && !m_waitFrameMenu)
             {
-                m_showModelContextMenu = false;
+                m_contextMenus[ContextID::Model] = false;
             }
             m_waitFrameMenu = false;
             ImGui::End();
         }
     }
 
-    if (m_showScaleContextMenu)
+    static constexpr glm::vec2 TxDisplaySize = { ProjectPanelWidth, 70.f };
+
+    if (m_contextMenus[ContextID::Rotation])
     {
         auto entity = getActiveEntity();
         if (!entity.isValid())
         {
-            m_showScaleContextMenu = false;
+            m_contextMenus[ContextID::Rotation] = false;
         }
         else
         {
-            const auto pos = getCursorPos();
+            const auto pos = getCursorPos(TxDisplaySize);
             ImGui::SetNextWindowPos(pos, ImGuiCond_Appearing);
-            ImGui::SetNextWindowSize({ ProjectPanelWidth, 70.f });
+            ImGui::SetNextWindowSize(TxDisplaySize);
+            ImGui::Begin("##rotate_window", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoResize);
+
+            auto& tx = entity.getComponent<cro::Transform>();
+            auto scale = tx.getScale();
+            ImGui::Text("Rotate Selected Model");
+            ImGui::SetNextItemWidth(-1.f);
+            if (ImGui::SliderFloat("##rotation_quick", &m_skyProperties[m_sceneIndex].selectedModelOrientation[1],
+                -cro::Util::Const::PI, cro::Util::Const::PI, "%.2f", ImGuiSliderFlags_ClampOnInput))
+            {
+                tx.setRotation(glm::quat(m_skyProperties[m_sceneIndex].selectedModelOrientation));
+            }
+            if (ImGui::IsItemActive())
+            {
+                m_waitFrameMenu = true;
+            }
+            if (ImGui::IsItemActivated())
+            {
+                pushTransform();
+            }
+
+            if (!ImGui::IsWindowHovered()
+                && !m_waitFrameMenu)
+            {
+                m_contextMenus[ContextID::Rotation] = false;
+            }
+            m_waitFrameMenu = false;
+            ImGui::End();
+        }
+    }
+
+    if (m_contextMenus[ContextID::Scale])
+    {
+        auto entity = getActiveEntity();
+        if (!entity.isValid())
+        {
+            m_contextMenus[ContextID::Scale] = false;
+        }
+        else
+        {
+            const auto pos = getCursorPos(TxDisplaySize);
+            ImGui::SetNextWindowPos(pos, ImGuiCond_Appearing);
+            ImGui::SetNextWindowSize(TxDisplaySize);
             ImGui::Begin("##scale_window", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoResize);
 
             auto& tx = entity.getComponent<cro::Transform>();
             auto scale = tx.getScale();
             ImGui::Text("Scale Selected Model");
             ImGui::SetNextItemWidth(-1.f);
-            if (ImGui::SliderFloat("##scale", &scale[0], 0.f, MaxSkyboxScale, "%.2f", ImGuiSliderFlags_ClampOnInput))
+            if (ImGui::SliderFloat("##scale_quick", &scale[0], 0.f, MaxSkyboxScale, "%.2f", ImGuiSliderFlags_ClampOnInput))
             {
                 scale[0] = std::clamp(scale[0], 0.f, MaxSkyboxScale);
                 scale = glm::vec3(scale[0]);
@@ -1035,7 +1091,7 @@ void SkyboxState::drawContextMenus()
             if (!ImGui::IsWindowHovered()
                 && !m_waitFrameMenu)
             {
-                m_showScaleContextMenu = false;
+                m_contextMenus[ContextID::Scale] = false;
             }
             m_waitFrameMenu = false;
             ImGui::End();

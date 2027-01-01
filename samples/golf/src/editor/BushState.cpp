@@ -120,7 +120,8 @@ BushState::BushState(cro::StateStack& stack, cro::State::Context context, const 
 //public
 bool BushState::handleEvent(const cro::Event& evt)
 {
-    if (evt.type == SDL_EVENT_KEY_DOWN)
+    if (evt.type == SDL_EVENT_KEY_DOWN
+        && !ImGui::GetIO().WantTextInput)
     {
         //keyboard shortcuts
         if (evt.key.mod & SDL_KMOD_CTRL)

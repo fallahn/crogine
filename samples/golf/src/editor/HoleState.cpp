@@ -68,6 +68,11 @@ HoleState::HoleState(cro::StateStack& stack, cro::State::Context context, Shared
 //public
 bool HoleState::handleEvent(const cro::Event& evt)
 {
+    if (!ImGui::GetIO().WantTextInput)
+    {
+        //TODO keyboard shortcuts
+    }
+
     if (ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantCaptureKeyboard)
     {
         return false;

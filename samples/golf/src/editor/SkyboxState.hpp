@@ -197,8 +197,16 @@ private:
     void pushTransform(); //store the transform on the Memento stack
     void undo();
 
-    bool m_showModelContextMenu;
-    bool m_showScaleContextMenu;
+    //TODO context menus might be worth recycling to hole editor
+    struct ContextID final
+    {
+        enum
+        {
+            Model, Rotation, Scale,
+            Count
+        };
+    };
+    std::array<bool, ContextID::Count> m_contextMenus = {};
     bool m_waitFrameMenu; //hack to force imgui to wait one frame before returning if we are hovered...
 
     /*---SkyboxStateWindows.cpp---*/
@@ -207,6 +215,7 @@ private:
     void drawManipulator();
     void drawCameraSelection();
     void drawModelImporter();
+    void showContextMenu(std::int32_t id);
     void drawContextMenus();
 
     /*---SkyboxStateModels.cpp---*/

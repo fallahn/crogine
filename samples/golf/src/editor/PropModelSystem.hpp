@@ -50,7 +50,7 @@ struct PropModel final
     bool selected = false;
 };
 
-//provides a way of filtering out scene-specifc entities as well
+//provides a way of filtering out scene-specific entities as well
 //as creating preview animations such as sky rotation
 class PropModelSystem final : public cro::System
 {

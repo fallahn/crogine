@@ -71,8 +71,6 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
     m_gizmoScale            (1.f),
     m_importNodeIndex       (0),
     m_showImportModel       (false),
-    m_showModelContextMenu  (false),
-    m_showScaleContextMenu  (false),
     m_waitFrameMenu         (false)
 {
     cro::App::getWindow().setTitle("Super Video Golf - Skybox Editor (" + ps.projectSettings.name + ")");
@@ -104,6 +102,7 @@ SkyboxState::SkyboxState(cro::StateStack& stack, cro::State::Context context, Sh
 
     //m_editorSettings.skyboxZoom = 1.f;
     m_gltfImporter.setSkipSecondUV(true);
+    std::fill(m_contextMenus.begin(), m_contextMenus.end(), false);
 }
 
 //public
@@ -112,7 +111,7 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
     //make sure to do this if we drifted the cursor over UI
     if (evt.type == SDL_EVENT_MOUSE_BUTTON_UP)
     {
-        if (evt.button.button == SDL_BUTTON_RIGHT)
+        if (evt.button.button == SDL_BUTTON_MIDDLE)
         {
             //send it to the system so that it can cancel any active input
             m_scenes[m_sceneIndex]->getSystem<CameraControllerSystem>()->handleEvent(evt);
@@ -132,7 +131,7 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
         m_scenes[m_sceneIndex]->getSystem<CameraControllerSystem>()->handleEvent(evt);
         return true;
     }
-    else
+    else if (!ImGui::GetIO().WantTextInput) //dont trigger shortcuts if we're typing
     {
         //handle hotkey/shortcuts here (but only if camera not active)
         if (evt.type == SDL_EVENT_KEY_DOWN)
@@ -210,17 +209,16 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                     m_gizmoMode = ImGuizmo::OPERATION::TRANSLATE;
                     break;
                 case SDLK_R:
-                    m_gizmoMode = ImGuizmo::OPERATION::ROTATE_Y;
+                    //m_gizmoMode = ImGuizmo::OPERATION::ROTATE_Y;
+                    showContextMenu(ContextID::Rotation);
                     break;
                 case SDLK_S:
                     //m_gizmoMode = ImGuizmo::OPERATION::SCALE;
                     //scaling with imguizmo is broken - see https://github.com/CedricGuillemet/ImGuizmo/issues
-                    m_showScaleContextMenu = true;
-                    m_waitFrameMenu = true;
+                    showContextMenu(ContextID::Scale);
                     break;
                 case SDLK_M:
-                    m_showModelContextMenu = true;
-                    m_waitFrameMenu = true;
+                    showContextMenu(ContextID::Model);
                     break;
                 case SDLK_DELETE:
                 {
@@ -266,7 +264,7 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
         //confirm saving project first
         return true;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        if (evt.button.button == SDL_BUTTON_RIGHT
+        if (evt.button.button == SDL_BUTTON_MIDDLE
             && m_editorSettings.skyboxCameraIndices[m_sceneIndex] == CameraIndex::ThreeDee)
         {
             m_scenes[m_sceneIndex]->getActiveCamera().getComponent<CameraController>().active = true;

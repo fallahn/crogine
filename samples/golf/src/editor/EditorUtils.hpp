@@ -276,7 +276,7 @@ static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam)
         if (ImGui::Begin("Controls", &es.drawCameraSettings, ImGuiWindowFlags_NoResize))
         {
             ImGui::SeparatorText("3D Camera");
-            ImGui::Text("Hold Right Mouse Button To Activate");
+            ImGui::Text("Hold Middle Mouse Button To Activate");
             //TODO this needs to read the real ACTIVE state as we might
             //not always toggle this on mouse click, eg when we're over a menu
             if (cro::App::getWindow().getMouseCaptured())

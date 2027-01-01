@@ -166,7 +166,7 @@ void CameraControllerSystem::handleEvent(const cro::Event& evt)
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
         //if user lets go of mouse reset all input
-        if (evt.button.button == SDL_BUTTON_RIGHT)
+        if (evt.button.button == SDL_BUTTON_MIDDLE)
         {
             m_input.buttonFlags = 0;
         }
