@@ -27,9 +27,9 @@ source distribution.
 
 -----------------------------------------------------------------------*/
 
+#include "PropModelSystem.hpp"
 #include "SkyboxState.hpp"
 #include "SharedMaterialData.hpp"
-#include "SkyboxModelSystem.hpp"
 
 namespace
 {
@@ -44,8 +44,8 @@ void SkyboxState::addSkyboxModel(const std::filesystem::path& path, const Transf
             entity.addComponent<cro::Transform>().setPosition(tx.position);
             entity.getComponent<cro::Transform>().setRotation(tx.rotation);
             entity.getComponent<cro::Transform>().setScale(tx.scale);
-            entity.addComponent<SkyboxModel>().name = U8PATH_CAST(path.filename());
-            entity.getComponent<SkyboxModel>().path = path.parent_path();
+            entity.addComponent<PropModel>().name = U8PATH_CAST(path.filename());
+            entity.getComponent<PropModel>().path = path.parent_path();
             md.createModel(entity);
 
 
@@ -77,8 +77,8 @@ void SkyboxState::addSkyboxModel(const std::filesystem::path& path, const Transf
                         //track the indices if this is for the editor
                         if (matID == m_sharedMaterials.materialIDs[MaterialID::HorizonSun])
                         {
-                            entity.getComponent<SkyboxModel>().materialIndices.push_back(i);
-                            entity.getComponent<SkyboxModel>().skylight = true;
+                            entity.getComponent<PropModel>().materialIndices.push_back(i);
+                            entity.getComponent<PropModel>().skylight = true;
                         }
                     }
                 }
@@ -88,7 +88,7 @@ void SkyboxState::addSkyboxModel(const std::filesystem::path& path, const Transf
             //calling selectModel() when done (below)
             m_scenes[sceneIndex]->simulate(0.f);
             m_skyProperties[sceneIndex].selectedModelIndex 
-                = static_cast<std::uint32_t>(m_scenes[sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities().size()) - 1u;
+                = static_cast<std::uint32_t>(m_scenes[sceneIndex]->getSystem<PropModelSystem>()->getEntities().size()) - 1u;
         };
 
     if (!path.empty())
@@ -110,9 +110,9 @@ void SkyboxState::addSkyboxModel(const std::filesystem::path& path, const Transf
 
 void SkyboxState::duplicateSkyboxModel(bool toOtherScene)
 {
-    auto source = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities()[m_skyProperties[m_sceneIndex].selectedModelIndex];
+    auto source = m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities()[m_skyProperties[m_sceneIndex].selectedModelIndex];
 
-    const auto& modelData = source.getComponent<SkyboxModel>();
+    const auto& modelData = source.getComponent<PropModel>();
     auto path = m_projectSettings.workingDirectory / "golf/models/skybox" / m_projectSettings.id / modelData.name;
     if (!cro::FileSystem::fileExists(path))
     {
@@ -137,13 +137,13 @@ void SkyboxState::duplicateSkyboxModel(bool toOtherScene)
 
 void SkyboxState::selectModel(std::uint32_t index)
 {
-    auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+    auto& entities = m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities();
     if (!entities.empty())
     {
         //unselect old
-        entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().selected = false;
+        entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<PropModel>().selected = false;
         m_skyProperties[m_sceneIndex].selectedModelIndex = index;
-        entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().selected = true;
+        entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<PropModel>().selected = true;
 
         auto bb = entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<cro::Model>().getMeshData().boundingBox;
         //TODO offset for non-central origin
@@ -170,7 +170,7 @@ void SkyboxState::removeModel(std::vector<cro::Entity>& entities)
 {
     if (!entities.empty())
     {
-        const auto& name = entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().name;
+        const auto& name = entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<PropModel>().name;
         if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you want to remove " + name + "?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
         {
             m_scenes[m_sceneIndex]->destroyEntity(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]);
@@ -577,11 +577,11 @@ std::filesystem::path SkyboxState::importModel()
 
         for (auto i = 0u; i < m_scenes.size(); ++i)
         {
-            auto& entities = m_scenes[i]->getSystem<SkyboxModelSystem>()->getEntities();
+            auto& entities = m_scenes[i]->getSystem<PropModelSystem>()->getEntities();
             m_sceneIndex = i;
             for (auto e : entities)
             {
-                if (e.getComponent<SkyboxModel>().name == outpath.filename())
+                if (e.getComponent<PropModel>().name == outpath.filename())
                 {
                     const auto& tx = e.getComponent<cro::Transform>();
                     addSkyboxModel(outpath, { tx.getPosition(), tx.getRotation(), tx.getScale() }, true);
@@ -665,12 +665,12 @@ void SkyboxState::removeFileFromDisk(const std::filesystem::path& filename)
         //try loading missing models on next project opening
         for (auto i = 0u; i < m_scenes.size(); ++i)
         {
-            auto& entities = m_scenes[i]->getSystem<SkyboxModelSystem>()->getEntities();
+            auto& entities = m_scenes[i]->getSystem<PropModelSystem>()->getEntities();
             auto entitySize = entities.size(); //entities aren't removed immediately so we track manually the size to clamp to
 
             for (auto e : entities)
             {
-                const auto& name = e.getComponent<SkyboxModel>().name;
+                const auto& name = e.getComponent<PropModel>().name;
                 if (name == filename)
                 {
                     m_scenes[i]->destroyEntity(e);

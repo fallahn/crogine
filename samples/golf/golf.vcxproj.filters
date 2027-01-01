@@ -798,7 +798,7 @@
     <ClCompile Include="src\editor\CameraControllerSystem.cpp">
       <Filter>Source Files\editor</Filter>
     </ClCompile>
-    <ClCompile Include="src\editor\SkyboxModelSystem.cpp">
+    <ClCompile Include="src\editor\PropModelSystem.cpp">
       <Filter>Source Files\editor</Filter>
     </ClCompile>
     <ClCompile Include="src\editor\LensFlareCallback.cpp">
@@ -1652,7 +1652,7 @@
     <ClInclude Include="src\editor\SharedProjectData.hpp">
       <Filter>Header Files\editor</Filter>
     </ClInclude>
-    <ClInclude Include="src\editor\SkyboxModelSystem.hpp">
+    <ClInclude Include="src\editor\PropModelSystem.hpp">
       <Filter>Header Files\editor</Filter>
     </ClInclude>
     <ClInclude Include="src\editor\CameraControllerSystem.hpp">

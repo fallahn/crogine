@@ -28,9 +28,9 @@ source distribution.
 -----------------------------------------------------------------------*/
 
 #include "CameraControllerSystem.hpp"
+#include "PropModelSystem.hpp"
 #include "SharedMaterialData.hpp"
 #include "SharedProjectData.hpp"
-#include "SkyboxModelSystem.hpp"
 #include "SkyboxState.hpp"
 #include "../golf/GameConsts.hpp"
 
@@ -74,7 +74,7 @@ void SkyboxState::drawMenuBar()
 
         if (ImGui::BeginMenu("Edit"))
         {
-            const bool available = !m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities().empty();
+            const bool available = !m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities().empty();
             if (ImGui::MenuItem("Copy Transform", "Ctrl+C ", nullptr, available))
             {
                 copyTransform();
@@ -165,7 +165,7 @@ void SkyboxState::drawPropertiesPanel()
 
                 //select active model
                 m_sceneIndex = static_cast<std::int32_t>(t);
-                auto& entities = m_scenes[t]->getSystem<SkyboxModelSystem>()->getEntities();
+                auto& entities = m_scenes[t]->getSystem<PropModelSystem>()->getEntities();
                 if (!entities.empty())
                 {
                     selectModel(m_skyProperties[t].selectedModelIndex);
@@ -305,7 +305,7 @@ void SkyboxState::drawPropertiesPanel()
                 ImGui::NewLine();
                 if (ImGui::CollapsingHeader("Models", ImGuiTreeNodeFlags_DefaultOpen))
                 {
-                    auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+                    auto& entities = m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities();
                     if (!entities.empty())
                     {
                         m_skyProperties[m_sceneIndex].selectedModelIndex = 
@@ -315,7 +315,7 @@ void SkyboxState::drawPropertiesPanel()
                         {
                             for (auto i = 0u; i < entities.size(); ++i)
                             {
-                                const auto& name = entities[i].getComponent<SkyboxModel>().name;
+                                const auto& name = entities[i].getComponent<PropModel>().name;
                                 if (!name.empty())
                                 {
                                     const auto label = name + "##" + std::to_string(i);
@@ -349,7 +349,7 @@ void SkyboxState::drawPropertiesPanel()
 
                         ImGui::NewLine();
                         ImGui::SeparatorText("Selected Item");
-                        ImGui::Text("%s", entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().name.c_str());
+                        ImGui::Text("%s", entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<PropModel>().name.c_str());
                         ImGui::RadioButton("Translate", reinterpret_cast<int*>(&m_gizmoMode), (int)ImGuizmo::OPERATION::TRANSLATE);
                         toolTip("Shortcut: T");
                         ImGui::SameLine();
@@ -391,7 +391,7 @@ void SkyboxState::drawPropertiesPanel()
                         if (ImGui::Button("C##pos", { 14.f, 0.f }))
                         {
                             m_transformClipboard.position = pos;
-                            LogI << "Copied position " << pos << " from " << selectedEnt.getComponent<SkyboxModel>().name << std::endl;
+                            LogI << "Copied position " << pos << " from " << selectedEnt.getComponent<PropModel>().name << std::endl;
                         }
                         toolTip("Copy the position to paste on another model");
                         ImGui::SameLine();
@@ -430,7 +430,7 @@ void SkyboxState::drawPropertiesPanel()
                         if (ImGui::Button("C##rot", { 14.f, 0.f }))
                         {
                             m_transformClipboard.rotation = tx.getRotation();
-                            LogI << "Copied rotation " << m_skyProperties[m_sceneIndex].selectedModelOrientation[1] << " from " << selectedEnt.getComponent<SkyboxModel>().name << std::endl;
+                            LogI << "Copied rotation " << m_skyProperties[m_sceneIndex].selectedModelOrientation[1] << " from " << selectedEnt.getComponent<PropModel>().name << std::endl;
                         }
                         toolTip("Copy the rotation to paste on another model");
                         ImGui::SameLine();
@@ -468,7 +468,7 @@ void SkyboxState::drawPropertiesPanel()
                         if (ImGui::Button("C##sca", { 14.f, 0.f }))
                         {
                             m_transformClipboard.scale = scale;
-                            LogI << "Copied scale " << scale.x << " from " << selectedEnt.getComponent<SkyboxModel>().name << std::endl;
+                            LogI << "Copied scale " << scale.x << " from " << selectedEnt.getComponent<PropModel>().name << std::endl;
                         }
                         toolTip("Copy the scale to paste on another model");
                         ImGui::SameLine();
@@ -516,19 +516,19 @@ void SkyboxState::drawPropertiesPanel()
                             ImGui::Text("Rotation Speed");
                             helpMarker("This model automatically rotates around its centre point, depending on the current wind speed in game - for clouds or balloons. This ignores any rotation property set above");
                             ImGui::SetNextItemWidth(-1.f);
-                            if (ImGui::SliderFloat("##rot_speed", &selectedEnt.getComponent<SkyboxModel>().rotation, 0.f, 8.f, "%.1f", ImGuiSliderFlags_ClampOnInput))
+                            if (ImGui::SliderFloat("##rot_speed", &selectedEnt.getComponent<PropModel>().rotation, 0.f, 8.f, "%.1f", ImGuiSliderFlags_ClampOnInput))
                             {
                                 //this is automatically updated by the callback installed when loading the model
                             }
 
                             //toggle if this model should get darker at night or 'self illuminate' - NOTE skinned models are always darker
                             ImGui::NewLine();
-                            if (ImGui::Checkbox("Illuminate From Sky", &selectedEnt.getComponent<SkyboxModel>().skylight))
+                            if (ImGui::Checkbox("Illuminate From Sky", &selectedEnt.getComponent<PropModel>().skylight))
                             {
                                 //switch material - don't forget we need to update the textures
-                                for (auto idx : selectedEnt.getComponent<SkyboxModel>().materialIndices)
+                                for (auto idx : selectedEnt.getComponent<PropModel>().materialIndices)
                                 {
-                                    const auto matID = selectedEnt.getComponent<SkyboxModel>().skylight ? MaterialID::HorizonSun : MaterialID::Horizon;
+                                    const auto matID = selectedEnt.getComponent<PropModel>().skylight ? MaterialID::HorizonSun : MaterialID::Horizon;
                                     auto material = m_resources.materials.get(m_sharedMaterials.materialIDs[matID]);
 
                                     auto oldMat = selectedEnt.getComponent<cro::Model>().getMaterialData(cro::Mesh::IndexData::Pass::Final, idx);
@@ -574,7 +574,7 @@ void SkyboxState::drawManipulator()
     ImGuiIO& io = ImGui::GetIO();
     ImGuizmo::SetRect(ProjectPanelWidth, InfoBarHeight + ToolBarHeight , io.DisplaySize.x - ProjectPanelWidth, io.DisplaySize.y - (InfoBarHeight + ToolBarHeight + BrowserHeight));
     
-    const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+    const auto& entities = m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities();
 
     if (!entities.empty())
     {
@@ -934,7 +934,7 @@ void SkyboxState::drawContextMenus()
     const auto getActiveEntity = 
         [this]()->cro::Entity
         {
-            const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+            const auto& entities = m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities();
             if (!entities.empty())
             {
                 return entities[m_skyProperties[m_sceneIndex].selectedModelIndex];
@@ -985,7 +985,7 @@ void SkyboxState::drawContextMenus()
             }
             if (ImGui::Selectable("Remove                   (Delete)"))
             {
-                removeModel(m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities());
+                removeModel(m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities());
                 m_showModelContextMenu = false;
             }
 

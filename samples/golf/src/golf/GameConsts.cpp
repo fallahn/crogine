@@ -32,7 +32,7 @@ source distribution.
 #include "CollisionMesh.hpp"
 #include "Terrain.hpp"
 #include "BallSystem.hpp"
-#include "../editor/SkyboxModelSystem.hpp"
+#include "../editor/PropModelSystem.hpp"
 
 #include <crogine/detail/OpenGL.hpp>
 #include <crogine/graphics/MeshData.hpp>
@@ -652,10 +652,10 @@ cro::Entity loadSkybox(const std::filesystem::path& path, cro::Scene& skyScene, 
 
             if (materials.isEditorPreview)
             {
-                entity.addComponent<SkyboxModel>().name = U8PATH_CAST(cro::FileSystem::getFileName(model.path));
-                entity.getComponent<SkyboxModel>().path = std::filesystem::path(model.path).parent_path();
-                entity.getComponent<SkyboxModel>().rotation = std::max(0.f, model.rotation - 360.f);
-                entity.getComponent<SkyboxModel>().skylight = model.useSunlight;
+                entity.addComponent<PropModel>().name = U8PATH_CAST(cro::FileSystem::getFileName(model.path));
+                entity.getComponent<PropModel>().path = std::filesystem::path(model.path).parent_path();
+                entity.getComponent<PropModel>().rotation = std::max(0.f, model.rotation - 360.f);
+                entity.getComponent<PropModel>().skylight = model.useSunlight;
             }
             md.createModel(entity);
 
@@ -715,7 +715,7 @@ cro::Entity loadSkybox(const std::filesystem::path& path, cro::Scene& skyScene, 
                                 if (matID == materials.horizon
                                     || matID == materials.horizonSun)
                                 {
-                                    entity.getComponent<SkyboxModel>().materialIndices.push_back(i);
+                                    entity.getComponent<PropModel>().materialIndices.push_back(i);
                                 }
                             }
                         }

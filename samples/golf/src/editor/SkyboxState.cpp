@@ -28,9 +28,9 @@ source distribution.
 -----------------------------------------------------------------------*/
 
 #include "CameraControllerSystem.hpp"
+#include "PropModelSystem.hpp"
 #include "SharedMaterialData.hpp"
 #include "SharedProjectData.hpp"
-#include "SkyboxModelSystem.hpp"
 #include "SkyboxState.hpp"
 
 #include <crogine/gui/Gui.hpp>
@@ -224,7 +224,7 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                     break;
                 case SDLK_DELETE:
                 {
-                    auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+                    auto& entities = m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities();
                     if (!entities.empty())
                     {
                         removeModel(entities);
@@ -398,14 +398,14 @@ void SkyboxState::addSystems()
     m_dayScene.addSystem<CameraControllerSystem>(mb, m_editorSettings, CameraBounds);
     m_dayScene.addSystem<cro::CameraSystem>(mb);
     m_dayScene.addSystem<cro::ModelRenderer>(mb);
-    m_dayScene.addSystem<SkyboxModelSystem>(mb);
+    m_dayScene.addSystem<PropModelSystem>(mb);
 
     m_nightScene.addSystem<cro::CallbackSystem>(mb);
     m_nightScene.addSystem<cro::SkeletalAnimator>(mb);
     m_nightScene.addSystem<CameraControllerSystem>(mb, m_editorSettings, CameraBounds);
     m_nightScene.addSystem<cro::CameraSystem>(mb);
     m_nightScene.addSystem<cro::ModelRenderer>(mb);
-    m_nightScene.addSystem<SkyboxModelSystem>(mb);
+    m_nightScene.addSystem<PropModelSystem>(mb);
 
     m_thumbnailScene.addSystem<cro::SkeletalAnimator>(mb);
     m_thumbnailScene.addSystem<cro::CameraSystem>(mb);
@@ -810,7 +810,7 @@ void SkyboxState::saveSkyboxFiles()
             {
                 //if (!e.getLabel().empty())
                 {
-                    const auto& properties = e.getComponent<SkyboxModel>();
+                    const auto& properties = e.getComponent<PropModel>();
 
                     const glm::vec3 pos = e.getComponent<cro::Transform>().getPosition();
                     const float rotation = properties.rotation > 0.01f ? (properties.rotation + 360.f) : //auto-rotate
@@ -832,10 +832,10 @@ void SkyboxState::saveSkyboxFiles()
         };
 
     auto path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + ".sbf");
-    writeFile(path, m_dayScene.getSystem</*cro::ModelRenderer*/SkyboxModelSystem>()->getEntities(), 0);
+    writeFile(path, m_dayScene.getSystem</*cro::ModelRenderer*/PropModelSystem>()->getEntities(), 0);
 
     path = m_projectSettings.workingDirectory / "golf/skyboxes" / m_projectSettings.id / (m_projectSettings.name + "_n.sbf");
-    writeFile(path, m_nightScene.getSystem</*cro::ModelRenderer*/SkyboxModelSystem>()->getEntities(), 1);
+    writeFile(path, m_nightScene.getSystem</*cro::ModelRenderer*/PropModelSystem>()->getEntities(), 1);
 }
 
 void SkyboxState::panCamera(const SDL_MouseMotionEvent& evt)
@@ -885,7 +885,7 @@ void SkyboxState::zoomCamera(float amt)
 
 void SkyboxState::resetCurrentTransform()
 {
-    const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+    const auto& entities = m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities();
     if (!entities.empty())
     {
         auto entity = entities[m_skyProperties[m_sceneIndex].selectedModelIndex];
@@ -908,7 +908,7 @@ void SkyboxState::resetCurrentTransform()
 
 void SkyboxState::copyTransform()
 {
-    const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+    const auto& entities = m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities();
     if (!entities.empty())
     {
         auto entity = entities[m_skyProperties[m_sceneIndex].selectedModelIndex];
@@ -917,13 +917,13 @@ void SkyboxState::copyTransform()
         m_transformClipboard.rotation = tx.getRotation();
         m_transformClipboard.scale = tx.getScale();
 
-        cro::Console::print("Copied transform from " + entity.getComponent<SkyboxModel>().name);
+        cro::Console::print("Copied transform from " + entity.getComponent<PropModel>().name);
     }
 }
 
 void SkyboxState::pasteTransform()
 {
-    const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+    const auto& entities = m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities();
     if (!entities.empty())
     {
         auto entity = entities[m_skyProperties[m_sceneIndex].selectedModelIndex];
@@ -935,13 +935,13 @@ void SkyboxState::pasteTransform()
         //updates the UI display
         selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
 
-        cro::Console::print("Pasted transform to " + entity.getComponent<SkyboxModel>().name);
+        cro::Console::print("Pasted transform to " + entity.getComponent<PropModel>().name);
     }
 }
 
 void SkyboxState::pushTransform()
 {
-    const auto& entities = m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+    const auto& entities = m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities();
     if (!entities.empty())
     {
         auto entity = entities[m_skyProperties[m_sceneIndex].selectedModelIndex];
@@ -978,7 +978,7 @@ void SkyboxState::undo()
             }
             else
             {
-                const auto& entities = m_scenes[tx.sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities();
+                const auto& entities = m_scenes[tx.sceneIndex]->getSystem<PropModelSystem>()->getEntities();
                 const auto res = std::find(entities.cbegin(), entities.cend(), tx.entity);
                 CRO_ASSERT(res != entities.cend(), "Something is REALLY wrong if this triggered");
                 selectModel(static_cast<std::uint32_t>(std::distance(entities.cbegin(), res)));

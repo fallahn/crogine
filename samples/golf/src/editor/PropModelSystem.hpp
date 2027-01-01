@@ -34,11 +34,16 @@ source distribution.
 #include <filesystem>
 #include <string>
 
-struct SkyboxModel final
+struct PropModel final
 {
-    std::vector<std::uint32_t> materialIndices; //tracks submesh indices which have Horizon type materals, ie not custom
     std::string name;
     std::filesystem::path path;
+
+    //----skybox specific properties---//
+
+    //tracks submesh indices which have Horizon type
+    //materals, ie not custom so we can toggle Horizon/HorizonSun material
+    std::vector<std::uint32_t> materialIndices;
     float rotation = 0.f; //ie should this model rotate around the centre of the skybox
     bool skylight = false; //gets darker with lack of sunlight else 'self-illuminates'
 
@@ -47,10 +52,10 @@ struct SkyboxModel final
 
 //provides a way of filtering out scene-specifc entities as well
 //as creating preview animations such as sky rotation
-class SkyboxModelSystem final : public cro::System
+class PropModelSystem final : public cro::System
 {
 public:
-    SkyboxModelSystem(cro::MessageBus&);
+    PropModelSystem(cro::MessageBus&);
 
     void process(float) override;
 

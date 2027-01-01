@@ -27,26 +27,26 @@ source distribution.
 
 -----------------------------------------------------------------------*/
 
-#include "SkyboxModelSystem.hpp"
+#include "PropModelSystem.hpp"
 
 #include <crogine/ecs/components/Transform.hpp>
 #include <crogine/util/Constants.hpp>
 
-SkyboxModelSystem::SkyboxModelSystem(cro::MessageBus& mb)
-    : cro::System(mb, typeid(SkyboxModelSystem))
+PropModelSystem::PropModelSystem(cro::MessageBus& mb)
+    : cro::System(mb, typeid(PropModelSystem))
 {
-    requireComponent<SkyboxModel>();
+    requireComponent<PropModel>();
     requireComponent<cro::Transform>();
 }
 
 //public
-void SkyboxModelSystem::process(float dt)
+void PropModelSystem::process(float dt)
 {
     const auto& entities = getEntities();
 
     for (auto entity : entities)
     {
-        const auto currSpeed = (entity.getComponent<SkyboxModel>().rotation * cro::Util::Const::degToRad) / 4.f;
+        const auto currSpeed = (entity.getComponent<PropModel>().rotation * cro::Util::Const::degToRad) / 4.f;
         entity.getComponent<cro::Transform>().rotate(cro::Transform::Y_AXIS, currSpeed * dt);
     }
 }

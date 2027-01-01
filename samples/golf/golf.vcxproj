@@ -702,7 +702,7 @@
     <ClCompile Include="src\editor\HoleState.cpp" />
     <ClCompile Include="src\editor\LensFlareCallback.cpp" />
     <ClCompile Include="src\editor\Memento.cpp" />
-    <ClCompile Include="src\editor\SkyboxModelSystem.cpp" />
+    <ClCompile Include="src\editor\PropModelSystem.cpp" />
     <ClCompile Include="src\editor\SkyboxState.cpp" />
     <ClCompile Include="src\editor\SkyboxStateModels.cpp" />
     <ClCompile Include="src\editor\SkyboxStateWindows.cpp" />
@@ -930,7 +930,7 @@
     <ClInclude Include="src\editor\MessageIDs.hpp" />
     <ClInclude Include="src\editor\SharedMaterialData.hpp" />
     <ClInclude Include="src\editor\SharedProjectData.hpp" />
-    <ClInclude Include="src\editor\SkyboxModelSystem.hpp" />
+    <ClInclude Include="src\editor\PropModelSystem.hpp" />
     <ClInclude Include="src\editor\SkyboxState.hpp" />
     <ClInclude Include="src\ErrorCheck.hpp" />
     <ClInclude Include="src\golf\AvatarAnimation.hpp" />
