@@ -150,7 +150,7 @@ private:
     {
         glm::quat rotation = cro::Transform::QUAT_IDENTITY;
         glm::vec3 position = glm::vec3(0.f);
-        glm::vec2 scale = glm::vec3(1.f);
+        glm::vec3 scale = glm::vec3(1.f);
 
         TransformData() = default;
         TransformData(glm::vec3 p) : position(p) {}
@@ -196,7 +196,6 @@ private:
     void pasteTransform();
     void pushTransform(); //store the transform on the Memento stack
     void undo();
-    void removeModel(std::vector<cro::Entity>& entities);
 
     bool m_showModelContextMenu;
     bool m_showScaleContextMenu;
@@ -214,6 +213,7 @@ private:
     void addSkyboxModel(const std::filesystem::path&, const TransformData& transform, bool forceReload = false);
     void duplicateSkyboxModel(bool duplicateToOtherScene);
     void selectModel(std::uint32_t index); //uses current index from sky properties.
+    void removeModel(std::vector<cro::Entity>& entities);
     void refreshModelLists();
     void checkModelDragDrop();
     std::filesystem::path getThumbnailDir(std::int32_t type);

@@ -130,20 +130,16 @@ void SkyboxState::drawPropertiesPanel()
     {
         for (auto t = 0u; t < TabNames.size(); ++t)
         {
-            std::int32_t flags = 0;
-            bool shortcutToggled = false;
 
-            if (flags == 0)
-            {
-                //check if we requested a change via shortcut
-                flags = m_skyProperties[t].requestedTab;
-                m_skyProperties[t].requestedTab = 0;
-                shortcutToggled = true;
-            }
+            //check if we requested a change via shortcut
+            auto flags = m_skyProperties[t].requestedTab;
+            m_skyProperties[t].requestedTab = 0;
+            bool shortcutToggled = flags != 0;
+
 
             if ((m_sceneIndex == 0 && m_editorSettings.previewNightMode && t == 1u)
                 || (m_sceneIndex == 1 && !m_editorSettings.previewNightMode && t == 0u)
-                || flags != 0) //shortcut requested
+                || shortcutToggled) //shortcut requested
             {
                 flags = ImGuiTabItemFlags_SetSelected;
 
@@ -956,6 +952,50 @@ void SkyboxState::drawContextMenus()
         if (!entity.isValid())
         {
             m_showModelContextMenu = false;
+        }
+        else
+        {
+            const auto pos = getCursorPos();
+            ImGui::SetNextWindowPos(pos, ImGuiCond_Appearing);
+            ImGui::SetNextWindowSize({ 250.f, 104.f });
+            ImGui::Begin("##model_window", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoResize);
+
+            if (ImGui::Selectable("Copy Transform           (Ctrl+C)"))
+            {
+                LogI << "buns" << std::endl;
+                copyTransform();
+                m_showModelContextMenu = false;
+            }
+            if (ImGui::Selectable("Paste Transform          (Ctrl+V)"))
+            {
+                pasteTransform();
+                m_showModelContextMenu = false;
+            }
+
+            if (ImGui::Selectable("Duplicate                (Ctrl+D)"))
+            {
+                duplicateSkyboxModel(false);
+                m_showModelContextMenu = false;
+            }
+
+            if (ImGui::Selectable("Duplicate to Other (Ctrl+Shift+D)"))
+            {
+                duplicateSkyboxModel(true);
+                m_showModelContextMenu = false;
+            }
+            if (ImGui::Selectable("Remove                   (Delete)"))
+            {
+                removeModel(m_scenes[m_sceneIndex]->getSystem<SkyboxModelSystem>()->getEntities());
+                m_showModelContextMenu = false;
+            }
+
+            if (!ImGui::IsWindowHovered()
+                && !m_waitFrameMenu)
+            {
+                m_showModelContextMenu = false;
+            }
+            m_waitFrameMenu = false;
+            ImGui::End();
         }
     }
 

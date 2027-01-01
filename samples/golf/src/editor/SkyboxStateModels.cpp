@@ -120,7 +120,8 @@ void SkyboxState::duplicateSkyboxModel(bool toOtherScene)
         path = "assets/golf/models/skybox/" + modelData.name;
     }
 
-    const auto old = m_sceneIndex;
+    const auto oldScene = m_sceneIndex;
+    const auto oldDup = m_editorSettings.duplicateSkyboxModels; //temp disable this as we don't want addSkyboxModel() duplicating too....
     if (toOtherScene)
     {
         m_sceneIndex = (m_sceneIndex + 1) % 2;
@@ -128,7 +129,8 @@ void SkyboxState::duplicateSkyboxModel(bool toOtherScene)
 
     const auto& tx = source.getComponent<cro::Transform>();
     addSkyboxModel(path, {tx.getPosition(), tx.getRotation(), tx.getScale()});
-    m_sceneIndex = old;
+    m_sceneIndex = oldScene;
+    m_editorSettings.duplicateSkyboxModels = oldDup;
 
     LogI << "Duplicated " << modelData.name << std::endl;
 }
@@ -150,6 +152,7 @@ void SkyboxState::selectModel(std::uint32_t index)
         sourceTx.addChild(m_wireframeModels[m_sceneIndex][WireframeID::ModelBounds].getComponent<cro::Transform>());
         m_wireframeModels[m_sceneIndex][WireframeID::ModelBounds].getComponent<cro::Transform>().setScale(((bb[1] - bb[0]) / 2.f));
         m_wireframeModels[m_sceneIndex][WireframeID::ModelBounds].getComponent<cro::Transform>().setPosition(bb.getCentre());
+        m_wireframeModels[m_sceneIndex][WireframeID::ModelBounds].getComponent<cro::Model>().setHidden(false);
 
 
         //only pick the euler rotation here, once
@@ -160,6 +163,29 @@ void SkyboxState::selectModel(std::uint32_t index)
         //we keep the scale separate (as it is in the component anyway) to make it easier
         //to extract and apply to the model when the gizmo has rotation
         m_gizmoScale = glm::scale(glm::mat4(1.f), entities[index].getComponent<cro::Transform>().getScale());
+    }
+}
+
+void SkyboxState::removeModel(std::vector<cro::Entity>& entities)
+{
+    if (!entities.empty())
+    {
+        const auto& name = entities[m_skyProperties[m_sceneIndex].selectedModelIndex].getComponent<SkyboxModel>().name;
+        if (cro::FileSystem::showMessageBox("Confirm", "Are you sure you want to remove " + name + "?", cro::FileSystem::YesNo) == cro::DialogueResult::Yes)
+        {
+            m_scenes[m_sceneIndex]->destroyEntity(entities[m_skyProperties[m_sceneIndex].selectedModelIndex]);
+            if (m_skyProperties[m_sceneIndex].selectedModelIndex > 0u)
+            {
+                m_skyProperties[m_sceneIndex].selectedModelIndex--;
+            }
+            selectModel(m_skyProperties[m_sceneIndex].selectedModelIndex);
+        }
+    }
+
+    if (entities.size() == 1)
+    {
+        //we've just removed the last model
+        m_wireframeModels[WireframeID::ModelBounds][m_sceneIndex].getComponent<cro::Model>().setHidden(true);
     }
 }
 
