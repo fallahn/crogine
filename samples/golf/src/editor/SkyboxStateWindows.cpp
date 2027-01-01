@@ -966,42 +966,47 @@ void SkyboxState::drawContextMenus()
         }
         else
         {
-            static constexpr glm::vec2 DisplaySize = { 250.f, 104.f };
+            static constexpr glm::vec2 DisplaySize = { 266.f, 128.f };
             const auto pos = getCursorPos(DisplaySize);
             ImGui::SetNextWindowPos(pos, ImGuiCond_Appearing);
             ImGui::SetNextWindowSize(DisplaySize);
             ImGui::Begin("##model_window", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoResize);
+            ImGui::Text("%s", entity.getComponent<PropModel>().name.c_str());
 
-            if (ImGui::Selectable("Copy Transform           (Ctrl+C)"))
+            //hmmm Selectable only seems to return true when wrapped in a listbox
+            if (ImGui::BeginListBox("##funt", {-1.f, -2.f}))
             {
-                LogI << "buns" << std::endl;
-                copyTransform();
-                m_contextMenus[ContextID::Model] = false;
-            }
-            if (ImGui::Selectable("Paste Transform          (Ctrl+V)"))
-            {
-                pasteTransform();
-                m_contextMenus[ContextID::Model] = false;
+                if (ImGui::Selectable("Copy Transform             (Ctrl+C)"))
+                {
+                    copyTransform();
+                    m_contextMenus[ContextID::Model] = false;
+                }
+                if (ImGui::Selectable("Paste Transform            (Ctrl+V)"))
+                {
+                    pasteTransform();
+                    m_contextMenus[ContextID::Model] = false;
+                }
+
+                if (ImGui::Selectable("Duplicate                  (Ctrl+D)"))
+                {
+                    duplicateSkyboxModel(false);
+                    m_contextMenus[ContextID::Model] = false;
+                }
+
+                if (ImGui::Selectable("Duplicate to Other   (Ctrl+Shift+D)"))
+                {
+                    duplicateSkyboxModel(true);
+                    m_contextMenus[ContextID::Model] = false;
+                }
+                if (ImGui::Selectable("Remove                     (Delete)"))
+                {
+                    removeModel(m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities());
+                    m_contextMenus[ContextID::Model] = false;
+                }
+                ImGui::EndListBox();
             }
 
-            if (ImGui::Selectable("Duplicate                (Ctrl+D)"))
-            {
-                duplicateSkyboxModel(false);
-                m_contextMenus[ContextID::Model] = false;
-            }
-
-            if (ImGui::Selectable("Duplicate to Other (Ctrl+Shift+D)"))
-            {
-                duplicateSkyboxModel(true);
-                m_contextMenus[ContextID::Model] = false;
-            }
-            if (ImGui::Selectable("Remove                   (Delete)"))
-            {
-                removeModel(m_scenes[m_sceneIndex]->getSystem<PropModelSystem>()->getEntities());
-                m_contextMenus[ContextID::Model] = false;
-            }
-
-            if (!ImGui::IsWindowHovered()
+            if (!(ImGui::IsItemHovered() || ImGui::IsWindowHovered())
                 && !m_waitFrameMenu)
             {
                 m_contextMenus[ContextID::Model] = false;
@@ -1029,7 +1034,7 @@ void SkyboxState::drawContextMenus()
 
             auto& tx = entity.getComponent<cro::Transform>();
             auto scale = tx.getScale();
-            ImGui::Text("Rotate Selected Model");
+            ImGui::Text("Rotate %s", entity.getComponent<PropModel>().name.c_str());
             ImGui::SetNextItemWidth(-1.f);
             if (ImGui::SliderFloat("##rotation_quick", &m_skyProperties[m_sceneIndex].selectedModelOrientation[1],
                 -cro::Util::Const::PI, cro::Util::Const::PI, "%.2f", ImGuiSliderFlags_ClampOnInput))
@@ -1071,7 +1076,7 @@ void SkyboxState::drawContextMenus()
 
             auto& tx = entity.getComponent<cro::Transform>();
             auto scale = tx.getScale();
-            ImGui::Text("Scale Selected Model");
+            ImGui::Text("Scale %s", entity.getComponent<PropModel>().name.c_str());
             ImGui::SetNextItemWidth(-1.f);
             if (ImGui::SliderFloat("##scale_quick", &scale[0], 0.f, MaxSkyboxScale, "%.2f", ImGuiSliderFlags_ClampOnInput))
             {

@@ -323,10 +323,11 @@ static inline void drawCameraControls(EditorSettings& es, cro::Camera& cam)
 
             ImGui::NewLine();
             ImGui::SeparatorText("Shortcuts");
-            ImGui::Text("T: Translate Model\nR: Rotate Model\nS: Scale Model\nDelete: Remove Selected Model\nTab: Next View\nShift+Tab: Previous view\nShift+N: Toggle Night View");
+            ImGui::Text("R: Rotate Model\nS: Scale Model\nM: Model Menu\nDelete: Remove Selected Model\n\nTab: Next Scene View\nShift+Tab: Previous Scene view\nShift+N: Toggle Night View");
+            ImGui::NewLine();
             ImGui::Text("Ctrl+C: Copy Selected Transform\nCtrl+V: Paste Copied Transform To Selected Model\nCtrl+Z: Undo Last Transform");
-            ImGui::Text("Ctrl+R: Reset current transform.");
-            helpMarker("This resets the currently active transform (eg rotation or translation) to zero for the active model.");
+            //ImGui::Text("Ctrl+R: Reset current transform.");
+            //helpMarker("This resets the currently active transform (eg rotation or translation) to zero for the active model.");
 
         }
         ImGui::End();

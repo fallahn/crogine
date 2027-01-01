@@ -155,7 +155,7 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                     break;
                 case SDLK_R:
                     //reset the transform of the selected model
-                    resetCurrentTransform();
+                    //resetCurrentTransform();
                     break;
                 case SDLK_C:
                     if (evt.key.mod & SDL_KMOD_SHIFT)
@@ -205,9 +205,9 @@ bool SkyboxState::handleEvent(const cro::Event& evt)
                         m_skyProperties[m_sceneIndex].requestedCamera = (m_editorSettings.skyboxCameraIndices[m_sceneIndex] + 1) % CameraIndex::Count;
                     }
                     return false;
-                case SDLK_T:
+                /*case SDLK_T:
                     m_gizmoMode = ImGuizmo::OPERATION::TRANSLATE;
-                    break;
+                    break;*/
                 case SDLK_R:
                     //m_gizmoMode = ImGuizmo::OPERATION::ROTATE_Y;
                     showContextMenu(ContextID::Rotation);

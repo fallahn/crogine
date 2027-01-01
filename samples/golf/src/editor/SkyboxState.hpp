@@ -191,6 +191,7 @@ private:
     void saveSkyboxFiles();
     void panCamera(const SDL_MouseMotionEvent&);
     void zoomCamera(float);
+    [[deprecated]]
     void resetCurrentTransform();
     void copyTransform();
     void pasteTransform();
